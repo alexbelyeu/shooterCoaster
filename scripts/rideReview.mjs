@@ -8,7 +8,7 @@
  * (`PLAYER_HITS_PER_SECOND` on what the rider can shoot), and every step
  * reads what the rider can actually shoot (`__SC_TEST__.sight()`: in view, big enough, not behind the world) and whether the
  * boss is framed. Writes to e2e-results/review/<level>/ (`<level>-phone/` with
- * `--phone`, `<level>-tablet/` with `--tablet`, `<level>-<size>/` at any other `--size`; `<level>-night…/` with `--night`):
+ * `--phone`, `<level>-tablet/` with `--tablet`, `<level>-<size>/` at any other `--size`; `<level>-night…/` with `--night`; `<level>…-seed42/` on any `--seed` but 1337, #3153):
  *   - `review.json`: the timeline (a row per step: level time, track, shootable (and `byType`, and `px`: each one's drawn size on screen by type, #2141) / occluded / tiny, boss, `golden`: the hidden golden target's verdict, #1304; `barker`: the call paying and its shootable balloons, #1367; `striker`: Ring the Bell's pad and shells on screen, the puck's notches and when it rang, #1368, #2009; `screen`: level 7's Big Screen in view, its mode, feed pictures and cuts, #1520 (never in view 23-29 s fails the review); `charged`: the shootable jellyfish charged, #1374; `moorings`: Slip the Moorings' release, crates falling and shot, #1399; `saved` / `whippers`: belay duty's running counts, #1391; `mammoth`: the Mammoth in the Glacier's block, burst and flings, #1383; `sluice`: Shut the falls' glyph and masks on screen, #1416; `squads`: level 7's spotter squads so far, #1404; `whale`: Free the Whale's floats shot, #1380; `grid`: Grid Down's lit share, darkness, arc flash, #1406), the gaps with
  *     nothing shootable (`pacingMetrics`), the boss's framing (`bossFraming`) and the run after its defeat (`bossTail`, #1006), how hard the run was for the player
  *     (`challengeMetrics`, #1058: score and kill shares, bunching, the boss's time to kill), and the flicker spikes on the pacing gate's measure (`flicker.mjs` `sceneFlicker`, #2079: a scene region that
@@ -24,10 +24,10 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { arg, launchBrowser, startPreview, stopPreview } from './headless.mjs'
 import { virtualFrames } from './virtualTime.mjs'
-import { PLAYER_HITS_PER_SECOND, arrivalGap, bossAim, bossChainProblems, bossAimSummary, bossEndingProblems, bossFraming, bossScoreStill, bossTail, bossTailSummary, CARD_SHARE_MAX, CARD_WINDOW_SECONDS, cardMetrics, chainLosses, challengeMetrics, challengeSummary, pacingMetrics, rideEnding, scoreBySummary, trickMetrics, trickSummary } from '../e2e/pacingMetric.mjs'
+import { PLAYER_HITS_PER_SECOND, arrivalGap, bossAim, bossChainProblems, bossAimSummary, bossEndingProblems, bossFraming, bossScoreStill, bossTail, bossTailSummary, CARD_SHARE_MAX, CARD_WINDOW_SECONDS, cardMetrics, chainLosses, championFight, challengeMetrics, challengeSummary, pacingMetrics, rideEnding, scoreBySummary, trickMetrics, trickSummary } from '../e2e/pacingMetric.mjs'
 import { buildFingerprint } from '../e2e/buildFingerprint.mjs'
 import { PHONE_SIZE, bossAimSample } from '../e2e/rideFigures.mjs'
-import { REVIEW_DEFAULTS, reviewFolder, reviewHits, reviewShape, dailyRide, dailyRule, reviewVariant, sheetColumns, stripHeight, wrapLabel } from './reviewRun.mjs'
+import { REVIEW_DEFAULTS, reviewFolder, reviewHits, reviewSeed, reviewShape, dailyRide, dailyRule, reviewVariant, sheetColumns, stripHeight, wrapLabel } from './reviewRun.mjs'
 import { turnedRideName } from '../e2e/shards.mjs'
 import { FLICKER_PROBE, flickerSummary, sceneFlicker } from './flicker.mjs'
 import { stillLines, stillMetrics } from './stillPicture.mjs'
@@ -46,7 +46,7 @@ const VARIANT = reviewVariant(LEVEL, process.argv.includes('--night') || DAILY?.
 const RULE = DAILY ? DAILY.rule : arg('rule') ? await dailyRule(arg('rule')) : null
 const STEP_MS = Number(arg('step', REVIEW_DEFAULTS.stepMs))
 const EVERY_S = Number(arg('every', 2))
-const SEED = DAILY?.seed ?? Number(arg('seed', REVIEW_DEFAULTS.seed))
+const SEED = DAILY?.seed ?? reviewSeed(arg('seed'))
 const QUALITY = arg('quality', REVIEW_DEFAULTS.quality)
 const FIRE = !process.argv.includes('--no-fire')
 /** Hits a game second (#1746: `--hits 1.5` plays as a weaker player, to see what the combo pays one); the pacing gate's rate by default. */
@@ -62,7 +62,7 @@ const RARE = process.argv.includes('--rare')
 /** Fire each loaded Showstopper (#2353) once this many enemies are in its reach; by default the player never does, so the figures stay the gate's. `--showstopper boss`: at the boss's open weak points instead. */
 const SHOWSTOPPER_AT = process.argv.includes('--showstopper') ? 4 : 0
 const BLAST_BOSS = arg('showstopper') === 'boss'
-const OUT = path.resolve('e2e-results/review', (DAILY ? reviewFolder(`daily-${DAILY.dateKey}`, SHAPE, 'day', HITS) : reviewFolder(LEVEL, SHAPE, VARIANT, HITS) + (RULE ? `-${RULE.id}` : '')) + (SHOWSTOPPER_AT ? '-showstopper' : '') + (RARE ? '-rare' : ''))
+const OUT = path.resolve('e2e-results/review', (DAILY ? reviewFolder(`daily-${DAILY.dateKey}`, SHAPE, 'day', HITS) : reviewFolder(LEVEL, SHAPE, VARIANT, HITS, SEED) + (RULE ? `-${RULE.id}` : '')) + (SHOWSTOPPER_AT ? '-showstopper' : '') + (RARE ? '-rare' : ''))
 const FRAMES = path.join(OUT, 'frames')
 const LOAD_TIMEOUT_MS = 300_000
 const EPOCH = Date.UTC(2026, 0, 1)
@@ -355,9 +355,11 @@ try {
   const flickerEveryStep = sceneFlicker(r.probes, STEP_MS / 1000).slice(0, 5)
   // Where a 2×+ chain broke, and the boss's stage then (#2128: its arrival holds the chain; #2170: its fight keeps it).
   const lost = chainLosses(r.samples.filter((s) => s.t !== null))
+  const golden = goldenSight(r.samples, STEP_MS / 1000)
+  const champion = championFight(r.samples)
   const report = {
     level: LEVEL, daily: DAILY?.dateKey ?? null, build, seed: SEED, size: SIZE, touch: TOUCH, variant: VARIANT, rule: RULE?.id ?? null, stepMs: STEP_MS, fired: FIRE, quality: QUALITY, playerHits: HITS, capSeconds: CAP_S, renderSeconds: r.renderSeconds,
-    pacing, arrivalGap: arriving, cards, boss, bossAim: aim, chainLosses: lost, ending: WEAK ? rideEnding(r.samples, r.end, lost) : null, bossTail: tail, challenge, hits: r.result.hits, still, thin, flicker, flickerEveryStep, airbursts: r.result.airbursts ?? [], drakeCatches: r.result.drakeCatches ?? [], score: r.result.score, scoreBy: r.result.scoreBy ?? {}, tricks: trickMetrics(r.result.score, r.result.scoreBy ?? {}, r.result.tricks ?? []), golemFeeds: r.result.golemFeeds ?? {},
+    pacing, arrivalGap: arriving, cards, boss, bossAim: aim, chainLosses: lost, ending: WEAK ? rideEnding(r.samples, r.end, lost) : null, bossTail: tail, challenge, hits: r.result.hits, still, thin, golden, champion, flicker, flickerEveryStep, airbursts: r.result.airbursts ?? [], drakeCatches: r.result.drakeCatches ?? [], score: r.result.score, scoreBy: r.result.scoreBy ?? {}, tricks: trickMetrics(r.result.score, r.result.scoreBy ?? {}, r.result.tricks ?? []), golemFeeds: r.result.golemFeeds ?? {},
     timeline: r.samples.map((s) => ({ ...s, t: round(s.t), track: round(s.track, 3) })),
     sheet: r.sheet.map((f) => ({ t: round(f.t), file: path.relative(OUT, f.file) })),
     errors: r.errors,
@@ -418,11 +420,7 @@ try {
   const { hit, of, kills } = r.result.hits
   console.log(`  results: ${hit} of ${of} hit (${kills} kills counted)${hit > of ? ', MORE HIT THAN TARGETS' : ''}`)
   // The champion (#2648): when it fell, or how much of it was left as it got away.
-  const fight = r.samples.filter((s) => s.champion?.age >= 0 && s.t !== null)
-  if (fight.length) {
-    const fell = fight.find((s) => s.champion.beaten)
-    console.log(`  champion: from ${fight[0].t.toFixed(1)} s, ${fell ? `beaten after ${fell.champion.age.toFixed(1)} s` : `got away with ${Math.round(fight.at(-1).champion.left * 100)}% of its hits left`}`)
-  }
+  if (champion) console.log(`  champion: from ${champion.from.toFixed(1)} s, ${champion.beatenAfter === null ? `got away with ${Math.round(champion.left * 100)}% of its hits left` : `beaten after ${champion.beatenAfter.toFixed(1)} s`}`)
   // Belay duty (#1391): the climbers saved from a pest and the whippers, with the level time of each.
   const belay = { saved: [], whippers: [] }
   for (let i = 1; i < r.samples.length; i++) {
@@ -439,7 +437,6 @@ try {
   const fed = Object.values(r.result.golemFeeds ?? {})
   if (fed.length) console.log(`  golems fed: ${fed.length}, ${fed.reduce((a, b) => a + b, 0)} imps swallowed (feeds ${fed.join(', ')})`)
   // The hidden golden target (#1304): how long the rider has to spot and hit it; a phone under the least fails (#3147).
-  const golden = goldenSight(r.samples, STEP_MS / 1000)
   console.log(!golden ? '  golden target: never shootable (not out)'
     : golden.total ? `  golden target: shootable ${golden.total.toFixed(1)} s, ${golden.from.toFixed(1)}-${golden.to.toFixed(1)} s, longest stretch ${golden.stretch.toFixed(1)} s`
       : '  golden target: never shootable')

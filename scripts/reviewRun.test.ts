@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DESKTOP, NIGHT_LEVELS, PHONE, REVIEW_DEFAULTS, TABLET, dailyRide, reviewFolder, reviewHits, reviewShape, reviewVariant, rideFlags, sameSettings, sheetColumns, tableRuns, wasStopped, wrapLabel } from './reviewRun.mjs'
+import { DESKTOP, NIGHT_LEVELS, PHONE, REVIEW_DEFAULTS, TABLET, dailyRide, reviewFolder, reviewHits, reviewSeed, reviewShape, reviewVariant, rideFlags, sameSettings, sheetColumns, tableRuns, tableSeeds, wasStopped, wrapLabel } from './reviewRun.mjs'
 import { NIGHT_CHECK, turnedRideName } from '../e2e/shards.mjs'
 import { getAllLevels } from '@/levels/LevelRegistry'
 import { dailySeed } from '@/levels/daily'
@@ -49,6 +49,19 @@ describe('the ride review size and folder (#2288)', () => {
     expect(reviewFolder('level5', DESKTOP, 'day', reviewHits('3'))).toBe('level5')
   })
 
+  it("gives another seed folders of its own, the default seed keeping the plain ones (#3153)", () => {
+    expect(reviewFolder('level3', PHONE, 'day', 3, 42)).toBe('level3-phone-seed42')
+    expect(reviewFolder('level3', DESKTOP, 'day', 3, 0)).toBe('level3-seed0')
+    expect(reviewFolder('level3', TABLET, 'night', 1, 42)).toBe('level3-night-tablet-hits1-seed42')
+    expect(reviewFolder('level3', PHONE, 'day', 3, reviewSeed(undefined))).toBe('level3-phone')
+    expect(reviewFolder('level3', PHONE, 'day', 3, reviewSeed('1337'))).toBe('level3-phone')
+  })
+
+  it('wants a seed the game takes', () => {
+    expect(reviewSeed('42')).toBe(42)
+    for (const seed of ['true', '', '-1', '1.5', '4294967296']) expect(() => reviewSeed(seed)).toThrow('--seed')
+  })
+
   it('wants a rate of hits', () => {
     expect(reviewHits('1')).toBe(1)
     for (const hits of ['true', '0', '-1', '']) expect(() => reviewHits(hits)).toThrow('--hits')
@@ -74,6 +87,7 @@ describe('the ride review size and folder (#2288)', () => {
     expect(sameSettings(report, settings)).toBe(true)
     expect(sameSettings({ ...report, variant: 'night' }, settings)).toBe(false)
     expect(sameSettings({ ...report, playerHits: 1.5 }, settings)).toBe(false)
+    expect(sameSettings({ ...report, seed: 42 }, settings)).toBe(false)
     expect(sameSettings({ ...report, build: { entry: '/assets/c.js', preloads: [] } }, settings)).toBe(false)
     expect(sameSettings({ level: 'level1' }, settings)).toBe(false)
   })
@@ -102,9 +116,18 @@ describe('the review table (#3100)', () => {
   })
 
   it('asks the ride review for each run', () => {
-    expect(tableRuns({}).runs.map(rideFlags)).toEqual([['--size', '960x540'], ['--size', '390x844']])
-    expect(tableRuns({ night: true, phone: true }).runs.map(rideFlags)).toEqual([['--size', '390x844'], ['--size', '390x844', '--night']])
-    expect(rideFlags({ ...TABLET, variant: 'day' })).toEqual(['--tablet'])
+    const asked = (flags: Parameters<typeof tableRuns>[0]) => tableRuns(flags).runs.map((run) => rideFlags({ ...run, seed: 42 }).join(' '))
+    expect(asked({})).toEqual(['--seed 42 --size 960x540', '--seed 42 --size 390x844'])
+    expect(asked({ night: true, phone: true })).toEqual(['--seed 42 --size 390x844', '--seed 42 --size 390x844 --night'])
+    expect(asked({ tablet: true })).toEqual(['--seed 42 --size 390x844', '--seed 42 --tablet'])
+  })
+
+  it('rides the default seed, the one named, or a row for each of several (#3153)', () => {
+    expect(tableSeeds({})).toEqual([1337])
+    expect(tableSeeds({ seed: '42' })).toEqual([42])
+    expect(tableSeeds({ seeds: '1337, 1,7,42,7' })).toEqual([1337, 1, 7, 42])
+    expect(() => tableSeeds({ seed: '42', seeds: '1,7' })).toThrow('want one of them')
+    for (const seeds of ['true', '1,,7', '1,x']) expect(() => tableSeeds({ seeds })).toThrow('--seeds')
   })
 
   it('tells a ride the clock stopped from one that failed', () => {

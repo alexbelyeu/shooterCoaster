@@ -5,9 +5,11 @@
  *
  *   npm run build && npm run review:table        (cloud sessions: export SC_CHROME first)
  *
+ * `--seed 42` rides them all on another seed; `--seeds 1337,1,7,42` prints a row a seed for each level, the worst of each figure marked (#3153).
+ *
  * Rides only the reviews e2e-results/review/ doesn't already hold for this build at its settings, so a run stopped by
  * `timeout` picks up where it was when run again.
- * Options: --hits 1 (a beginner's rides, with a column for how each ends, #3055) --night (the levels with a turned-over ride) --phone --tablet --levels level1,level3 --jobs 2 (rides at once, default 1) --no-ride (the table of what is there)
+ * Options: --hits 1 (a beginner's rides, with a column for how each ends, #3055) --night (the levels with a turned-over ride) --phone --tablet --levels level1,level3 --seed 42 --seeds 1337,1,7,42 --jobs 2 (rides at once, default 1) --no-ride (the table of what is there)
  */
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
@@ -15,7 +17,7 @@ import path from 'node:path'
 import { arg, startPreview, stopPreview } from './headless.mjs'
 import { buildFingerprint } from '../e2e/buildFingerprint.mjs'
 import { figuresTable } from '../e2e/rideFigures.mjs'
-import { NIGHT_LEVELS, REVIEW_DEFAULTS, reviewFolder, reviewHits, rideFlags, sameSettings, tableRuns, wasStopped } from './reviewRun.mjs'
+import { NIGHT_LEVELS, REVIEW_DEFAULTS, reviewFolder, reviewHits, rideFlags, sameSettings, tableRuns, tableSeeds, wasStopped } from './reviewRun.mjs'
 
 const REVIEWS = path.resolve('e2e-results/review')
 const NIGHT = process.argv.includes('--night')
@@ -27,18 +29,19 @@ if (unknown.length) {
   process.exit(2)
 }
 const HITS = reviewHits(arg('hits'))
+const SEEDS = tableSeeds({ seed: arg('seed'), seeds: arg('seeds') })
 const RESUME = 'review table: run it again to ride what is left'
 const JOBS = Number(arg('jobs', 1))
 /** The two rides each cell sets side by side. */
 const { runs: RUNS, heading } = tableRuns({ night: NIGHT, phone: process.argv.includes('--phone'), tablet: process.argv.includes('--tablet') })
 const build = buildFingerprint(fs.readFileSync('dist/index.html', 'utf8'))
 
-/** The level's review of `run` when it is this build's at `HITS` and the default settings otherwise, else null (as is one from before `thin`, #2518, whose phone was no touch device). */
+/** The level's review of `run` when it is this build's at `HITS` and the default settings otherwise, else null (as is one from before `golden` and `champion`, #3153). */
 function review(level, run) {
-  const file = path.join(REVIEWS, reviewFolder(level, run, run.variant, HITS), 'review.json')
+  const file = path.join(REVIEWS, reviewFolder(level, run, run.variant, HITS, run.seed), 'review.json')
   if (!fs.existsSync(file)) return null
   const report = JSON.parse(fs.readFileSync(file, 'utf8'))
-  return report.thin && sameSettings(report, { ...REVIEW_DEFAULTS, playerHits: HITS, ...run, build }) ? report : null
+  return 'champion' in report && sameSettings(report, { ...REVIEW_DEFAULTS, playerHits: HITS, ...run, build }) ? report : null
 }
 
 const figures = (level, run) => {
@@ -51,7 +54,7 @@ const riding = new Map()
 function ride({ level, run }, url) {
   return new Promise((resolve) => {
     const started = Date.now()
-    const name = `${level} at ${run.size}${run.variant === 'night' ? ' by night' : ''}`
+    const name = `${level} at ${run.size}${run.variant === 'night' ? ' by night' : ''}${run.seed === REVIEW_DEFAULTS.seed ? '' : ` on seed ${run.seed}`}`
     const seconds = () => Math.round((Date.now() - started) / 1000)
     const args = ['scripts/rideReview.mjs', '--level', level, '--hits', String(HITS), '--url', url, ...rideFlags(run)]
     const child = spawn(process.execPath, args, { stdio: ['ignore', 'pipe', 'pipe'] })
@@ -80,7 +83,8 @@ function ride({ level, run }, url) {
   })
 }
 
-const wanted = LEVELS.flatMap((level) => RUNS.map((run) => ({ level, run })))
+const rows = LEVELS.flatMap((level) => SEEDS.map((seed) => ({ level, seed, runs: RUNS.map((run) => ({ ...run, seed })) })))
+const wanted = rows.flatMap(({ level, runs }) => runs.map((run) => ({ level, run })))
 const missing = wanted.filter(({ level, run }) => !review(level, run))
 if (missing.length && !process.argv.includes('--no-ride')) {
   console.log(`review table: ${missing.length} of ${wanted.length} rides to make`)
@@ -102,5 +106,7 @@ if (missing.length && !process.argv.includes('--no-ride')) {
   if (process.exitCode === 124) console.log(RESUME)
 }
 const rate = HITS === REVIEW_DEFAULTS.playerHits ? '' : `, at ${HITS} hits a second`
-console.log(`each cell: ${heading}${rate}`)
-console.log(figuresTable(LEVELS.map((level) => ({ level, runs: RUNS.map((run) => figures(level, run)) }))))
+const several = SEEDS.length > 1
+const on = several ? `; * the worst of the level's seeds, each side of a cell judged on its own` : SEEDS[0] === REVIEW_DEFAULTS.seed ? '' : `, on seed ${SEEDS[0]}`
+console.log(`each cell: ${heading}${rate}${on}`)
+console.log(figuresTable(rows.map(({ level, seed, runs }) => ({ level, ...(several && { seed }), runs: runs.map((run) => figures(level, run)) }))))
