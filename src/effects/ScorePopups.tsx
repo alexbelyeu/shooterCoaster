@@ -6,6 +6,7 @@ import { eventBus } from '@/core/EventBus'
 import { COMBO_MILESTONE_EVENT } from '@/combat/comboMilestones'
 import { isFeedbackHeld, shooter } from '@/combat/hitFeedback'
 import { useGameStore } from '@/store/useGameStore'
+import { SHOWSTOPPER_CALL } from '@/ui/hud/callStage'
 import { nameOnce } from './bonusNames'
 import { clearOfBoards, climbClearOf, offSigns, placedBox } from './clearOfBoards'
 import { HIT_POPUP, KILL_POPUP, SIGN_POPUP, boardBox, grown, popupClimb, popupPlace, type Box, type PopupSize, type TopBoard } from './hitPopupPlace'
@@ -91,14 +92,11 @@ const painted = (selector: string, by = 0): Box[] =>
     return grown({ x: x / uiScale(), y: y / uiScale(), w: width / uiScale(), h: height / uiScale() }, by)
   })
 
-/** What a popup never covers (#2513): the Showstopper's how-to line counts before it shows, since the trick may be the kill that earns it. */
-const popupKeepOut = (): Box[] => [...painted('.crosshair-svg').map((ring) => grown(ring, ring.w)), ...painted('.hud-showstopper-hint')]
+/** What a popup never covers (#2513). */
+const popupKeepOut = (): Box[] => painted('.crosshair-svg').map((ring) => grown(ring, ring.w))
 
 /** The signs up now that a popup is never printed over (#2941): the milestone call, the Frenzy card, the combo meter, the Showstopper's how-to line. */
-const signsUp = (): Box[] => [
-  ...painted('.hud-combo-call, .hud-frenzy, .hud-combo.is-visible', SIGN_GAP),
-  ...painted('.hud-showstopper-hint:not(.is-waiting)'),
-]
+const signsUp = (): Box[] => painted('.hud-combo-call, .hud-frenzy, .hud-combo.is-visible, .hud-showstopper-hint', SIGN_GAP)
 
 /** What hangs a card or a sign, or makes the combo meter wider; the rest of the signs come up with the store (`signStage`). */
 const HUNG_EVENTS = ['wave:announce', 'wave:incoming', COMBO_MILESTONE_EVENT, 'combo:broken', 'boss:defeated']
@@ -121,7 +119,7 @@ function withPlaced(popups: ScorePopup[], batch: PendingPopup[], keepOut: Box[],
 export default function ScorePopups() {
   const [popups, setPopups] = useState<ScorePopup[]>([])
   const [cardsHung, setCardsHung] = useState(0)
-  const signStage = useGameStore((s) => `${s.combo.count >= 2} ${s.frenzy !== 'off'} ${s.showstopper}`)
+  const signStage = useGameStore((s) => `${s.combo.count >= 2} ${s.frenzy !== 'off'} ${s.callsUp & SHOWSTOPPER_CALL}`)
   const reducedMotion = usePrefersReducedMotion()
 
   // Counted in state so this runs in the commit that hangs the card or sign, when it can be measured.

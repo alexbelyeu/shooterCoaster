@@ -66,8 +66,8 @@ declare module '../e2eHook' {
     playerFire: () => void
     /** A Showstopper (#2353): whether one is loaded; set it to load or empty it. */
     showstopper: boolean
-    /** Whether the Showstopper's how-to line counts as seen (#2410); set it false to have the next one loaded show it. */
-    showstopperHintSeen: boolean
+    /** Whether the player has ever fired a Showstopper (#3267); set it false to have the next one loaded show its how-to line. */
+    showstopperFired: boolean
     /** Whether the run is its rider's first (`levels/firstRide.ts`); set it false for the calls every later ride has. */
     firstRide: boolean
     /** Fires a loaded one round whichever enemy the rider can shoot puts the most of them in the blast; returns how many, 0 unfired
@@ -364,11 +364,11 @@ export default defineHook({
       set showstopper(showstopper: boolean) {
         useGameStore.setState({ showstopper })
       },
-      get showstopperHintSeen() {
-        return useSettingsStore.getState().showstopperHintSeen
+      get showstopperFired() {
+        return useSettingsStore.getState().showstopperFired
       },
-      set showstopperHintSeen(showstopperHintSeen: boolean) {
-        useSettingsStore.setState({ showstopperHintSeen })
+      set showstopperFired(showstopperFired: boolean) {
+        useSettingsStore.setState({ showstopperFired })
       },
       get firstRide() {
         return useGameStore.getState().firstRide

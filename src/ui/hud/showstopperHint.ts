@@ -2,16 +2,15 @@ import { eventBus } from '@/core/EventBus'
 import { SHOWSTOPPER_FIRED_EVENT } from '@/combat/showstopper'
 import { useSettingsStore } from '@/store/useSettingsStore'
 
-/** How long the how-to line must have been up to count as read: `.hud-showstopper-hint`'s four seconds and its fade out. */
-export const HINT_READ_MS = 4250
+/** How long the how-to line hangs each time: `.hud-showstopper-hint`'s four seconds and its fade out. */
+export const HINT_UP_MS = 4250
 
-/** Call as the how-to line goes up; the returned stop, called before it counts as seen, leaves it to show again next time (#2410). */
-export function watchShowstopperHint(): () => void {
-  const seen = () => useSettingsStore.setState({ showstopperHintSeen: true })
-  const timer = setTimeout(seen, HINT_READ_MS)
-  eventBus.on(SHOWSTOPPER_FIRED_EVENT, seen)
-  return () => {
-    clearTimeout(timer)
-    eventBus.off(SHOWSTOPPER_FIRED_EVENT, seen)
-  }
-}
+/** The run's moments for the line, in order: 0 with none loaded, 1 once one is, 2 once the boss is there with it. */
+export const hintMoment = (loaded: boolean, bossArrived: boolean): number => (loaded ? (bossArrived ? 2 : 1) : 0)
+
+/** Whether the line is up: until the player has ever fired one, once for each moment past the last one `told` (#3267). */
+export const hintUp = (fired: boolean, moment: number, told: number): boolean => !fired && moment > told
+
+/** Counts it as learned when a Showstopper is fired, the line up or not; returns the stop. */
+export const watchShowstopperFired = (): (() => void) =>
+  eventBus.on(SHOWSTOPPER_FIRED_EVENT, () => useSettingsStore.setState({ showstopperFired: true }))

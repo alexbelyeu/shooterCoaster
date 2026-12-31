@@ -10,16 +10,16 @@ export const MILESTONE_CALL = 16
 export const BARKER_CALL_UP = 32
 
 /**
- * Whether `call` has no room among those `up`. On every ride a milestone gives way to the Frenzy card, which hangs where it is called (#2985).
- * A first ride (#2966) has two calls at most, and the Showstopper's how-to line alone.
+ * Whether `call` has no room among those `up`. On every ride the Showstopper's how-to line is up alone (#3267), and a milestone
+ * gives way to the Frenzy card, which hangs where it is called (#2985). A first ride (#2966) has two calls at most.
  */
 export function callRefused(call: number, up: number, firstRide: boolean): boolean {
   const underFrenzy = up & FRENZY_CALL ? MILESTONE_CALL : 0
-  if (call === underFrenzy) return true
+  if (call === underFrenzy || up & ~call & SHOWSTOPPER_CALL) return true
   if (!firstRide) return false
   const before = up & ~underFrenzy & (call - 1)
   // `n & (n - 1)` is 0 with one bit set or none.
-  return (before & (SHOWSTOPPER_CALL | (before - 1))) > 0
+  return (before & (before - 1)) > 0
 }
 
 /** Tells the HUD a call is up; true while there is no room for it. */
