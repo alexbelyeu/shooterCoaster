@@ -10,7 +10,7 @@ import { levelTrees } from '../../shared/treePlacement'
 import { TREES } from './config'
 import { VOLCANO_BASE_Y } from './infernoTrack'
 import { dropFloorT } from './plug'
-import { OVERFLOW, calderaGlow, overflowFloor, overflowLevel, overflowReaches, skimValleys, stormIn, treeCatches } from './overflow'
+import { OVERFLOW, calderaGlow, hillGlow, overflowFloor, overflowLevel, overflowReaches, skimValleys, stormIn, treeCatches } from './overflow'
 import { createOverflowFlows, createOverflowSheet } from './overflowGeometry'
 
 const track = shippedLevel('level5').track
@@ -110,6 +110,15 @@ describe('the caldera glow (#2098)', () => {
     expect(calderaGlow(OVERFLOW.to)).toBeCloseTo(1, 9)
     expect(calderaGlow(OVERFLOW.to + 20)).toBeCloseTo(1, 9)
     for (let t = OVERFLOW.from; t < OVERFLOW.to; t += 1) expect(calderaGlow(t + 1)).toBeGreaterThan(calderaGlow(t))
+  })
+})
+
+describe("the hillsides' own light (#3206)", () => {
+  it('comes up with the lake, is whole through the dark hills at 47 to 49 s and never goes out', () => {
+    expect(hillGlow(OVERFLOW.from)).toBe(0)
+    expect(hillGlow(36)).toBeGreaterThan(0.9)
+    for (let t = 47; t <= 49; t += 0.5) expect(hillGlow(t)).toBeCloseTo(1, 9)
+    expect(hillGlow(60)).toBeCloseTo(0.4, 9)
   })
 })
 

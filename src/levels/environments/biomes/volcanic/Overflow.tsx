@@ -14,9 +14,9 @@ import { createLavaMaterial } from '../../LavaShader'
 import type { MechanicProps } from '@/levels/levelMechanics'
 import { useFbmOctaves } from '@/canvas/useRenderBudget'
 import { createFlowMaterial, volcanoBaseY } from './volcanoShared'
-import { LAKE_GAIN, LAVA_TOP, OVERFLOW, calderaGlow, overflowLevel, skimValleys, stormIn, treeCatches } from './overflow'
+import { LAKE_GAIN, LAVA_TOP, OVERFLOW, calderaGlow, hillGlow, overflowLevel, skimValleys, stormIn, treeCatches } from './overflow'
 import { DUSK } from '../../shared/dusk'
-import { LAKE_LIGHT } from './lakeLight'
+import { HILL_LIGHT, LAKE_LIGHT } from './lakeLight'
 import { createOverflowFlows, createOverflowSheet, FLOW_ROWS, flowIndexPerRow } from './overflowGeometry'
 import { sceneSeconds } from '@/testing/e2eState'
 import { useDispose } from '../../shared/useDispose'
@@ -78,6 +78,7 @@ export default function Overflow({ heightFn, groundFn, track, trees }: Pick<Mech
     () => () => {
       DUSK.value = 0
       LAKE_LIGHT.value = 0
+      HILL_LIGHT.value = 0
       LAVA_TOP.value = -Infinity
     },
     [],
@@ -106,6 +107,7 @@ export default function Overflow({ heightFn, groundFn, track, trees }: Pick<Mech
     const level = overflowLevel(t)
     LAVA_TOP.value = level
     DUSK.value = stormIn(t)
+    HILL_LIGHT.value = hillGlow(t)
     LAKE_LIGHT.value = calderaGlow(t) * LAKE_GAIN.value
     const { sheetMat, flowGeo, flowMat } = assets
     sheetMat.uniforms.uTime.value = sceneSeconds(clock.elapsedTime)
