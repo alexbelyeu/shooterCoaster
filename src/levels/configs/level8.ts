@@ -11,8 +11,8 @@ const PASSAGE_SPIDERS = { type: 'templeSpider', count: 3, formationSpread: 5 } a
 const LATE_SNAPJAWS = { type: 'snapjaw', count: 4, within: [300, 900] } as const
 /** Four on a ring `r` wide, hung on the rider's look: an upright phone has all of it in view, a V's arms not (#3239). */
 const diamond = (r: number, ahead: number, side: number, up: number) => onLook('toucan', 'ring', r, 4, ahead, side, up)
-/** Over the rails, round the helix and through the Guardian's cloister, whose wall and roof hide all that hangs outside it (#3239). */
-const GALLERY_TOUCANS = { type: 'toucan', count: 4, formation: 'column', ...over(100, 0, 28, 1) } as const
+/** Four over the rails, round the helix and through the Guardian's cloister, whose wall and roof hide all that hangs outside it (#3239): nearer than ~160 they fly in the rider's face, further than ~250 its wall hides them. */
+const gallery = (ahead: number) => ({ type: 'toucan', count: 4, formation: 'column', ...over(ahead, 0, 28, 1) }) as const
 /** Level 8's run-up to the Temple Guardian (#2289): left of the rails, where the helix looks. */
 const HELIX_TOUCANS = { type: 'toucan', count: 4, formation: 'v', ...over(600, -200, 100, 2) } as const
 /** Level 8's fight waves (#1183): small Vs high beside him, wide enough not to bunch as they flee. */
@@ -59,7 +59,7 @@ export const level8: LevelConfig = {
   // rope bridge over the ravine (27 s, #1417, unlabelled: the curtain hides it then; shoot its two anchor ropes and it swings down into the gorge with them,
   // `jungle/ropeBridge.ts`), toucans over the jump (28 s), on the helix
   // (31 s) and into the boss's tell (33 s), a `diamond` on the look as the car comes off the bridge (32 s), columns over the rails round the helix and
-  // through the cloister (`GALLERY_TOUCANS`, 34 to 36 s) with snapjaws beside them (35 and 36 s, `HELIX_SNAPJAWS` and `WALL_SNAPJAWS`), diamonds where the look comes
+  // through the cloister (`gallery`, 34 to 36 s) with snapjaws beside them (35 and 36 s, `HELIX_SNAPJAWS` and `WALL_SNAPJAWS`), diamonds where the look comes
   // round to past it (37 and 38 s) and `HELIX_TOUCANS` (39 s), then a few through the guardian's fight: a `pair` either side of his head (40 and 41 s) for
   // when one glyph is left (#3239), and `FIGHT_TOUCANS` for when they are shut (#1183): more near him take the rider's hits off it, and a lost window is 3 s.
   // The 47 s one covers the wait after the first eyes (#2476). His own spiders take over from his last eye (`TempleGuardian.tsx`).
@@ -94,7 +94,7 @@ export const level8: LevelConfig = {
       { type: 'toucan', count: 7, formation: 'v', ...over(500, -300, 150, 1.6), weight: 12 },
     ],
     boss: 'templeGuardian',
-  }), [[19], LATE_SNAPJAWS], [[20, 22], { ...PASSAGE_SPIDERS, count: 1 }], [[1], diamond(0.6, 400, 80, 70)], [[8], diamond(0.4, 180, 0, 40)], [[32], diamond(0.6, 250, 50, 60)], [[34, 35, 36], GALLERY_TOUCANS], [[37], diamond(1, 600, 200, 50)], [[38], diamond(1, 450, 200, 50)], [[39], HELIX_TOUCANS], [[40], pair(-1.6, 1090, -75)], [[41], pair(1.1, 1000, 330)], [[42, 47, 53], FIGHT_TOUCANS], [[4], FLOCK_LEAD], [[12], DROP_TOUCANS], [[35, 36], HELIX_SNAPJAWS], [[36], WALL_SNAPJAWS]),
+  }), [[19], LATE_SNAPJAWS], [[20, 22], { ...PASSAGE_SPIDERS, count: 1 }], [[1], diamond(0.6, 400, 80, 70)], [[8], diamond(0.4, 180, 0, 40)], [[32], diamond(0.6, 250, 50, 60)], [[34, 36], gallery(240)], [[35], gallery(170)], [[37], diamond(1, 600, 200, 50)], [[38], diamond(1, 450, 200, 50)], [[39], HELIX_TOUCANS], [[40], pair(-1.6, 1090, -75)], [[41], pair(1.1, 1000, 330)], [[42, 47, 53], FIGHT_TOUCANS], [[4], FLOCK_LEAD], [[12], DROP_TOUCANS], [[35, 36], HELIX_SNAPJAWS], [[36], WALL_SNAPJAWS]),
   starThresholds: STAR_SHARES,
   // Fewer far trees than before #1193, #1418, #2771 and #3019: the triangles went to the undergrowth, the giants by the rails, the Bloom's nave and The Flock's lead.
   environment: { treeCount: 260 },
