@@ -9,12 +9,21 @@ import { AMBIENCE_DETAILS, AMBIENCE_LOOP_S, AMBIENCE_XFADE_S, type AmbienceSpec 
 import { MISS } from '../sfxDesign'
 import { hitDrum, playInstrument, toolbox, type SynthCore } from '../scrim/synth'
 import { note, type CueSet } from './cues'
-import { hiss, strike, tone, type Layer } from './layers'
-import type { Recipe } from './recipes'
+import { fall, flecks, glide, hiss, puff, ring, strike, sweep, thump, tone, type Layer, type Voice } from './layers'
+import type { BakeSpec, Recipe } from './recipes'
 
 const { G, F, O, perc, partial, noise, noiseSrc } = toolbox
 
 export type AmbienceDraw = (S: SynthCore, out: AudioNode, t0: number, t1: number) => void
+/** What a world's shots sound like (#1445). */
+export interface WorldVoice {
+  /** A transient (`click`, which the pickup guns take too), then a body and a short tail; `prize`, its prize gun's body (#2426). All gone in 150 ms; guns stay dry. */
+  gun: { click: Voice; body: Voice; prize: Voice }
+  /** The hit tick: short, high and dry, under the kills. */
+  hit: Voice
+  /** Its colour on a kill, over the family's body (`KILL_SOUNDS`: what the enemy was; this, where it died): it rings out in ~0.3 s, inside every family's length. */
+  kill: (S: SynthCore, out: AudioNode, t: number, b: BakeSpec) => void
+}
 /** A world's bed, its `AMBIENCE_DETAILS` details, and their levels and schedule. */
 export interface WorldAmbience {
   spec: AmbienceSpec
@@ -23,6 +32,8 @@ export interface WorldAmbience {
   details: readonly [AmbienceDraw, AmbienceDraw, AmbienceDraw]
   /** The world's own SFX (the gym's catch and fire bell, the mine's echo and geode, the sky's cloud tear): baked into its levels' banks after the shared `RECIPES`, drawn in its chunk, off the shared JS. */
   sounds?: readonly Recipe[]
+  /** The world's gun, hit and kill (`biomes/<biome>/voice.ts`), the shared `VOICES` (`recipes.ts`) when left out. */
+  voice?: WorldVoice
   /** The world's cue set (#1447, `biomes/<biome>/cues.ts`), level 1's (`FANFARE`) when left out. */
   cues?: CueSet
 }
@@ -78,8 +89,8 @@ export function pour(S: SynthCore, out: AudioNode, t: number, end: number, o: { 
 /** What a shot that misses sounds like on the world's ground (#2657). */
 const miss = (...layers: Layer[]): Recipe => ({ id: 'miss', lengthS: () => MISS.lengthS, render: (S, out, t) => strike(layers, S, out, t) })
 
-/** What a world's drawing gets from the engine: the synth's helpers, the ambience's own, the cues' `note` (`cues.ts`), and `miss` with the layers it is built from (`layers.ts`). */
-export const AMBIENCE_KIT = { G, F, O, perc, partial, noise, noiseSrc, hitDrum, playInstrument, rand, drift, band, muffle, pulsed, pour, note, tone, hiss, miss }
+/** What a world's drawing gets from the engine: the synth's helpers, the ambience's own, the cues' `note` (`cues.ts`), and the layers its `miss` and `voice` are built from (`layers.ts`). */
+export const AMBIENCE_KIT = { G, F, O, perc, partial, noise, noiseSrc, hitDrum, playInstrument, rand, drift, band, muffle, pulsed, pour, note, tone, hiss, fall, thump, ring, glide, puff, flecks, strike, sweep, miss }
 export type AmbienceKit = typeof AMBIENCE_KIT
 export type WorldAmbienceDraw = (kit: AmbienceKit) => WorldAmbience
 

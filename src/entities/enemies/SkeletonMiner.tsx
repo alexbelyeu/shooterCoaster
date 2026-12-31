@@ -8,6 +8,7 @@ import { rideProgress } from '@/track/rideProgress.hot'
 import { TrackTableContext } from '@/track/TrackTableContext'
 import { sideRailLine, type SideRail } from '@/levels/environments/biomes/mine/mineLayout'
 import { riseGhostLantern } from '@/entities/spawning/joinEnemy'
+import { SKELETON_MINER_DEATH_STYLE } from '@/effects/worldDeathStyles/mine'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
 import {
   MINER_ARM_FLEET, MINER_ARM_GEO, MINER_BODY_FLEET, MINER_BODY_GEO, MINER_CART_FLEET, MINER_CART_GEO, MINER_HEAD_FLEET,
@@ -43,7 +44,7 @@ function slotOf(id: string): number {
  * A skeleton miner (brief: docs/art/ENEMIES.md, #1339): a toy skeleton in a miner's helmet, its headlamp lit, riding an
  * ore cart along level 10's side rail beside the drift. It waits at the rail's start, races the car a little ahead of
  * it, raises its pick (the tell) and swings it at the car, then drops back and is gone (`minerRace.hot.ts`). Hit, the
- * cart rattles and the skull spins; it dies in a scatter of bones (`deathStyles.ts`) and its headlamp's flame lifts out
+ * cart rattles and the skull spins; it dies in a scatter of bones (`worldDeathStyles/mine.ts`) and its headlamp's flame lifts out
  * as a ghost lantern that comes after the car (`riseGhostLantern`; `scoring.ts` `FREES` counts it). Off a ride (the
  * turntable) it stands where it was put, swinging its pick every `PICK.cycle` s.
  */
@@ -111,7 +112,7 @@ export default function SkeletonMiner(props: EnemyProps) {
   const armRef = useFleetSeat(MINER_ARM_FLEET)
 
   return (
-    <EnemyBase {...props} feet={CENTRE} updatePosition={updatePosition} onHit={onHit}>
+    <EnemyBase {...props} deathStyle={SKELETON_MINER_DEATH_STYLE} feet={CENTRE} updatePosition={updatePosition} onHit={onHit}>
       <group ref={facing} position-y={-CENTRE}>
         <mesh ref={bodyRef} geometry={MINER_BODY_GEO} material={MINER_MAT} />
         <group ref={skull} position={MINER_NECK}>

@@ -11,6 +11,7 @@ import { useFaceRider } from './useFaceRider'
 import { useFleetSeat } from './useFleetSeat'
 import { useSlipAway } from './useSlipAway'
 import { streetAxis } from '@/levels/environments/biomes/city/cityLayout'
+import { BILLBOARD_BOT_DEATH_STYLE } from '@/effects/worldDeathStyles/city'
 
 const SCALE = 8
 const HALF_HEIGHT = (BOT_HEIGHT * SCALE) / 2
@@ -63,7 +64,7 @@ export default function BillboardBot(props: EnemyProps) {
   const meshRef = useFleetSeat(BOT_FLEET)
 
   return (
-    <EnemyBase {...props} feet={HALF_HEIGHT} updatePosition={updatePosition} onHit={rebuilt ? undefined : onHit}>
+    <EnemyBase {...props} deathStyle={BILLBOARD_BOT_DEATH_STYLE} feet={HALF_HEIGHT} updatePosition={updatePosition} onHit={rebuilt ? undefined : onHit}>
       {/* Pivots on its feet, so the waddle rocks it foot to foot */}
       <group ref={modelRef} position={[0, -HALF_HEIGHT, 0]} visible={!rebuilt}>
         <mesh ref={meshRef} geometry={BOT_GEO} material={BOT_MAT} scale={[SCALE, SCALE, SCALE]} />

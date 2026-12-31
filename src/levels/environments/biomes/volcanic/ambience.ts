@@ -1,5 +1,6 @@
 import type { WorldAmbienceDraw } from '@/audio/arcade/ambience'
 import { sounds } from './sounds'
+import { voice } from './voice'
 
 /** The volcano's ambience (#1446, SOUND-BIBLE.md "World briefs"): drawn in its world's chunk, from the engine's kit. */
 export const ambience: WorldAmbienceDraw = (kit) => {
@@ -31,5 +32,6 @@ export const ambience: WorldAmbienceDraw = (kit) => {
       },
     ],
     sounds: sounds(kit),
+    voice: voice(kit),
   }
 }

@@ -1,6 +1,7 @@
 import { useCallback, useRef } from 'react'
 import { useThree } from '@react-three/fiber'
 import * as THREE from 'three'
+import { SKY_MANTA_DEATH_STYLE } from '@/effects/worldDeathStyles/sky'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
 import { useEnemyRandom } from './enemyRandom'
 import { GLIDE, LEAN, TELL, beatAt, tellAt, turnToward } from './mantaGlide.hot'
@@ -61,7 +62,7 @@ export default function SkyManta(props: EnemyProps) {
   )
 
   return (
-    <EnemyBase {...props} updatePosition={updatePosition}>
+    <EnemyBase {...props} deathStyle={SKY_MANTA_DEATH_STYLE} updatePosition={updatePosition}>
       <group ref={modelRef} scale={11} rotation-order="YXZ">
         <mesh ref={seat} geometry={MANTA_GEO} material={MANTA_MAT} />
       </group>

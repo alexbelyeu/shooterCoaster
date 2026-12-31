@@ -5,6 +5,7 @@ import { copyPoint } from '@/utils/vec3.hot'
 import { layer, type DeathStyle } from '@/effects/deathStyles'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { joinEnemy } from '@/entities/spawning/joinEnemy'
+import { REPAIR_DRONE_DEATH_STYLE } from '@/effects/worldDeathStyles/city'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
 import { useEnemyRandom } from './enemyRandom'
 import { CREW, REPAIR_CREW, REPAIR_STAGE, busy, createRepairer, finishRepair, joinCrew, leaveCrew, postRepairer, repairPose, scrapRepair } from './botRepair.hot'
@@ -103,7 +104,7 @@ export default function RepairDrone(props: EnemyProps) {
   const meshRef = useFleetSeat(REPAIR_FLEET)
 
   return (
-    <EnemyBase {...props} updatePosition={updatePosition} onHit={onHit}>
+    <EnemyBase {...props} deathStyle={REPAIR_DRONE_DEATH_STYLE} updatePosition={updatePosition} onHit={onHit}>
       <group ref={modelRef} scale={[SCALE, SCALE, SCALE]}>
         <mesh ref={meshRef} geometry={REPAIR_GEO} material={REPAIR_MAT} />
       </group>

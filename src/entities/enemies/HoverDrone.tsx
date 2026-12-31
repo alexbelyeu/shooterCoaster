@@ -16,6 +16,7 @@ import {
 import { inRiderSight } from './riderSight'
 import { DRONE_FLEE } from './slipAway.hot'
 import { useGameStore } from '@/store/useGameStore'
+import { HOVER_DRONE_DEATH_STYLE } from '@/effects/worldDeathStyles/city'
 import { useFaceRider } from './useFaceRider'
 import { useFleetSeat } from './useFleetSeat'
 import { useSlipAway } from './useSlipAway'
@@ -121,6 +122,7 @@ export default function HoverDrone(props: EnemyProps) {
     <>
       <EnemyBase
         {...props}
+        deathStyle={HOVER_DRONE_DEATH_STYLE}
         updatePosition={updatePosition}
         onHit={spotter ? onHit : undefined}
         killBonus={squad && !spotter ? killBonus : undefined}
