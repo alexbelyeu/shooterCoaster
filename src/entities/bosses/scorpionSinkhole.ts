@@ -45,6 +45,14 @@ export const HOLES = [
   { x: 20, z: -440, fromT: [0.94, 0.929] },
 ] as const
 
+/** The dive, the rise and a second or so at its stinger, as a share of the ride: less than this before the second hole, the first isn't worth it. */
+const LAST_CALL = 0.02
+
+/** Which of `HOLES` it makes for, its claws and tail broken at `ridden`, `view` 1 on an upright phone (#3233): too late for the first, it ploughs on in sight to the second. */
+export function firstHole(ridden: number, view: 0 | 1): 0 | 1 {
+  return ridden >= HOLES[1].fromT[view] - LAST_CALL ? 1 : 0
+}
+
 /** Whether ground clutter at `p` stands clear of either funnel's mouth and lip, so nothing hangs over the hole when it opens. */
 export function offSinkhole(p: XZ): boolean {
   return HOLES.every((h) => Math.hypot(p.x - h.x, p.z - h.z) > SINKHOLE.radius + SINKHOLE.lip)
@@ -61,6 +69,9 @@ export const PLOUGH_HARM = 0.4375
 
 /** The stinger's hits kept back `t` s into the furrow (#2424): a gun faster than three hits a second finds it shut in between, so it lasts a phone's long wait and still falls in the sinkhole. */
 export const ploughSpare = (t: number) => Math.max(2.5, 9 - 1.5 * t)
+
+/** What a shot takes off the stinger in a sinkhole open from `from`, for a scorpion that burrowed at `ridden` (#3233): a late rider had no furrow to shoot at and has less of the hole. */
+export const holeHarm = (ridden: number, from: number) => Math.min(2, 1 + Math.max(0, ridden - from) / 0.02)
 
 /** How deep it is: `sunk` 0..1 of its burrow, `sinceDive` s after it dived for the sinkhole (< 0: not yet); `under` when it goes from hole to hole. */
 export function sinkDepth(sunk: number, sinceDive: number, under: boolean): number {
