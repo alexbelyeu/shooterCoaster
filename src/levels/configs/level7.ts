@@ -57,12 +57,13 @@ const SWEEP_LEAD = [ring(11, 2, over(600, -60, 160, 1.3)), ring(13, 4, over(450,
 const STRAGGLERS = [
   lookRing(4, 2, 450, -60, 160, 1),
   ring(20, 2, over(230, 0, 10, 1.3)),
+  lookRing(23, 1, 750, -30, 90, 1),
   lookRing(31, 2, 330, 160, 50, 1),
   ring(31, 2, over(230, -120, 10, 1)),
   ring(36, 4, over(330, -160, 20, 1.3)),
   lookRing(37, 2, 600, 240, 180, 1),
   lookRing(34, 1, 700, -60, 200, 1),
-  lookRing(35, 3, 700, 0, 160, 1),
+  lookRing(35, 3, 450, -210, 100, 1),
   lookRing(36, 3, 700, 0, 160, 1),
   lookRing(37, 1, 700, 0, 160, 1),
 ]
@@ -121,13 +122,13 @@ export const level7: LevelConfig = {
       { ...FILL_RING, ...over(450, 0, 90, 1.3), weight: 1 },
       { ...DROP_RING, ...over(230, 60, 130, 1.3), weight: 2, count: 7 },
       { ...DROP_RING, ...UNDER_DECK, weight: 2, count: 7 },
-      { ...DROP_RING, ...over(200, 90, 130, 3.2), waveLabel: 'Lockdown!', weight: 2, count: 9 },
-      { ...FILL_RING, ...over(330, 60, 20, 1.3), weight: 1 },
-      { ...NEAR_RING, ...over(380, 0, 10, 4.5), weight: 2, count: 7 },
-      { ...NEAR_RING, ...over(330, 120, 130, 2.5), weight: 2, count: 7 },
+      { ...DROP_RING, ...over(200, 90, 110, 2.4), waveLabel: 'Lockdown!', weight: 2, count: 9 },
+      { ...FILL_RING, ...over(650, 0, 90, 1.6), weight: 1 },
+      { ...NEAR_RING, ...over(650, 0, 70, 2.4), weight: 2, count: 7 },
+      { ...NEAR_RING, ...over(550, 0, 90, 2.4), weight: 2, count: 6 },
       // The last three rings are short: the towers hid most of them, so their drones come as the stragglers (#2259, #2291, #2461)
       // All but the third hang further off than the street sweeper, who is there from 30 s (#2655)
-      { ...NEAR_RING, ...over(380, 60, 130, 2.5), count: 3 },
+      { ...NEAR_RING, ...over(330, 0, 90, 1.3), count: 3 },
       // Round the helix's first turn, as the street rings run out (#2461)
       { ...NEAR_RING, ...over(450, 0, 30, 1.4), count: 2 },
       { ...NEAR_RING, ...over(450, -240, 130, 1.3), count: 3 },
