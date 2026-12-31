@@ -10,6 +10,7 @@ import { SHARK_BODY_GEO, SHARK_MAT, SHARK_TAIL_GEO, SHARK_TAIL_ROOT } from './oc
 import { useSeaDive } from './useSeaDive'
 import { SHOAL_FLEE, huntTarget, scareShoal } from './shoalFlee.hot'
 import { SURF_RELEASE, rogueWaveNow, surfPoint } from '@/levels/environments/biomes/ocean/rogueWave.hot'
+import { SHARK_DEATH_STYLE } from '@/effects/worldDeathStyles/ocean'
 
 /** Tail beats (radians of swim phase per game second) and the sweep's amplitude; the body yaws against it. */
 const SWIM_RATE = 4.5
@@ -122,7 +123,7 @@ export default function Shark(props: EnemyProps) {
   })
 
   return (
-    <EnemyBase {...props} updatePosition={updatePosition} onHit={onHit}>
+    <EnemyBase {...props} deathStyle={SHARK_DEATH_STYLE} updatePosition={updatePosition} onHit={onHit}>
       <group ref={modelRef} scale={10}>
         <group ref={rigRef}>
           <mesh geometry={SHARK_BODY_GEO} material={SHARK_MAT} />

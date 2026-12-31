@@ -2,6 +2,7 @@ import { useCallback, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { gameTime } from '@/core/gameClock'
+import { GHOST_LANTERN_DEATH_STYLE } from '@/effects/worldDeathStyles/mine'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
 import { useEnemyRandom } from './enemyRandom'
 import { GHOST_FLAME_FLEET, GHOST_FLAME_GEO, GHOST_FLAME_MAT, GHOST_FLAME_ROOT, GHOST_FLEET, GHOST_GEO, GHOST_MAT } from './mineEnemyAssets'
@@ -21,7 +22,7 @@ function setFlame(flame: THREE.Object3D, s: number) {
  * A ghost lantern (brief: docs/art/ENEMIES.md, #1338): a miner's lantern whose cold green flame is a ghost, its sad face
  * in the glass. It sways round its spot like a lantern on a hook, its face to the rider, the flame flickering; every
  * `LUNGE.period` s the flame flares (the tell) and it lunges at the car, then drifts back (`ghostLanternMotion.hot.ts`).
- * Hit, the flame gutters and the lantern jolts; it dies snuffed out in a green wisp (`deathStyles.ts`).
+ * Hit, the flame gutters and the lantern jolts; it dies snuffed out in a green wisp (`worldDeathStyles/mine.ts`).
  */
 export default function GhostLantern(props: EnemyProps) {
   const { phase, hand } = useEnemyRandom(props.id, (rng) => ({
@@ -79,7 +80,7 @@ export default function GhostLantern(props: EnemyProps) {
   const flameMeshRef = useFleetSeat(GHOST_FLAME_FLEET)
 
   return (
-    <EnemyBase {...props} updatePosition={updatePosition} onHit={onHit}>
+    <EnemyBase {...props} deathStyle={GHOST_LANTERN_DEATH_STYLE} updatePosition={updatePosition} onHit={onHit}>
       <group ref={modelRef} scale={[SCALE, SCALE, SCALE]}>
         <mesh ref={bodyRef} geometry={GHOST_GEO} material={GHOST_MAT} />
         <group ref={flameRef} position={GHOST_FLAME_ROOT}>

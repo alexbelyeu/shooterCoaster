@@ -1,5 +1,22 @@
 /** Death styles only the desert world uses: here, not in `deathStyles.ts`, they load in its world chunk, not the shared JS (#1712). */
-import { type DeathStyle, layer, figure, polar, type DeathLayer, type BlastForm } from '@/effects/deathStyles'
+import { type DeathStyle, layer, figure, polar, type DeathLayer, type BlastForm, stuff } from '@/effects/deathStyles'
+
+export const CROW_DEATH_STYLE: DeathStyle = {
+  layers: [
+    stuff('feather', 30, 7, ['#15151c', '#272a3a', '#3c3446'], { glow: 1, up: 10, gravity: 14, speed: [25, 80] }),
+    layer('mote', 8, 2.5, ['#8a8590'], [10, 40], { glow: 1, drag: 3, gravity: -4, hold: 0.1 }),
+  ],
+  lifetime: 2, scale: 1, sound: 'flutter', name: 'crow',
+}
+
+export const SCORPION_DEATH_STYLE: DeathStyle = {
+  layers: [
+    layer('chunk', 8, 4, ['#3a2416', '#7a4a22', '#c08a3a'], [30, 80], { up: 45, drag: 0.6, gravity: 160, spin: 10, hold: 0.7 }),
+    layer('dust', 8, 6, ['#e2c58f', '#c9a46a'], [8, 35], { up: 12, drag: 2, gravity: -3, spin: 1, hold: 0.3 }),
+    layer('drop', 14, 0.8, ['#d4ae74', '#c9a46a'], [15, 50], { up: 40, drag: 1, gravity: 140, hold: 0.5 }),
+  ],
+  lifetime: 1.6, scale: 1, lift: 4, flash: 2, flashColor: '#ffc070', sound: 'crunch', name: 'scorpion',
+}
 
 /** The Giant Scorpion's broken claws and tail segments: plum-black chitin and amber joint shards in a puff of sand. */
 export const SCORPION_SHARD_DEATH_STYLE: DeathStyle = {

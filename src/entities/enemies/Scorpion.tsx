@@ -15,6 +15,7 @@ import { CARRION_GROUND, answerKill } from './carrion.hot'
 import { gameTime } from '@/core/gameClock'
 import { UNEARTHED } from '@/levels/scoring'
 import { SLIP_BURIAL } from '@/entities/spawning/slipSpec'
+import { SCORPION_DEATH_STYLE } from '@/effects/worldDeathStyles/desert'
 import {
   SCORPION_GEO, SCORPION_SCUTTLE, SCORPION_TAIL_GEO, SCORPION_TAIL_PIVOT,
   SCORPION_SHELL_MAT, SCORPION_TAIL_MAT,
@@ -171,7 +172,7 @@ export default function Scorpion(props: EnemyProps) {
   }, [floor])
 
   return (
-    <EnemyBase {...props} feet={STAND_HEIGHT} updatePosition={updatePosition} killBonus={killBonus} onHit={onHit}>
+    <EnemyBase {...props} deathStyle={SCORPION_DEATH_STYLE} feet={STAND_HEIGHT} updatePosition={updatePosition} killBonus={killBonus} onHit={onHit}>
       <group ref={bodyRef} scale={[8, 8, 8]} rotation={[0, -moveAngle, 0]} visible={!wake}>
         <mesh geometry={SCORPION_GEO} material={SCORPION_SHELL_MAT} />
         <mesh ref={tailRef} position={SCORPION_TAIL_PIVOT} geometry={SCORPION_TAIL_GEO} material={SCORPION_TAIL_MAT} />

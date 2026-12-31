@@ -3,6 +3,7 @@ import { useLoader } from '@react-three/fiber'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'
+import { CROW_DEATH_STYLE } from '@/effects/worldDeathStyles/desert'
 import type { EnemyProps } from './EnemyBase'
 import FlapBird from './FlapBird'
 import { CROW_FLEE } from './slipAway.hot'
@@ -64,5 +65,5 @@ export default function BlenderCrow(props: EnemyProps) {
   }, [at])
   const onHit = useCallback(() => at(WINGS_UP), [at])
 
-  return <FlapBird {...props} flee={CROW_FLEE} model={<primitive object={root} />} pose={pose} onHit={onHit} />
+  return <FlapBird {...props} deathStyle={CROW_DEATH_STYLE} flee={CROW_FLEE} model={<primitive object={root} />} pose={pose} onHit={onHit} />
 }

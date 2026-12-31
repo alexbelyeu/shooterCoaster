@@ -1,5 +1,36 @@
 /** Death styles only the mine world uses: here, not in `deathStyles.ts`, they load in its world chunk, not the shared JS (#1712). */
-import { type DeathStyle, layer, figure, polar, type DeathLayer, type BlastForm } from '@/effects/deathStyles'
+import { type DeathStyle, layer, figure, polar, type DeathLayer, type BlastForm, stuff, GLINTS } from '@/effects/deathStyles'
+
+/** A bat burst (#1184): red embers from its eyes and wing bones, dark wing scraps fluttering down. */
+export const BAT_DEATH_STYLE: DeathStyle = {
+  layers: [
+    layer('spark', 16, 2.4, ['#ff2a2a', '#ff6a4a', '#ffb0a0'], [60, 150], { glow: 2.2, up: 20, drag: 2.4, gravity: 40, hold: 0.4 }),
+    stuff('confetti', 14, 6, ['#2c1430', '#4a2244'], { glow: 0, up: 15, gravity: 40, speed: [25, 80] }),
+  ],
+  lifetime: 1.6, scale: 1, flash: 4, flashColor: '#ff3a2a', sound: 'flutter', name: 'bat',
+}
+
+/** A ghost lantern snuffed out (#1338): its cold green flame rising away as a wisp, glass shards and dark iron falling. */
+export const GHOST_LANTERN_DEATH_STYLE: DeathStyle = {
+  layers: [
+    layer('mote', 18, 5, ['#7dffb0', '#b8ffd8', '#4fc888'], [10, 45], { glow: 2, up: 25, drag: 2, gravity: -45, hold: 0.4 }),
+    GLINTS(['#7dffb0', '#e0fff0']),
+    layer('chunk', 7, 4.5, ['#2a2e2c', '#3c4440', '#9fe8c0'], [25, 70], { up: 20, drag: 0.6, gravity: 160, spin: 8, hold: 0.6 }),
+  ],
+  lifetime: 1.8, scale: 1, flash: 4, flashColor: '#7dffb0', sound: 'hiss', name: 'ghostLantern',
+}
+
+/** A skeleton miner shot (#1339): its bones scatter, rib and skull chunks tumbling down, rock dust off the cart, a
+ * spark or two off the headlamp (its flame lifts out as a ghost lantern, `SkeletonMiner.tsx`). */
+export const SKELETON_MINER_DEATH_STYLE: DeathStyle = {
+  layers: [
+    layer('chunk', 8, 4.5, ['#e8e0cc', '#d8ccb0', '#f4eee0'], [40, 110], { up: 45, drag: 0.5, gravity: 170, spin: 10, hold: 0.8 }),
+    layer('chunk', 4, 5, ['#4a3a2c', '#2a2624'], [30, 80], { up: 35, drag: 0.6, gravity: 170, spin: 7, hold: 0.6 }),
+    layer('mote', 12, 7, ['#8a7a6a', '#5a4a40'], [15, 45], { glow: 0, up: 10, drag: 2.5, gravity: -10, hold: 0.5 }),
+    GLINTS(['#ffd84a', '#fff0b0']),
+  ],
+  lifetime: 1.8, scale: 1, flash: 3, flashColor: '#ffd84a', sound: 'crunch', name: 'skeletonMiner',
+}
 
 const WYRM_BASALT = ['#2a2630', '#3a3340', '#4a3a34', '#24202a']
 const WYRM_CRYSTAL = ['#5ff6ff', '#b07bff', '#d8f4ff', '#8fe9ff']

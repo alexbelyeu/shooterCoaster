@@ -324,8 +324,9 @@ These are measured on offline renders, at default settings, with nothing else pl
   world gets its own kill family, cues and ambience bed from its world brief (#1445, #1446, #1447),
   so a level 4 kill and a level 5 kill don't sound like the same sound in a different key. Since #1445 each world
   has its own gun (transient and body; the pickup guns take its transient), hit tick, kill accent over every kill family
-  (the family says what the enemy was, the accent where it died) and combo-tier instrument and drums: `SFX_COLOUR` in
-  `src/audio/sfxColour.ts`, unique per world (`arcade.test.ts`). Since #1447 each world also has its own cue set
+  (the family says what the enemy was, the accent where it died), drawn in its own chunk (`biomes/<biome>/voice.ts`; the Theme Park's, the gym's and the
+  jungle's in `src/audio/arcade/recipes.ts` `VOICES`, #3215), and combo-tier instrument and drums (`SFX_COLOUR` in
+  `src/audio/sfxColour.ts`), unique per world (`voices.test.ts`, `arcade.test.ts`). Since #1447 each world also has its own cue set
   (level 1's in `src/audio/arcade/cues.ts`, every other world's in its own chunk, `biomes/<biome>/cues.ts`): the wave tell, the FRENZY sting and its one-bar lift, the boss's
   arrival / hit / defeat, the pickup and the results stars, voiced from its score's instruments in its row's treatment (the
   standoff's tolling bell and whistle, the dub-out's echo throws, the waltz's hemiola, the forge's doom chord, the aerobics

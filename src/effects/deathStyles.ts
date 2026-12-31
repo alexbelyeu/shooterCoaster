@@ -1,12 +1,12 @@
 /**
- * Per-enemy-type death effects drawn by the pooled `ParticleExplosion`; pure, so unit-tested. A style only one world uses
- * (a boss's parts, a set piece's burst) goes in `worldDeathStyles/<world>.ts`, so it loads in that world's chunk (#1712).
+ * The death effects drawn by the pooled `ParticleExplosion`; pure, so unit-tested. A style only one world uses
+ * (an enemy's, a boss's parts, a set piece's burst) goes in `worldDeathStyles/<world>.ts`, so it loads in that world's chunk (#1712).
  */
 import type { Quaternion, Vector3 } from 'three'
 import type { EnemyType } from '@/types/level'
 import type { KillSound } from '@/audio/sfxDesign'
 import type { Vec3 } from '@/utils/vec3'
-import { DUST_CHALK, DUST_DARK, DUST_GREY, DUST_LIGHT, REPAIR_BODY, REPAIR_GLOW } from '@/entities/enemies/enemyPalette'
+import { DUST_CHALK, DUST_DARK, DUST_GREY, DUST_LIGHT } from '@/entities/enemies/enemyPalette'
 
 /** `chunk` layers draw in the lit chunk mesh, `dust` as soft camera-facing puffs (#2006); every other shape is an unlit box, stretched and made solid by its `SHAPE_BODY`. */
 export type ParticleShape = 'spark' | 'mote' | 'confetti' | 'feather' | 'drop' | 'chunk' | 'dust' | 'bead' | 'coin' | 'leaf' | 'shard'
@@ -286,15 +286,6 @@ export const KRAKEN_SPLASH_DEATH_STYLE: DeathStyle = {
   lifetime: 1.8, scale: 2.4, sound: 'splash',
 }
 
-/** A jellyfish popped at full charge (#1374): drops flung twice as far as an ordinary one's motes, in its charge's cyan, with a spark ring. */
-export const JELLY_CHARGED_DEATH_STYLE: DeathStyle = {
-  layers: [
-    layer('drop', 34, 3.4, ['#bff8ff', '#7af0ff', '#3fc4ff', '#ff7ae0'], [10, 50], { glow: 1.6, drag: 1.6, gravity: -14, hold: 0.35 }),
-    layer('spark', 14, 1.2, ['#ffffff', '#bff8ff'], [70, 120], { glow: 4, drag: 2.2, hold: 0.1 }),
-  ],
-  lifetime: 2.2, scale: 2, flash: 9, flashColor: '#bff8ff', sound: 'hiss',
-}
-
 const BALLOON_CONFETTI = ['#ff3b6b', '#ffd23f', '#3bc9ff', '#7dff6a', '#c86bff']
 /** A pop's few bright points, flung out ahead of the rest. */
 export const GLINTS = (colors: readonly string[]): DeathLayer =>
@@ -405,7 +396,9 @@ export const GUARDIAN_DUST_CLOUD_DEATH_STYLE: DeathStyle = {
   lifetime: 3, scale: 5, sound: 'hiss',
 }
 
-export const DEATH_STYLES: Record<EnemyType, DeathStyle> = {
+/** The enemies whose worlds' chunks have no room for their styles (#3215): the Theme Park's, Antarctica's, the volcano's, the jungle's and the gym's. Every other enemy hands `EnemyBase` its own. */
+type WorldStyledEnemy = 'crow' | 'scorpion' | 'shark' | 'jellyfish' | 'flyingFish' | 'hoverDrone' | 'billboardBot' | 'repairDrone' | 'stormPuff' | 'skyManta' | 'kiteRaider' | 'bat' | 'ghostLantern' | 'skeletonMiner'
+export const DEATH_STYLES: Record<Exclude<EnemyType, WorldStyledEnemy>, DeathStyle> = {
   balloon: {
     layers: BALLOON_POP(BALLOON_CONFETTI, ['#ffffff']),
     lifetime: 1.8, scale: 1, flash: 3, flashColor: '#ffffff', sound: 'pop',
@@ -414,32 +407,6 @@ export const DEATH_STYLES: Record<EnemyType, DeathStyle> = {
   balloonAnimal: {
     layers: BALLOON_POP(BALLOON_CONFETTI, ['#ffffff', '#ffe08a']),
     lifetime: 2.2, scale: 1.5, flash: 3, flashColor: '#ffffff', sound: 'pop',
-  },
-  crow: {
-    layers: [
-      stuff('feather', 30, 7, ['#15151c', '#272a3a', '#3c3446'], { glow: 1, up: 10, gravity: 14, speed: [25, 80] }),
-      layer('mote', 8, 2.5, ['#8a8590'], [10, 40], { glow: 1, drag: 3, gravity: -4, hold: 0.1 }),
-    ],
-    lifetime: 2, scale: 1, sound: 'flutter',
-  },
-  // A thundercloud burst (#1173): a puff of white vapour, yellow sparks crackling out of it and a few grey wisps.
-  stormPuff: {
-    layers: [
-      layer('mote', 26, 7, ['#ffffff', '#eef0f8', '#d8dbe8'], [15, 65], { glow: 1.15, up: 10, drag: 2.6, gravity: -4, hold: 0.5 }),
-      layer('spark', 14, 1.6, ['#ffd23a', '#fff4b0'], [70, 140], { glow: 3, drag: 3.5 }),
-      layer('mote', 6, 6, ['#5a5f7a', '#40435a'], [10, 40], { glow: 1, up: 6, drag: 2, gravity: -2, hold: 0.4 }),
-    ],
-    lifetime: 1.9, scale: 1.3, flash: 6, flashColor: '#ffe27a', sound: 'zap',
-  },
-  // A sky manta shot down (#1344): it folds and drops into the clouds, a white puff where it was, teal and gold scraps falling
-  // through the hole and its glowing wingtips sparking out.
-  skyManta: {
-    layers: [
-      layer('mote', 22, 8, ['#ffffff', '#fff0e2', '#e8e2f0'], [15, 60], { glow: 1.15, up: 8, drag: 2.6, gravity: -3, hold: 0.5 }),
-      layer('chunk', 8, 7, ['#14606a', '#1d7a84', '#f2d68a'], [15, 50], { up: 5, drag: 0.5, gravity: 200, spin: 5, hold: 0.8 }),
-      layer('spark', 12, 1.8, ['#ffc93a', '#fff0b0'], [40, 110], { glow: 2.6, drag: 3, gravity: 60 }),
-    ],
-    lifetime: 2.2, scale: 1.4, flash: 4, flashColor: '#ffd77a', sound: 'flutter',
   },
   toucan: {
     layers: [
@@ -472,34 +439,6 @@ export const DEATH_STYLES: Record<EnemyType, DeathStyle> = {
       layer('mote', 8, 2.5, ['#bfb4a4'], [10, 40], { glow: 1, drag: 3, gravity: -4, hold: 0.1 }),
     ],
     lifetime: 2, scale: 1, sound: 'flutter',
-  },
-  scorpion: {
-    layers: [
-      layer('chunk', 8, 4, ['#3a2416', '#7a4a22', '#c08a3a'], [30, 80], { up: 45, drag: 0.6, gravity: 160, spin: 10, hold: 0.7 }),
-      layer('dust', 8, 6, ['#e2c58f', '#c9a46a'], [8, 35], { up: 12, drag: 2, gravity: -3, spin: 1, hold: 0.3 }),
-      layer('drop', 14, 0.8, ['#d4ae74', '#c9a46a'], [15, 50], { up: 40, drag: 1, gravity: 140, hold: 0.5 }),
-    ],
-    lifetime: 1.6, scale: 1, lift: 4, flash: 2, flashColor: '#ffc070', sound: 'crunch',
-  },
-  shark: {
-    layers: [
-      layer('drop', 36, 4, ['#ffffff', '#bff4ff', '#6fd8f0'], [15, 60], { glow: 1.8, up: 85, drag: 0.5, gravity: 150, hold: 0.6 }),
-      layer('mote', 12, 6, ['#e8fbff'], [20, 50], { glow: 1.4, drag: 3, hold: 0.3 }),
-    ],
-    lifetime: 1.6, scale: 1, sound: 'splash',
-  },
-  jellyfish: {
-    layers: [
-      layer('mote', 42, 3.2, ['#ff7ae0', '#b47cff', '#7af0ff'], [8, 45], { glow: 3, drag: 1.6, gravity: -14, hold: 0.35 }),
-    ],
-    lifetime: 2.2, scale: 1, flash: 4, flashColor: '#d58cff', sound: 'hiss',
-  },
-  flyingFish: {
-    layers: [
-      layer('drop', 24, 3.5, ['#ffffff', '#bff4ff'], [15, 50], { glow: 1.8, up: 60, drag: 0.5, gravity: 140, hold: 0.6 }),
-      stuff('confetti', 12, 3.5, ['#d8e6f0', '#8fb6d0'], { glow: 1.5, up: 0, gravity: 40, hold: 0.5, speed: [30, 70] }),
-    ],
-    lifetime: 1.4, scale: 1, sound: 'splash',
   },
   snowman: { layers: SNOW_CRUMBLE('#cfe0f4'), lifetime: 1.8, scale: 2, lift: 40, sound: 'crunch' },
   snowmanScout: { layers: SNOW_CRUMBLE('#8fd6ff'), lifetime: 1.6, scale: 1.5, lift: 28, sound: 'crunch' },
@@ -564,68 +503,10 @@ export const DEATH_STYLES: Record<EnemyType, DeathStyle> = {
     ],
     lifetime: 1.7, scale: 1, flash: 5, flashColor: '#ff3a2a', sound: 'snap',
   },
-  // A short-out: cyan sparks, a magenta spit off its tail light and dark gunmetal chunks falling.
-  hoverDrone: {
-    layers: [
-      layer('spark', 34, 2.2, ['#2ee8ff', '#9af4ff', '#ffffff'], [50, 160], { glow: 4, up: 20, drag: 2.4, gravity: 50, hold: 0.1 }),
-      layer('chunk', 9, 5, ['#2a2e3a', '#3c4354', '#1a1d26'], [30, 85], { up: 40, drag: 0.6, gravity: 160, spin: 9, hold: 0.7 }),
-      GLINTS(['#ff2fb0']),
-    ],
-    lifetime: 1.5, scale: 1, flash: 6, flashColor: '#2ee8ff', sound: 'snap',
-  },
-  // A sign shatter (#963): magenta shards of its lit face and dark frame chunks falling.
-  billboardBot: {
-    layers: [
-      stuff('confetti', 22, 4.5, ['#ff2fb0', '#ff7ad2', '#ffd0ef'], { glow: 2.4, up: 30, drag: 2, gravity: 120, hold: 0.5, speed: [50, 140] }),
-      layer('chunk', 8, 5.5, ['#2a2e3a', '#3c4354', '#14161e'], [25, 70], { up: 30, drag: 0.6, gravity: 170, spin: 8, hold: 0.7 }),
-    ],
-    lifetime: 1.6, scale: 1, flash: 6, flashColor: '#ff2fb0', sound: 'shatter',
-  },
-  // A kite torn apart (#1172): red and yellow sail scraps fluttering down, the spars and the raider's coat falling.
-  kiteRaider: {
-    layers: [
-      stuff('confetti', 26, 6, ['#d8262c', '#ffe08a', '#ff5a4a'], { glow: 1, gravity: 30, speed: [30, 100] }),
-      layer('chunk', 7, 5, ['#3a2418', '#1d2850'], [25, 70], { up: 30, drag: 0.6, gravity: 150, spin: 8, hold: 0.7 }),
-    ],
-    lifetime: 2, scale: 1, sound: 'flutter',
-  },
-  // A bat burst (#1184): red embers from its eyes and wing bones, dark wing scraps fluttering down.
-  bat: {
-    layers: [
-      layer('spark', 16, 2.4, ['#ff2a2a', '#ff6a4a', '#ffb0a0'], [60, 150], { glow: 2.2, up: 20, drag: 2.4, gravity: 40, hold: 0.4 }),
-      stuff('confetti', 14, 6, ['#2c1430', '#4a2244'], { glow: 0, up: 15, gravity: 40, speed: [25, 80] }),
-    ],
-    lifetime: 1.6, scale: 1, flash: 4, flashColor: '#ff3a2a', sound: 'flutter',
-  },
-  // A ghost lantern snuffed out (#1338): its cold green flame rising away as a wisp, glass shards and dark iron falling.
-  ghostLantern: {
-    layers: [
-      layer('mote', 18, 5, ['#7dffb0', '#b8ffd8', '#4fc888'], [10, 45], { glow: 2, up: 25, drag: 2, gravity: -45, hold: 0.4 }),
-      GLINTS(['#7dffb0', '#e0fff0']),
-      layer('chunk', 7, 4.5, ['#2a2e2c', '#3c4440', '#9fe8c0'], [25, 70], { up: 20, drag: 0.6, gravity: 160, spin: 8, hold: 0.6 }),
-    ],
-    lifetime: 1.8, scale: 1, flash: 4, flashColor: '#7dffb0', sound: 'hiss',
-  },
-  // A skeleton miner shot (#1339): its bones scatter, rib and skull chunks tumbling down, rock dust off the cart, a
-  // spark or two off the headlamp (its flame lifts out as a ghost lantern, `SkeletonMiner.tsx`).
-  skeletonMiner: {
-    layers: [
-      layer('chunk', 8, 4.5, ['#e8e0cc', '#d8ccb0', '#f4eee0'], [40, 110], { up: 45, drag: 0.5, gravity: 170, spin: 10, hold: 0.8 }),
-      layer('chunk', 4, 5, ['#4a3a2c', '#2a2624'], [30, 80], { up: 35, drag: 0.6, gravity: 170, spin: 7, hold: 0.6 }),
-      layer('mote', 12, 7, ['#8a7a6a', '#5a4a40'], [15, 45], { glow: 0, up: 10, drag: 2.5, gravity: -10, hold: 0.5 }),
-      GLINTS(['#ffd84a', '#fff0b0']),
-    ],
-    lifetime: 1.8, scale: 1, flash: 3, flashColor: '#ffd84a', sound: 'crunch',
-  },
-  // A repair drone shorting out (#1613): orange sparks and dark chunks falling (`RepairDrone.tsx` adds its welder's spit).
-  repairDrone: {
-    layers: [
-      layer('spark', 30, 2.1, [REPAIR_GLOW, '#ffc27a', '#ffffff'], [50, 150], { glow: 4, up: 20, drag: 2.4, gravity: 50, hold: 0.1 }),
-      layer('chunk', 7, 4.5, [REPAIR_BODY, '#3c4354', '#1a1d26'], [30, 85], { up: 40, drag: 0.6, gravity: 160, spin: 9, hold: 0.7 }),
-    ],
-    lifetime: 1.5, scale: 1, flash: 6, flashColor: REPAIR_GLOW, sound: 'snap',
-  },
 }
+
+/** A type's shared style; an enemy that should have brought its own bursts as a boss part, which the smoke's kill check fails. */
+export const deathStyleOf = (type: EnemyType): DeathStyle => (DEATH_STYLES as Partial<Record<EnemyType, DeathStyle>>)[type] ?? BOSS_PART_DEATH_STYLE
 
 /** Particles a style puts in each of the pool's meshes. */
 export function styleCounts(style: DeathStyle): Record<ParticleSetName, number> {

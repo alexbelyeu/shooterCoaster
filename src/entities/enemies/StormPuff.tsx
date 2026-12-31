@@ -7,6 +7,7 @@ import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
 import { eventBus } from '@/core/EventBus'
 import { gameTime } from '@/core/gameClock'
 import { STORM_FLASH_EVENT } from '@/ui/hud/SnowSplat'
+import { STORM_PUFF_DEATH_STYLE } from '@/effects/worldDeathStyles/sky'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
 import { useEnemyRandom } from './enemyRandom'
 import { BOLT, STORM, THUNDERHEAD, boltSide, joinFlock, loseMember, roleOf, swellAt, threeOf } from './puffMerge'
@@ -201,7 +202,7 @@ export default function StormPuff(props: EnemyProps) {
       absorbHit={absorbHit}
       killBonus={killBonus}
       radiusScale={storm ? STORM.radius : 1}
-      {...(storm ? { deathStyle: THUNDERHEAD_DEATH_STYLE } : {})}
+      deathStyle={storm ? THUNDERHEAD_DEATH_STYLE : STORM_PUFF_DEATH_STYLE}
     >
       <group ref={modelRef} scale={[SCALE, SCALE, SCALE]}>
         <mesh ref={cloudRef} geometry={PUFF_GEO} material={PUFF_MAT} />

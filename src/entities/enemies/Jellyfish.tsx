@@ -11,7 +11,7 @@ import { gameTime } from '@/core/gameClock'
 import { sfx } from '@/audio/sfx'
 import { useGameStore } from '@/store/useGameStore'
 import { getLevelConfig } from '@/levels/LevelRegistry'
-import { JELLY_CHARGED_DEATH_STYLE } from '@/effects/deathStyles'
+import { JELLY_CHARGED_DEATH_STYLE, JELLYFISH_DEATH_STYLE } from '@/effects/worldDeathStyles/ocean'
 import { recordE2EJellyCharge, recordE2EJellyLeft } from '@/testing/e2eState'
 import {
   bellSwell, chargeJelly, createJellyCharge, jellyWorth, leftCharged,
@@ -124,7 +124,8 @@ export default function Jellyfish(props: EnemyProps) {
     <EnemyBase
       {...props}
       updatePosition={updatePosition}
-      {...(charges ? { absorbHit, pointsAtHit, deathStyle: full ? JELLY_CHARGED_DEATH_STYLE : undefined } : {})}
+      deathStyle={full ? JELLY_CHARGED_DEATH_STYLE : JELLYFISH_DEATH_STYLE}
+      {...(charges ? { absorbHit, pointsAtHit } : {})}
     >
       <group ref={bodyRef} scale={BELL_SCALE}>
         <mesh ref={meshRef} geometry={JELLY_GEO} material={JELLY_CHARGE_MATS[0][colorIdx]} />
