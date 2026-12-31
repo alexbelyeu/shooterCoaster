@@ -1,2 +1,0 @@
-- `src/levels/configs/level4.ts`: `TURN_SKUAS` (30 s) fill the ridge's left turn on an iPad, and `YETI_LEAD_SKUAS` (40 s) keep an upright phone's night fight from having only the Yeti until 43 s (#3120).
-- `src/levels/barkerCall.ts`: `sentDuringCalls` leaves the balloons of the boss's fight out of the Barker's Call's share of `maxScore` and its score limit: nobody calls there (#3120).

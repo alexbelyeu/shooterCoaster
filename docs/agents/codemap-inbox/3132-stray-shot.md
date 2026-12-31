@@ -1,1 +1,0 @@
-- `e2e/showstopperHud.mjs`: `showstopperHudProblems`, and `longChainProblems` in `e2e/steps/hud.mjs`, let no shot hit (`bulletsHitOnly`) while they hold a chain of 138: bullets fly on real time with the game frozen, and one landing after the prime adds a kill, so the wait for 138 never ends (#3132).

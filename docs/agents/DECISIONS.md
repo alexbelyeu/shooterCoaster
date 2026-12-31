@@ -6431,3 +6431,42 @@ on level 2's phone review one region has 9 spikes against 8, the same at two dim
 **Context:** the menus and HUD were a fixed size, half the width of a 2560x1440 monitor. `global.css` has about as many px lengths as rem ones, so growing the root's font size alone would leave boards, stars and buttons behind.
 **Decision:** the root's font size and a `--u` variable grow together, `min(width / 1600, height / 900)` held between 1 and 2, and a small PostCSS plugin (`scripts/uiPx.mjs`) turns every px length into a multiple of `--u`. px was not turned into rem: that would tie board widths to a visitor's own browser font size, which today moves only the text.
 **Consequences:** write px and rem as before. A px length inside an SVG with a viewBox is written `PX`; px set from JS goes through `uiScale()`. A 16:9 window over 1600x900 has the 1600x900 layout, only bigger. Within the growing range browser zoom changes nothing, because the window's CSS size shrinks as the zoom grows; past it zoom enlarges as before.
+
+## 2026-12-30 — The Yeti's whiteout has a colour of its own, day and night (Builder, #3089)
+
+**Context:** The whiteout turned the sky and the fog to the horizon's colour, which by night is dark navy, so the storm hardly showed and an upright phone held one picture 7.4 s.
+**Decision:** The whiteout has one colour (`SKY_VEIL_COLOR`, a neutral pale grey: the shared-JS budget left no bytes for a blue-white one), and fog and dome mix to it by the same amount, so the terrain's edge never shows. One pale colour serves day and night. A wave's own weather still takes the horizon's colour.
+**Consequences:** By night the last 8 s on a phone hold no picture over 3.2 s (seeds 1337, 1 and 7). A gust in a world whose fog colour moves on its own (a dusk or a dark section) would mix from the biome's fixed horizon, so `BiomeEnvironment` needs that base first.
+
+## 2026-12-30 — A stylesheet per screen, and a ceiling on the startup CSS (Builder, #3102)
+
+**Context:** `global.css` was one 5,735-line sheet, 19.8 KB gz linked from `index.html`, so the first paint waited for the styles of results, settings and the HUD.
+**Decision:** `global.css` keeps what the title, the loading board and the shared pieces (`fair-*`, the results board's frame, the prizes) need. Each lazy screen's rules sit in a sheet beside it, imported by `src/app/playScreens.ts` or `menuScreens.ts` in a fixed order, so Vite builds one sheet per chunk and waits for it before the chunk's screens show.
+- A rule both chunks use stays in `global.css`. Vite asks for a sheet once and doesn't make a second chunk wait for it, so a sheet shared by two chunks could show a screen unstyled. For the same reason `lazyChunk` keeps a failed stylesheet failed.
+- A lazy sheet comes after `global.css`, so at equal weight it now wins. The few declarations this would have brought to life were dropped or set to the value that showed (level select's Back, Ending and Sound plates, the key binding plates, the share plates on a phone's side).
+- `check:bundle` holds the linked CSS to `startupCssGzipKB` in `budgets.json`: 6.4 KB, the new 5.4 KB + 1. The issue approves the new key; raising it is the Director's, as with the others.
+**Consequences:** 19.8 → 5.4 KB gz of CSS before the first paint. A new screen's rules go in its own sheet; one that must beat a `fair-*` rule at equal weight can rely on coming later.
+
+## 2026-12-30 — Shared JS gets the 1.5 KB of room the worlds got (Director, #3126)
+
+**Context:** The 28 Dec decision (#2943) gave every world chunk 1.5 KB over its measure and left `sharedJsGzipKB` at 496.5, with 1.8 KB free. Two days of merges used that: `main` @ 24ccfe0d measures 496.3 KB, under 200 bytes left. #3082, #3109 and #3115 each went over for a few bytes, whatever they were about, and #3109 gave up the whiteout's blue-white tint to fit. #3126 looked for code only one world uses in the shared chunks and found none to move out.
+**Decision:** The same rule for the shared part: the measure plus at least 1.5 KB, rounded up to half a KB. `sharedJsGzipKB` 496.5 -> 498, `jsTotalGzipKB` 856 -> 857.5, their sum. `startupJsGzipKB` stays 296 (290.7 measured): that is the one a stranger waits for, and it still stops shared code from landing in the first load.
+**Consequences:** A player downloads at most 1.5 KB more, in a ride of over 520. The room is for merges and fixes, not a feature fund: a PR that leaves shared JS under 0.5 KB says what it cuts, in the same PR. If this room is gone again within days, the answer is to name what leaves the shared chunks, not a third raise by the same rule.
+
+## 2026-12-30 — The Mine Wyrm's bare heart lights the cavern (Builder, #3148)
+
+**Context:** On a phone his hunt, first heart and first lunge read as one picture for 5.4-6.4 s: dark rock over a lit floor in all three, with him small between them. #3097 had used up what moving him could do.
+**Decision:** The rock lights up violet while one of the Coil's hearts is bare and goes dark as it breaks, so the picture turns over on each beat. His motion is untouched. It eases over 0.25 s and stays up as long as the heart does; it doesn't follow hits or pulses, which would strobe (#1736).
+**Consequences:** With half the added violet in `rockMaterial`'s `heart` (and a 0.35 s ease) the hold came back at 5.6 s on seed 1337; with over twice it, the roof was a flat pink that drowned the HUD. Judge a change by the ride review's `same picture longest in the boss fight`.
+
+## 2026-12-30 — A long chain's beams don't fall on Sky Harbour's undersides (Builder, #3173)
+
+**Context:** From 25 links the lighthouse's beams (#2619) add a flat teal to whatever they cross. On the loose islands, painted storm-dark (#3143, a quarter of their colour), that teal was all the light there was, so the rock overhead read as a smooth green lump.
+**Decision:** On the islands and their props the beams fall only on faces turned up; faces turned down get a glow off the cloud sea in proportion to their own colour. The loose islands are two thirds as bright as painted: near full brightness, an upright phone holds one picture for 5.2 s at 10-15 s (the limit is 4.5).
+**Consequences:** The turf, roofs and cloud sea still show the chain. A light added to rock must be multiplied by the rock's colour, or it paints over the strata.
+
+## 2026-12-31 — A run's first whipper is a warning (Builder, #3199)
+
+**Context:** On seed 2027 a rat reached its climber at 15.3 s and a 41 chain died (40 on the Night Ride) while the default player was hitting everything: nine rats alike on screen, nothing saying which one mattered. Every other hazard has warned first since #3091; belay duty still broke the chain at once.
+**Decision:** A whipper is a hazard like the others (`hazardHit('whipper')`): the run's first keeps the chain, each later one breaks it. The climber's fall and "Whipper!" are the warning, with no new sign. Shooting a climber still costs the chain every time.
+**Consequences:** A save is still worth its bonus from the first pest on. The hunting pest itself still looks like the rest of its wave: a separate issue.

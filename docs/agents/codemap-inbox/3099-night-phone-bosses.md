@@ -1,1 +1,0 @@
-- `src/entities/bosses/titanMotion.hot.ts`: an upright phone's Magma Titan first stands at `TITAN_PHONE_FIRST_PERCH`, close, then after his plunge further off at `TITAN_PHONE_PERCH`; `LAKE_HEAT.simmer` dims the lake under his first stand. No picture of a Night Ride's fight is held over 4.5 s (`titanMotion.test.ts`, #3099).

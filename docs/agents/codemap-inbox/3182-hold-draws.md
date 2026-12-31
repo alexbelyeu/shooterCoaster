@@ -1,1 +1,0 @@
-- `src/testing/hooks/perf.ts`: `holdDraws` on the test hook swaps the renderer's `render` for a no-op (#3182): frames, game state and the composer's targets go on, nothing is drawn. The `menus` smoke shard (`e2e/steps/menus.mjs`) holds the scene while it reads layouts and lets it draw for each screenshot (`drawnShot`).

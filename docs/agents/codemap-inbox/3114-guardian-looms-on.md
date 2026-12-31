@@ -1,2 +1,0 @@
-- `src/entities/bosses/guardianMotion.hot.ts`: a slow rider's Temple Guardian with a chest glyph unbroken looms on (`loomed`) until it breaks, past `afterS`: crashed down (`recoiled`), his chest is under the ground (#3114, `guardianMotion.test.ts`, `guardianThroat.test.ts`).
-- `src/levels/environments/biomes/jungle/config.ts`: `GUARDIAN_SITE` is no place he stands: it is the far end of the finale's clearing (`bloom.ts` `inClearing`) and what `finaleStraightEnd` (`guardianThroat.ts`) aims at to find the finale's straight, so moving it moves his throat (#3114).

@@ -1,1 +1,0 @@
-- `src/levels/environments/SkyDome.tsx`: `SKY_VEIL` mixes the dome into `SKY_VEIL_COLOR`, a pale grey, no longer its horizon; `BiomeEnvironment.tsx` mixes the scene fog to the same colour by the same amount each frame, and gives it back as the veil lifts (#3089, replaces #3084's fact; `weatherPulse.test.ts` keeps it paler than the day and night sky).
