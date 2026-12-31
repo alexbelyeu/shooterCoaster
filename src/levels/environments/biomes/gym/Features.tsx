@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import { useContactShadows } from '../../shared/ContactShadows'
 import StaticInstances from '../../shared/StaticInstances'
@@ -7,7 +7,7 @@ import CrashPads from './CrashPads'
 import FireAlarm from './FireAlarm'
 import FlameFire from './FlameFire'
 import TheCatch from './TheCatch'
-import { SHUTTER, chainLight, headlightsGlsl, partyGlsl, shutterGlsl, withHallGrime, withHoldChalk } from './grimeShader'
+import { NIGHT_LIGHT, SHUTTER, chainLight, headlightsGlsl, partyGlsl, shutterGlsl, withHallGrime, withHoldChalk } from './grimeShader'
 import { buildHall, holdGeometry } from './hallGeometry'
 import { GYM_SCALE } from './scale'
 import { gymShadowCasters } from './shadows'
@@ -22,6 +22,12 @@ const AFTER_HOURS = { pools: 0.15, fittings: 0.2 }
 /** The Climbing Gym's hall from Alex's blockout: walls, boulders, the Starr, the building, the holds on every climbing face, the Flame's fire, its fire alarm (#1392), the catch (#1393), the pit's crash pads (#1394), and the contact shadows of everything standing on the floor. */
 export default function GymFeatures({ atmosphere, track, speeds }: BiomeFeaturesProps) {
   const afterHours = Math.min(1, atmosphere.lampGlow ?? 0)
+  useEffect(() => {
+    NIGHT_LIGHT.value = afterHours
+    return () => {
+      NIGHT_LIGHT.value = 0
+    }
+  }, [afterHours])
   const hall = useMemo(() => buildHall(), [])
   useContactShadows(useMemo(() => gymShadowCasters(), []))
   const materials = useMemo(

@@ -220,7 +220,7 @@ interface FireAlarmProps {
   houseLights: number
   fittings: THREE.MeshBasicMaterial
   fittingsLevel: number
-  /** After hours: a second fire engine's headlights come in the Medusa's fight. */
+  /** After hours: the later fire engines' headlights come in the Medusa's fight. */
   night: boolean
 }
 

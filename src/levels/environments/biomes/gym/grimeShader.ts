@@ -49,6 +49,9 @@ export const ALARM_LIGHT = { value: new THREE.Vector2() }
 /** How high the beacons hang on the long walls (metres), a white emergency lamp beside each. */
 export const BEACON_Y = 11
 
+/** 1 after hours (a Night Ride, set by `GymFeatures`), 0 by day: turns on `washFragment` and the holds' glow (#3241). */
+export const NIGHT_LIGHT = { value: 0 }
+
 /** A long chain makes the hall a finals night (#2687): blue light, one blue route lit higher with each milestone, and every other hold dimmed and softened by 50 but still in its colour (#2901), so enemies stand out. */
 export const chainLight: ChainLight = { lit: { value: 0 }, at: [0, 0.25, 0.5, 0.75, 1] }
 
@@ -63,7 +66,7 @@ vec3 party(vec3 light) {
 /** 0..1: how far the fire shutters are down over the high windows, or after hours how far the fire engine's headlights are across them (`FireAlarm` sets it each frame). */
 export const SHUTTER = { value: 0 }
 
-/** 0..1: the second fire engine's headlights on the roof (`FireAlarm` sets it each frame, 0 by day). */
+/** 0..1: the later fire engines' headlights on the roof (`FireAlarm` sets it each frame, 0 by day). */
 export const ROOF_BEAM = { value: 0 }
 
 const STARR_WINDOWS = piece('windows', 'win-starr')
@@ -116,6 +119,7 @@ uniform float uHouseLights;
 uniform vec2 uAlarm;
 uniform float uBackdrop;
 uniform float uRoofBeam;
+uniform float uAfterHours;
 ${partyGlsl}
 ${valueNoiseGlsl}
 // A hall point in the Flame's own frame: along its length, up, across it
@@ -275,11 +279,11 @@ const fireFragment = /* glsl */ `
 }
 `
 
-/** Where the second engine stands outside the Starr's wall (metres; `swing` is how far along it the light slides as it comes and goes) and how bright its beams are on the roof. */
+/** Where a later engine stands outside the Starr's wall (metres; `swing` is how far along it the light slides as it comes and goes) and how bright its beams are on the roof. */
 const ENGINE = { out: 24, y: 1.5, swing: 14, strength: 2.6 } as const
 const PANE_PITCH = STARR_WINDOWS.length / STARR_WINDOWS.count
 
-/** The second engine's headlights on the roof (#3167): a point is lit where its line back to the lamps passes through a pane; only above the panes, so the walls behind the Medusa stay muted. */
+/** The later engines' headlights on the roof (#3167): a point is lit where its line back to the lamps passes through a pane; only above the panes, so the walls behind the Medusa stay muted. */
 const roofBeamFragment = /* glsl */ `
 if (uRoofBeam > 0.0 && vGrimePos.y > ${f(SILL + PANE)}) {
   vec3 toEngine = vec3(${f(-ENGINE.out)}, ${f(ENGINE.y)}, ${f(STARR_WINDOWS.z)} + ${f(ENGINE.swing)} * (1.0 - uRoofBeam)) - vGrimePos;
@@ -293,7 +297,25 @@ if (uRoofBeam > 0.0 && vGrimePos.y > ${f(SILL + PANE)}) {
 }
 `
 
-/** Holds: chalk caked on their tops, where hands go, patchy; in the dark, fluorescent under the blacklight, the chalk too. */
+/** After hours: the work lights' wash up the foot of the walls (`reach` in metres) and the moon's fill, by which way a face looks so corners show; both fade out near the Flame (metres), which lights its own end. */
+const WASH = { reach: 4, color: '#ff9a50', strength: 0.55, moon: '#6f96ff', fill: 0.1, facing: 0.24, floor: 0.4, fireNear: 6, fireFar: 28 } as const
+const washFragment = /* glsl */ `
+if (uAfterHours > 0.0) {
+  float wall = 1.0 - abs(upness);
+  float low = exp(-max(vGrimePos.y, 0.0) / ${f(WASH.reach)}) * wall;
+  vec3 moon = ${glslColor(WASH.moon)} * (${f(WASH.fill)} * (1.0 + 0.7 * min(upness, 0.0)) + ${f(WASH.facing)} * facesX + ${f(WASH.floor)} * max(upness, 0.0));
+  vec3 offFire = fireLocal(vGrimePos);
+  offFire.x = max(abs(offFire.x) - ${f(fire.halfLength)}, 0.0);
+  float byFire = 1.0 - smoothstep(${f(WASH.fireNear)}, ${f(WASH.fireFar)}, length(offFire.xz));
+  // The Starr's end comes up with the alarm's lamps: lit from the start, its wall held one picture through the opening
+  float beforeAlarm = (1.0 - smoothstep(26.0, 40.0, vGrimePos.x)) * (1.0 - min(uAlarm.x * 2.0, 1.0));
+  reflectedLight.directDiffuse += diffuseColor.rgb * (${glslColor(WASH.color)} * ${f(WASH.strength)} * low + moon) * uAfterHours * (1.0 - uDarkness) * (1.0 - byFire) * (1.0 - beforeAlarm);
+}
+`
+
+const HOLD_NIGHT_GLOW = 0.3
+
+/** Holds: chalk caked on their tops, where hands go, patchy; in the dark, fluorescent under the blacklight, the chalk too; after hours a low glow of their own colour. */
 const holdFragment = /* glsl */ `
 {
   float caked = smoothstep(0.0, 0.7, upness);
@@ -304,7 +326,7 @@ const holdFragment = /* glsl */ `
   vec3 plastic = mix(diffuseColor.rgb, vec3(0.1), 0.62 * faded);
   diffuseColor.rgb = mix(plastic, ${glslColor(GRIME.chalk)}, ${f(GRIME.holdChalk)} * caked);
   totalEmissiveRadiance += (plastic * plastic * 1.6 + 0.12 * caked * (1.0 - faded)) * ${f(BLACKLIGHT.holdGlow)} * uDarkness;
-  totalEmissiveRadiance += plastic * 0.05 * faded;
+  totalEmissiveRadiance += plastic * (0.05 * faded + ${f(HOLD_NIGHT_GLOW)} * uAfterHours * (1.0 - 0.6 * faded));
   totalEmissiveRadiance += vec3(0.0, 0.2, 1.2) * route * smoothstep(0.0, 1.0, uParty * ${f(HALL.h)} - vGrimePos.y);
 }
 `
@@ -362,13 +384,14 @@ function patch(material: THREE.Material, key: string, surface: string, pool: boo
       shader.fragmentShader = inject(shader.fragmentShader, '#include <common>', 'varying vec3 vHallIrradiance;')
       shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_maps>', hallEnvFragment)
     }
-    if (pool) shader.fragmentShader = inject(shader.fragmentShader, '#include <lights_fragment_end>', `${poolFragment}\n${alarmFragment}\n${roofBeamFragment}\n${fireFragment}`)
+    if (pool) shader.fragmentShader = inject(shader.fragmentShader, '#include <lights_fragment_end>', `${poolFragment}\n${alarmFragment}\n${roofBeamFragment}\n${washFragment}\n${fireFragment}`)
     shader.uniforms.uFireFlicker = FIRE_FLICKER
     shader.uniforms.uDarkness = DARKNESS
     shader.uniforms.uHouseLights = HOUSE_LIGHTS
     shader.uniforms.uAlarm = ALARM_LIGHT
     shader.uniforms.uBackdrop = BACKDROP
     shader.uniforms.uRoofBeam = ROOF_BEAM
+    shader.uniforms.uAfterHours = NIGHT_LIGHT
     shader.uniforms.uParty = chainLight.lit
   }
   material.customProgramCacheKey = () => key
