@@ -11,14 +11,13 @@ const PASSAGE_SPIDERS = { type: 'templeSpider', count: 3, formationSpread: 5 } a
 const LATE_SNAPJAWS = { type: 'snapjaw', count: 4, within: [300, 900] } as const
 /** Four on a ring `r` wide, hung on the rider's look: an upright phone has all of it in view, a V's arms not (#3239). */
 const diamond = (r: number, ahead: number, side: number, up: number) => onLook('toucan', 'ring', r, 4, ahead, side, up)
-/** Four over the rails, round the helix and through the Guardian's cloister, whose wall and roof hide all that hangs outside it (#3239): nearer than ~160 they fly in the rider's face, further than ~250 its wall hides them. */
-const gallery = (ahead: number) => ({ type: 'toucan', count: 4, formation: 'column', ...over(ahead, 0, 28, 1) }) as const
-/** Level 8's run-up to the Temple Guardian (#2289): left of the rails, where the helix looks. */
-const HELIX_TOUCANS = { type: 'toucan', count: 4, formation: 'v', ...over(600, -200, 100, 2) } as const
-/** Level 8's fight waves (#1183): small Vs high beside him, wide enough not to bunch as they flee. */
+/** `n` in a row across the rider's look, further apart the higher `r`; one alone lands without the row's 0.6 s of stagger. */
+const row = (n: number, r: number, ahead: number, side: number, up: number) => onLook('toucan', 'line', r, n, ahead, side, up)
+const one = (ahead: number, side: number, up: number) => row(1, 1, ahead, side, up)
+/** Over the rails, round the helix and through the Guardian's cloister, whose wall and roof hide all that hangs outside it (#3239): nearer than ~160 they fly in the rider's face, further than ~250 its wall hides them. */
+const gallery = (ahead: number, count = 4, spread = 1) => ({ type: 'toucan', count, formation: 'column', ...over(ahead, 0, 28, spread) }) as const
+/** Level 8's fight waves (#1183): high beside the Temple Guardian, wide enough not to bunch as they flee. */
 const FIGHT_TOUCANS = { type: 'toucan', count: 4, formation: 'v', ...over(900, -200, 80, 7) } as const
-/** Two in the sky beside his head, further than his glyphs: they give the eye more to do and take no hit off him (#3239). A minus `r` lands the right one first. */
-const pair = (r: number, ahead: number, side: number) => onLook('toucan', 'line', r, 2, ahead, side, 290)
 /** Beside the rails as the car passes under the guardian, whose body hides anything in the air behind it (#3019). */
 const HELIX_SNAPJAWS = { type: 'snapjaw', count: 4, within: [450, 1100] } as const
 /** Nearer, for the second its wall fills the view (#3177). */
@@ -58,11 +57,14 @@ export const level8: LevelConfig = {
   // 25.4 s (#2328; eight, to last to 28 s: a Night Ride has no shrine masks there, #2476), and a V behind the curtain (26 s), a pack of six temple spiders crossing the
   // rope bridge over the ravine (27 s, #1417, unlabelled: the curtain hides it then; shoot its two anchor ropes and it swings down into the gorge with them,
   // `jungle/ropeBridge.ts`), toucans over the jump (28 s), on the helix
-  // (31 s) and into the boss's tell (33 s), a `diamond` on the look as the car comes off the bridge (32 s), columns over the rails round the helix and
-  // through the cloister (`gallery`, 34 to 36 s) with snapjaws beside them (35 and 36 s, `HELIX_SNAPJAWS` and `WALL_SNAPJAWS`), diamonds where the look comes
-  // round to past it (37 and 38 s) and `HELIX_TOUCANS` (39 s), then a few through the guardian's fight: a `pair` either side of his head (40 and 41 s) for
-  // when one glyph is left (#3239), and `FIGHT_TOUCANS` for when they are shut (#1183): more near him take the rider's hits off it, and a lost window is 3 s.
-  // The 47 s one covers the wait after the first eyes (#2476). His own spiders take over from his last eye (`TempleGuardian.tsx`).
+  // (31 s) and into the boss's tell (33 s). Between them, for the seconds an upright phone or an iPad had nothing (#3239): two over the rails out of the
+  // door (25 s), one at the jump (30 s) and four as the car comes off the bridge (32 s). Then columns over the rails round the helix and through the cloister
+  // (`gallery`, 34 to 36 s) with snapjaws beside them (35 and 36 s, `HELIX_SNAPJAWS` and `WALL_SNAPJAWS`), and birds along the look's sweep past it, each in view for
+  // a second or less (37 to 39 s). On a desktop the 38 s row is nearer than his chest glyphs and takes the first ~1 s of hits off them, which times the fight:
+  // two birds more there lose the rider a window, 2 s; two fewer beat him 2 s early. The three birds before 31 s came off The Flock and the crest's two waves (4 a second at most).
+  // In his fight (#1183) two either side of his head (40 and 41 s) for when one glyph is left, `FIGHT_TOUCANS` for when they are shut, and from 45 s one far off either side,
+  // in sight past him until his heart breaks: a second target that takes no hit, all an iPad has there. The 47 s two cover the wait after the first eyes (#2476).
+  // His own spiders take over from his last eye (`TempleGuardian.tsx`).
   // The Flock's two point toucans carry spider clutches (#1612, `toucanCarry.ts`): flown across the lift and dropped on the
   // rails ahead, each hatches three temple spiders unless it is shot in the air.
   ...withWavesAt(paceLevel({
@@ -72,10 +74,10 @@ export const level8: LevelConfig = {
       { type: 'toucan', count: 6, formation: 'v', formationSpread: 2.5, weight: 1.99 },
       { ...toucans(8, 800, -450, -20, 1.3), waveLabel: 'Over the Canopy!' },
       { ...toucans(8, 300, 0, 0, 1.1), weight: 2 },
-      { ...toucans(10, 900, 150, 0, 1.5), waveLabel: 'The Flock!', weight: 3, carriers: 2 },
+      { ...toucans(9, 900, 150, 0, 1.5), waveLabel: 'The Flock!', weight: 3, carriers: 2 },
       { ...toucans(7, 900, 300, 200, 1.2), weight: 3 },
-      { ...toucans(9, 900, 0, 350, 2), waveLabel: 'Temple Run!' },
-      { ...toucans(9, 900, 150, 200, 3), weight: 4 },
+      { ...toucans(8, 900, 0, 350, 2), waveLabel: 'Temple Run!' },
+      { ...toucans(8, 900, 150, 200, 3), weight: 4 },
       { type: 'snapjaw', count: 5, waveLabel: 'Snapjaws!', within: [200, 900], weight: 2 },
       { type: 'snapjaw', count: 5, waveLabel: 'In the Undergrowth!', within: [400, 1200], weight: 2 },
       // Unlabelled: they come into view as the next wave's card goes up (#2690).
@@ -94,7 +96,14 @@ export const level8: LevelConfig = {
       { type: 'toucan', count: 7, formation: 'v', ...over(500, -300, 150, 1.6), weight: 12 },
     ],
     boss: 'templeGuardian',
-  }), [[19], LATE_SNAPJAWS], [[20, 22], { ...PASSAGE_SPIDERS, count: 1 }], [[1], diamond(0.6, 400, 80, 70)], [[8], diamond(0.6, 220, 0, 40)], [[32], diamond(0.6, 250, 50, 60)], [[34, 36], gallery(240)], [[35], gallery(170)], [[37], diamond(1, 600, 200, 50)], [[38], diamond(1, 450, 200, 50)], [[39], HELIX_TOUCANS], [[40], pair(-1.6, 1090, -75)], [[41], pair(1.1, 1000, 330)], [[42, 47, 53], FIGHT_TOUCANS], [[4], FLOCK_LEAD], [[12], DROP_TOUCANS], [[35, 36], HELIX_SNAPJAWS], [[36], WALL_SNAPJAWS]),
+  }), [[19], LATE_SNAPJAWS], [[20, 22], { ...PASSAGE_SPIDERS, count: 1 }],
+    [[1], diamond(0.6, 400, 80, 70)], [[8], diamond(0.6, 220, 0, 40)], [[25], gallery(200, 2, 2)],
+    [[30], one(700, 0, 80)], [[32], row(2, 1, 250, 50, 60)], [[32], one(500, 0, 80)], [[32], one(500, 100, 80)],
+    [[34], gallery(240, 3)], [[34], one(450, 400, 85)], [[35], gallery(170, 2)], [[35], one(520, 240, 80)], [[35], gallery(240, 1)], [[36], gallery(240)],
+    [[37], one(600, 130, 50)], [[37], one(600, 270, 50)], [[37], one(300, 390, 185)], [[37], one(300, 530, 185)], [[37], one(90, 610, 165)], [[38], row(4, 1.5, 315, 685, 260)],
+    [[39], one(990, 580, 280)], [[39], one(990, 680, 300)],
+    [[40], row(2, -1.6, 1090, -75, 290)], [[41], row(2, 1.1, 1000, 330, 290)], [[42, 53], FIGHT_TOUCANS], [[45], one(1300, -500, 200)], [[45], one(1300, 500, 200)], [[47], { ...FIGHT_TOUCANS, count: 3 }],
+    [[4], FLOCK_LEAD], [[12], DROP_TOUCANS], [[35, 36], HELIX_SNAPJAWS], [[36], WALL_SNAPJAWS]),
   starThresholds: STAR_SHARES,
   // Fewer far trees than before #1193, #1418, #2771 and #3019: the triangles went to the undergrowth, the giants by the rails, the Bloom's nave and The Flock's lead.
   environment: { treeCount: 260 },
