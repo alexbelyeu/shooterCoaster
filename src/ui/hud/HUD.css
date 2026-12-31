@@ -702,7 +702,7 @@
 
 /* The smallest, where the boss bar hangs lower (`.hud-boss`): over it, between score and timer */
 @media (hover: none) and (pointer: coarse) and (orientation: landscape) and (max-height: 520px) and (max-width: 600px) {
-  .hud-showstopper-hint { margin-top: -64px; }
+  .hud-showstopper-hint { translate: 0 -64px; }
 }
 
 /* A phone held sideways (#3051): the meter smaller and down between pause and sound, so its rosette starts 80px under the
