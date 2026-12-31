@@ -505,6 +505,20 @@ describe('standOnLook (#2286, #2354)', () => {
     expect(s.ahead).toBe(STAND.wide.far)
   })
 
+  it('moves on an upright phone to where every open part shows, once that has lasted, and stays where some do if none is (#3208)', () => {
+    const s = stand()
+    const p = perch()
+    const everyFrom = (z: number) => ({ ...open(), seen: (_x: number, at: number, whole?: boolean) => !whole || at <= -z })
+    standOnLook(s, p, everyFrom(STAND.narrow.far), 0, 0, STAND.narrow)
+    expect(s.ahead).toBe(STAND.narrow.far)
+    for (let t = 0; t < 1; t += 0.1) standOnLook(s, p, everyFrom(Infinity), 0, 0, STAND.narrow, 0.1)
+    expect(s.ahead).toBe(STAND.narrow.far)
+    standOnLook(s, p, everyFrom(900), 0, 0, STAND.narrow, 0.1)
+    expect(s.ahead).toBe(STAND.narrow.far)
+    standOnLook(s, p, everyFrom(900), 0, 0, STAND.narrow, 0.1)
+    expect(s.ahead).toBe(900)
+  })
+
   it('walks to the nearest clear, seen spot, and stays put when there is none', () => {
     const s = stand()
     const p = perch()

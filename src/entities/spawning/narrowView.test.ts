@@ -133,6 +133,8 @@ describe.each(shippedLevels().map((l) => [l.id, world(l)] as const))('%s on an u
       }
       return empty
     }
-    expect(emptySteps(narrowView(UPRIGHT))).toBeLessThan(emptySteps())
+    // The steps before the first wave has flown in are empty in any view.
+    const fewest = Math.ceil(ENTRY_SECONDS / SHOT_EVERY_S)
+    expect(emptySteps(narrowView(UPRIGHT))).toBeLessThan(Math.max(emptySteps(), fewest + 1))
   })
 })
