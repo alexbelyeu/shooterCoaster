@@ -7,7 +7,7 @@ import { trackExtent } from '../../shared/trackScatter'
 import { litShare as shareOf } from '@/testing/litShare'
 import { CITY_REACH } from './cityLayout'
 import { STREET_GRID } from './config'
-import { arcFlash, clearDistricts, createGridState, DISTRICT, downRadius, duskAt, GRID_DOWN, LAMP_SURGE, layoutDistricts, litAt, RELIGHT, relightDistrict, stepGrid, strikeLampSurge, SURGE, surgeLevel, SURGES, type GridState, upRadius } from './grid'
+import { arcFlash, clearDistricts, createGridState, DISTRICT, downRadius, duskAt, GRID_DOWN, LAMP_SURGE, layoutDistricts, litAt, RELIGHT, relightDistrict, SMOKE, smokeAt, stepGrid, strikeLampSurge, SURGE, surgeLevel, SURGES, type GridState, upRadius } from './grid'
 
 const { substation } = GRID_DOWN
 /** The crest at 26 s (`cityTrack.ts`), riding west along z = -840. */
@@ -136,6 +136,19 @@ describe('Grid Down (#1406)', () => {
     expect(litShare(stepGrid(state, 53, 51, 0, -600), reach)).toBe(1)
     clearDistricts(state)
     expect(litShare(dark(60), reach)).toBe(0)
+  })
+})
+
+describe("the sunrise's smoke (#3180)", () => {
+  it('goes over the sun and is gone before the grid fails, never a blink', () => {
+    expect([smokeAt(SMOKE.from), smokeAt(SMOKE.to), smokeAt(GRID_DOWN.at)]).toEqual([0, 0, 0])
+    expect(smokeAt((SMOKE.from + SMOKE.to) / 2)).toBe(1)
+    for (let t = SMOKE.from; t < SMOKE.to; t += 0.1) expect(Math.abs(smokeAt(t + 0.1) - smokeAt(t))).toBeLessThan(0.2)
+  })
+
+  it('has the amber surge ahead of the lift lit behind it', () => {
+    const { surge, surgeLevel: level } = stepGrid(createGridState(), SMOKE.to - SMOKE.fade, null)
+    expect([surge, level]).toEqual([SURGES[1], 1])
   })
 })
 

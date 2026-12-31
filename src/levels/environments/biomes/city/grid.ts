@@ -11,7 +11,7 @@
  * these functions. Called every frame, so nothing here allocates.
  */
 import { STREET_GRID } from './config'
-import { clamp01 } from '@/utils/ease'
+import { clamp01, smoothstep } from '@/utils/ease'
 
 export const GRID_DOWN = {
   /** The level second the substation arcs: the airtime crest's beat (`cityTrack.ts` `BEATS`). */
@@ -80,6 +80,12 @@ export const SURGE = { life: 2.4, rise: 0.6, fall: 0.7, radius: 300 } as const
 
 /** How dark the sky and lights go (`DUSK`) trails the car's block by this many seconds' fade either way. */
 const DUSK_FADE = 1.6
+
+/**
+ * The substation's smoke goes over the sun from the lift, on the Sunrise Ride (#3180), where an upright phone had one picture for six
+ * seconds: the sky darkens towards the blackout's and clears again, over `fade` s each way.
+ */
+export const SMOKE = { from: 9, to: 12.2, fade: 1 } as const
 
 /** The Helicopter's searchlight, shot out, sets off a last surge `beyond` units behind it (#3139): else an upright phone has one picture for its whole fight. */
 export const LAMP_SURGE = { beyond: 2400, color: [0.25, 1, 0.4] } as const
@@ -257,6 +263,11 @@ export function duskAt(state: GridState, x: number, z: number): number {
   const out = passed(state.down, x, z, GRID_DOWN.speed * DUSK_FADE)
   const back = passed(state.up, x, z, RELIGHT.speed * DUSK_FADE)
   return Math.min(out, 1 - back)
+}
+
+/** The smoke over the sunrise's sun at level second `t`, 0 to 1 (`DUSK`). */
+export function smokeAt(t: number): number {
+  return smoothstep(Math.min((t - SMOKE.from) / SMOKE.fade, (SMOKE.to - t) / SMOKE.fade))
 }
 
 /** Writes level second `t`'s fronts into `state`; `fellAt` the second the boss fell and (`x`, `z`) where, or null. */

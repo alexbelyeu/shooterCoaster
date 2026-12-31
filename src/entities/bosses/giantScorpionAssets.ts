@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { mergePainted, painted, paintedAt, pose } from '@/levels/environments/shared/paintedParts'
 import { ADDITIVE } from '@/levels/environments/shared/lampGlow'
-import { smoothstep } from '@/utils/ease'
+import { skyGlowDisc } from '@/levels/environments/shared/skyGlow'
 import { withRim } from '@/entities/enemies/enemyRim'
 import type { Warmable } from '@/entities/enemies/warmable'
 
@@ -164,18 +164,8 @@ export const SCORPION_MOUND_GEO = (() => {
 
 export const SCORPION_MOUND_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true })
 
-/** Its venom's light on the night sky (`VENOM`): a disc of radius 1 facing +z, fading to black for additive blending. */
-export const SCORPION_VENOM_GEO = (() => {
-  const fan = new THREE.RingGeometry(0, 1, 32, 8)
-  const { position } = fan.attributes
-  const light = new THREE.BufferAttribute(new Float32Array(position.count * 3), 3)
-  for (let i = 0; i < position.count; i++) {
-    const c = new THREE.Color('#1fae7a').multiplyScalar(1 - smoothstep(Math.hypot(position.getX(i), position.getY(i))))
-    light.setXYZ(i, c.r, c.g, c.b)
-  }
-  fan.setAttribute('color', light)
-  return fan
-})()
+/** Its venom's light on the night sky (`VENOM`). */
+export const SCORPION_VENOM_GEO = skyGlowDisc('#1fae7a')
 export const SCORPION_VENOM_MAT = new THREE.MeshBasicMaterial({ ...ADDITIVE, vertexColors: true, fog: false })
 
 /** For ShaderWarmup (`warmable.ts`). */

@@ -8,8 +8,10 @@ import { DUSK } from '../../shared/dusk'
 import type { MechanicProps } from '@/levels/levelMechanics'
 import { feedbackSeconds } from '@/testing/e2eState'
 import { levelWeather } from '../../shared/weatherPulse'
-import { HABOOB, duskBlend, wallDistance, wallHeight, wallOpacity } from './haboob.hot'
+import { HABOOB, duskBlend, LIGHTNING, lightningLevel, wallDistance, wallHeight, wallOpacity } from './haboob.hot'
 import { PYRAMID, RIDE_FRAME } from './landmarks'
+import { ADDITIVE } from '../../shared/lampGlow'
+import { skyGlowDisc } from '../../shared/skyGlow'
 import { useDispose } from '../../shared/useDispose'
 
 /**
@@ -116,7 +118,12 @@ export default function Haboob({ waves, atmosphere }: Pick<MechanicProps<true>, 
       HABOOB.insideAt = NaN
     }
   }, [insideAt])
-  return insideAt === undefined ? null : <Storm insideAt={insideAt} horizon={atmosphere.sky.horizon} day={!atmosphere.lampGlow} />
+  return insideAt === undefined ? null : (
+    <>
+      <Storm insideAt={insideAt} horizon={atmosphere.sky.horizon} day={!atmosphere.lampGlow} />
+      {!!atmosphere.lampGlow && <SheetLightning insideAt={insideAt} />}
+    </>
+  )
 }
 
 /** How long the wall takes to come up once the intro's camera has landed. */
@@ -177,4 +184,20 @@ function Storm({ insideAt, horizon, day }: { insideAt: number; horizon: number; 
   })
 
   return <primitive object={group} />
+}
+
+/** The night storm's sheet lightning (`LIGHTNING`): amber on the sky, the town and the crows dark and pale against it. */
+function SheetLightning({ insideAt }: { insideAt: number }) {
+  const geometry = useMemo(() => skyGlowDisc('#ff9a3c'), [])
+  const material = useMemo(() => new THREE.MeshBasicMaterial({ ...ADDITIVE, vertexColors: true, fog: false }), [])
+  useDispose(geometry, material)
+  const glow = useRef<THREE.Mesh>(null)
+  useFrame(({ camera }) => {
+    if (!glow.current) return
+    const level = lightningLevel(insideAt, levelTime())
+    glow.current.visible = level > 0
+    material.color.setScalar(level)
+    glow.current.lookAt(camera.position)
+  })
+  return <mesh ref={glow} geometry={geometry} material={material} position={[LIGHTNING.x, LIGHTNING.y, LIGHTNING.z]} scale={LIGHTNING.radius} visible={false} />
 }
