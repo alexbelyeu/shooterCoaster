@@ -72,7 +72,7 @@ const STRAGGLERS = [
  * spare drones hung behind the towers. Their place in the list is tuned: it moves the later waves' seeded slots, and with them seed 42's flicker count and how long a Night Ride holds one picture.
  */
 const GAP_FILLERS = [
-  ring(14, 1, over(450, -300, 10, 0.3)),
+  lookRing(14, 1, 230, -300, 20, 0.3),
   lookRing(37, 1, 600, -300, 160, 0.3),
   lookRing(34, 1, 330, -60, 110, 0.3),
   lookRing(36, 1, 230, -60, 60, 0.3),
@@ -133,7 +133,7 @@ export const level7: LevelConfig = {
       { type: 'hoverDrone', count: 6, formation: 'ring', weight: 2.5, ...over(400, -60, 130, 2), spotter: true },
       { ...FILL_RING, ...over(280, -60, 90, 0.9), weight: 1.5 },
       // `within`: further down the street the bots stood in one aim-assist circle (#2736)
-      { type: 'billboardBot', count: 8, waveLabel: 'Street March!', weight: 2, formationSpread: 2, within: [60, 1300], repairCrew: 1 },
+      { type: 'billboardBot', count: 8, waveLabel: 'Street March!', weight: 2, formationSpread: 2, within: [60, 1000], repairCrew: 1 },
       { ...NEAR_RING, ...over(180, 0, 60, 2.4), waveLabel: 'Street Sweep!', weight: 2, count: 4 },
       { ...DROP_RING, ...over(330, 120, 10, 2), weight: 1, count: 7 },
       { ...FILL_RING, ...over(450, 0, 90, 1.3), weight: 1 },
