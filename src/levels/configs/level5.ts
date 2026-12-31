@@ -1,7 +1,7 @@
 import type { LevelConfig } from '@/types/level'
 import { paceLevel } from '../pacing'
 import { ENCORE_POINTS, STAR_SHARES, UNCORKED, CHAMPION } from '../scoring'
-import { over, withWavesAt } from './shared'
+import { onLook, over, withWavesAt } from './shared'
 
 /** Straight ahead of where the car looks as they land: in the cone the rider sees little off that line, an upright phone nothing (#2689). */
 const coneEmbers = (ahead: number) => ({ type: 'emberWisp', count: 5, formation: 'ring', formationSpread: 0.6, formationOrigin: { ahead, side: 0, up: 30, onLook: true } }) as const
@@ -28,6 +28,12 @@ const HEAVE_EMBERS = { ...TITAN_EMBERS, releasedBy: 'titan:heave' } as const
 const heaveRing = (count: number, ahead: number, side: number) => ({ ...HEAVE_EMBERS, count, formationOrigin: { ahead, side, up: 130, onLook: true } }) as const
 const thrown = (count: number, releasedBy: 'titan:heave' | 'titan:pound' | 'titan:dive') => ({ ...THROWN_EMBERS, count, releasedBy }) as const
 
+/** Beyond the golem king, so the rider's shots go to his bearers first (#3175). */
+const PAST_THE_KING = { ahead: 1000, side: 320, up: 0 }
+/** Embers over the rails, low enough to show under the dragon's ribs, and on the rider's look: the seconds an upright phone had one target or none (#3175). */
+const embersOver = (count: number, ahead: number, side: number, up: number) => ({ type: 'emberWisp', count, formation: 'ring', ...over(ahead, side, up, 0.6) }) as const
+const embersAhead = (count: number, ahead: number, up: number) => onLook('emberWisp', 'ring', 0.6, count, ahead, 0, up)
+
 export const level5: LevelConfig = {
   id: 'level5',
   name: 'Inferno',
@@ -48,10 +54,10 @@ export const level5: LevelConfig = {
       // in one aim-assist circle (#1059): imp and golem lines 4x their formation's spacing (the last 3x), the later drakes' `v`s 3x.
       // Up the climb (#2689) small `v`s and rings a second or two apart, each hung where that second has open air on a desktop and an
       // upright phone: round the skull, over the ribs, beside the tail's spikes. Wide spirals there flew behind the bones and the
-      // cone. The first 15 s bring 61 embers, about what a player shoots by the drop tower.
+      // cone. The first 15 s bring 66 embers, those listed after the paced waves among them.
       // The last of them wait in the cone, seen through the flank's hole from 15 s: a column down the rails and a ring straight
       // ahead, so the climb's end never runs dry, but few, or the rider is still shooting them when the plug's seams want
-      // shooting (#2325). The Eruption rises out of the cone over the drop tower, low enough to be seen through that hole.
+      // shooting (#2325). The Eruption, eight embers since an upright phone's rider left most of eighteen unshot (#3175), rises out of the cone over the drop tower, low enough to be seen through that hole.
       // The imps come as the car stops on the drop tower's top, across the cone's floor straight ahead of it (`ahead` past where the
       // track leaves the view, so they stand where the rider looks, #2174: placed along the track they stood under the car, out of
       // sight, and the hold showed a bare wall for 1.4 s), shot through the hold and the fall; then two rings a second apart as the
@@ -61,38 +67,52 @@ export const level5: LevelConfig = {
       // holds until the Titan's tell holds it (#2258).
       // The tube's own wave is a column too: anything off the rails' line is in the rock. With it a ring over the skull
       // outside, which hides the column's far end as the car leaves the tube (#2909).
-      { type: 'emberWisp', count: 5, waveLabel: 'Embers Rise!', formation: 'column', formationSpread: 4.5, weight: 0.001 },
+      { type: 'emberWisp', count: 5, waveLabel: 'Embers Rise!', formation: 'column', formationSpread: 2, weight: 0.001 },
       { type: 'emberWisp', count: 4, formation: 'ring', formationSpread: 0.6, formationOrigin: { ahead: 830, side: 0, up: 330, onLook: true } },
       { type: 'emberWisp', count: 6, formation: 'v', ...over(700, 60, 40, 1.2), weight: 2 },
       { type: 'emberWisp', count: 5, formation: 'ring', ...over(500, -140, 140, 0.6) },
       { type: 'emberWisp', count: 5, formation: 'ring', ...over(350, 140, 100, 0.6), weight: 2 },
-      { type: 'emberWisp', count: 5, formation: 'ring', ...over(400, -140, 40, 0.6) },
+      { type: 'emberWisp', count: 4, formation: 'ring', ...over(400, -140, 40, 0.6) },
       { type: 'emberWisp', count: 5, formation: 'v', ...over(450, -100, 80, 0.8), weight: 2 },
       { type: 'emberWisp', count: 6, formation: 'v', ...over(400, 0, 20, 1.2), weight: 2 },
-      { type: 'emberWisp', count: 7, formation: 'ring', ...over(350, 140, 140, 0.6), weight: 2 },
-      { type: 'emberWisp', count: 8, formation: 'column', ...over(250, 0, 20, 1.3) },
+      { type: 'emberWisp', count: 5, formation: 'ring', ...over(350, 140, 140, 0.6), weight: 2 },
+      { type: 'emberWisp', count: 5, formation: 'column', ...over(250, 0, 20, 1.3) },
       { ...coneEmbers(550), weight: 0.1 },
-      { type: 'emberWisp', count: 18, waveLabel: 'Eruption!', releasedBy: UNCORKED.event, formation: 'spiral', ...over(300, 0, 100, 4.5), weight: 2.9 },
+      { type: 'emberWisp', count: 8, waveLabel: 'Eruption!', releasedBy: UNCORKED.event, formation: 'spiral', ...over(300, 0, 100, 4.5), weight: 2.9 },
       { type: 'fireImp', count: 6, waveLabel: 'Imps Attack!', formation: 'line', formationSpread: 2, formationOrigin: TOWER_IMPS, weight: 2 },
-      coneEmbers(350),
-      coneEmbers(350),
+      { ...coneEmbers(350), count: 4 },
+      { ...coneEmbers(350), count: 3 },
       { type: 'emberWisp', count: 4, formation: 'column', weight: 0.75 },
       { type: 'emberWisp', count: 4, formation: 'column', weight: 0.75 },
       { type: 'fireImp', count: 7, formation: 'line', formationSpread: 4, weight: 0.5 },
       { type: 'infernalDrake', count: 3, waveLabel: 'Drakes Descend!', formation: 'v' },
       { type: 'lavaGolem', count: 7, waveLabel: 'Golems Awaken!', formation: 'line', formationSpread: 4, weight: 1.8 },
-      { type: 'fireImp', count: 7, formation: 'line', formationSpread: 4, weight: 0.8 },
-      { type: 'lavaGolem', count: 5, waveLabel: 'Golems Return!', formation: 'line', formationSpread: 4 },
+      { type: 'fireImp', count: 7, formation: 'line', formationSpread: 4, formationOrigin: PAST_THE_KING, weight: 0.8 },
+      { type: 'lavaGolem', count: 5, waveLabel: 'Golems Return!', formation: 'line', formationSpread: 4, formationOrigin: PAST_THE_KING },
       { type: 'lavaGolem', count: 4, formation: 'line', formationSpread: 4 },
       { type: 'infernalDrake', count: 3, formation: 'v', formationSpread: 3, weight: 1.2 },
       { type: 'lavaGolem', count: 4, formation: 'line', formationSpread: 4, weight: 1.6 },
       { type: 'lavaGolem', count: 4, formation: 'line', formationSpread: 3, weight: 0.7 },
       { type: 'emberWisp', count: 4, formation: 'column', formationOrigin: TURN_EMBERS, weight: 0.3 },
       { type: 'infernalDrake', count: 3, formation: 'v', formationSpread: 3, weight: 0.1 },
-      { type: 'emberWisp', count: 6, formation: 'ring', formationSpread: 6, formationOrigin: TELL_EMBERS, weight: 11.8 },
+      { type: 'emberWisp', count: 3, formation: 'ring', formationSpread: 6, formationOrigin: TELL_EMBERS, weight: 11.8 },
     ],
     boss: 'magmaTitan',
   }),
+  [[6], embersOver(1, 900, 60, 60)],
+  [[7], embersOver(2, 280, 0, 30)],
+  [[8], embersOver(2, 280, 0, 30)],
+  [[11], embersOver(1, 500, -60, 60)],
+  [[12], embersAhead(2, 250, 170)],
+  [[13], embersAhead(2, 200, 170)],
+  [[14], embersAhead(1, 170, 170)],
+  [[22], embersAhead(1, 250, 30)],
+  [[27], embersAhead(1, 500, 260)],
+  [[28], embersAhead(1, 380, 230)],
+  [[29], embersAhead(2, 500, 260)],
+  [[31], embersAhead(1, 500, 260)],
+  [[34], embersAhead(3, 800, 160)],
+  [[35], embersAhead(2, 800, 60)],
   [[37], { ...HEAVE_EMBERS, count: 6 }],
   [[38], heaveRing(3, 100, -600)],
   [[39], heaveRing(2, 600, 350)],
