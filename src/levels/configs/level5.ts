@@ -54,7 +54,7 @@ export const level5: LevelConfig = {
       // in one aim-assist circle (#1059): imp and golem lines 4x their formation's spacing (the last 3x), the later drakes' `v`s 3x.
       // Up the climb (#2689) small `v`s and rings a second or two apart, each hung where that second has open air on a desktop and an
       // upright phone: round the skull, over the ribs, beside the tail's spikes. Wide spirals there flew behind the bones and the
-      // cone. The first 15 s bring 65 embers, those listed after the paced waves among them.
+      // cone. The first 15 s bring 66 embers, those listed after the paced waves among them.
       // The last of them wait in the cone, seen through the flank's hole from 15 s: a column down the rails and a ring straight
       // ahead, so the climb's end never runs dry, but few, or the rider is still shooting them when the plug's seams want
       // shooting (#2325). The Eruption, eight embers since an upright phone's rider left most of eighteen unshot (#3175), rises out of the cone over the drop tower, low enough to be seen through that hole.
@@ -77,11 +77,11 @@ export const level5: LevelConfig = {
       { type: 'emberWisp', count: 6, formation: 'v', ...over(400, 0, 20, 1.2), weight: 2 },
       { type: 'emberWisp', count: 5, formation: 'ring', ...over(350, 140, 140, 0.6), weight: 2 },
       { type: 'emberWisp', count: 5, formation: 'column', ...over(250, 0, 20, 1.3) },
-      { ...coneEmbers(550), count: 4, weight: 0.1 },
+      { ...coneEmbers(550), weight: 0.1 },
       { type: 'emberWisp', count: 8, waveLabel: 'Eruption!', releasedBy: UNCORKED.event, formation: 'spiral', ...over(300, 0, 100, 4.5), weight: 2.9 },
       { type: 'fireImp', count: 6, waveLabel: 'Imps Attack!', formation: 'line', formationSpread: 2, formationOrigin: TOWER_IMPS, weight: 2 },
       { ...coneEmbers(350), count: 4 },
-      { ...coneEmbers(350), count: 4 },
+      { ...coneEmbers(350), count: 3 },
       { type: 'emberWisp', count: 4, formation: 'column', weight: 0.75 },
       { type: 'emberWisp', count: 4, formation: 'column', weight: 0.75 },
       { type: 'fireImp', count: 7, formation: 'line', formationSpread: 4, weight: 0.5 },
