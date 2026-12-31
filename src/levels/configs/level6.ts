@@ -33,20 +33,29 @@ const hungDust = (count: number, ahead: number, side: number, up: number, weight
  * drop, over the climb out of the pit and round the helix's pan onto the Medusa from 33 s (a row lands 1.4 to 2 s after its second,
  * #2541, one dust at a time, so a lone row is shot as it lands and an iPad needs the next one landing behind it, #3178), and in the
  * fight either side of her head, clear of her curls and mostly further off than her snakes, so some are left when the last of a set
- * is shot (#2950). Each row starts with its seconds.
+ * is shot (#2950). Before the Medusa the car turns left at ~50 degrees a second, so the rows from 36 to 39 s hang well left of the look
+ * for an upright phone to turn onto them, the leftmost landing first (#3209). The rows
+ * before 42 s and the waves hold 160 pests together: another number re-rolls where the fight's rows land. Each row starts with its seconds.
  */
 const HUNG_DUST = ([
-  [[3], 2, 1100, 0, 200],
+  [[2], 2, 1000, 0, 180],
+  [[7], 2, 900, 200, 160],
+  [[9], 2, 900, -100, 100],
   [[12], 3, 700, -100, 1],
+  [[17], 2, 900, -250, 200],
   [[18], 3, 900, -150, 225],
-  [[19], 3, 800, 200, 150],
-  [[30], 2, 900, 300, 1],
+  [[19], 2, 800, 130, 150],
+  [[19], 1, 900, -70, 225],
+  [[30], 1, 900, 230, 1],
+  [[31], 1, 700, -70, 60],
   [[33], 3, 900, 0, 100],
   [[34], 2, 900, -150, 100],
   [[35], 3, 700, -150, 160],
-  [[36], 2, 500, -300, 160],
-  [[37], 2, 500, -500, 160],
-  [[38], 1, 700, -150, 160],
+  [[36], 1, 800, -620, 160],
+  [[37], 2, 700, -450, 160],
+  [[37], 1, 900, -520, 160],
+  [[38], 3, 900, -550, 160],
+  [[39], 1, 900, -370, 160],
   [[42], 3, 1200, 0, 400],
   [[44], 2, 900, 750, 350],
   [[47], 1, 1000, -300, 420],
@@ -59,21 +68,21 @@ export const level6: LevelConfig = {
   nightDescription: 'Somebody hung up a mirror ball',
   order: 6,
   biome: 'gym',
-  // The pests (the 32 of `HUNG_DUST`, 3 rats and 5 dust bunnies of her stare and the V8’s 6 rats included) + the Medusa’s eight snakes and reward (bossSpecs.ts)
+  // The pests (the 41 of `HUNG_DUST`, 3 rats and 5 dust bunnies of her stare and the V8’s 6 rats included) + the Medusa’s eight snakes and reward (bossSpecs.ts)
   // + 13 climbers saved at 25 (belay duty, #1391, `BELAY.saveBonus`) + the catch (#1393, `THE_CATCH`) = 3917, + tricks = 4477, + the encore's prizes (#2695) = 4597, + the champion (#2655) = 4717
-  maxScore: 58 * 15 + (44 + 32 + STARE_DUST) * 12 + (26 + 6 + STARE_RATS) * 18 + 8 * 15 + 8 * 50 + 500 + 13 * 25 + 16 * 35 + THE_CATCH.score + ENCORE_POINTS + CHAMPION.score,
+  maxScore: 58 * 15 + (35 + 41 + STARE_DUST) * 12 + (26 + 6 + STARE_RATS) * 18 + 8 * 15 + 8 * 50 + 500 + 13 * 25 + 16 * 35 + THE_CATCH.score + ENCORE_POINTS + CHAMPION.score,
   message: 'You sent the Climbing Gym!',
   nextLevel: 'level7',
   // Authored from Alex's blockout (#514), the ride rebuilt from the ride kit's storyboard (#700, `gymTrack.ts`).
   // Every enemy is a gym pest: no birds indoors (#664). Climbers are bystanders (#518): the first wave brings some, to
   // teach the don't-shoot rule from the start.
   // The opening (#2515): the seven first roster rows hang dust in the Arch, past it, and where the turn out of it and the climb look, so
-  // both sizes always have something to shoot. One row hangs off to the side at GO, hidden until the turn: a player who
-  // shoots the nearest can't use it up early. An enemy takes three of the run's random draws whatever its wave, so with the
-  // dust before the rats kept at 44 every later wave keeps its seeded places; the weights before them are seconds.
+  // both sizes always have something to shoot. Two rows hang far down the first straight (#3209): a player who
+  // shoots the nearest first still has them as an upright phone reaches the turn. An enemy takes three of the run's random draws whatever its wave, so with the
+  // dust before the rats kept at 35 every later wave keeps its seeded places; the weights before them are seconds.
   // The waves follow the storyboard (#768): dust from
   // 7 s round the Flame's top and up in its fire's updraft (#945, the gym's `perch`), in sight on the climb to it and all
-  // through the roll across it, two rows hung over the roll at 8 and 9 s, two hung past it at 6 s and nine from 7 to 10 s where a phone looks over its lip (#2862; #2205: perched pests are out of sight from the station, so a
+  // through the roll across it, two rows hung over the roll at 8 and 9 s, two hung past it at 6 s and the rest from 7 to 10 s where a phone looks over its lip (#2862, thinned of those no phone turned to, #3209; #2205: perched pests are out of sight from the station, so a
   // car still there at 10 s, as in the smoke's ride shot, had two far ones to shoot), rats in the
   // Training Area's dark cave (11 s, as the last of the dust is shot) and on the mats after it,
   // 14 so some are still ahead on the U-turn out of the cave (#1038, #1039), nine lanternflies at 15 s on
@@ -95,7 +104,7 @@ export const level6: LevelConfig = {
   // Shoot the V2 sign and the V8 way round (#702) brings its own rats (#720): from 19 s, once the sign is shot (it can be
   // until the car reaches it, ~20 s), six line the branch ahead (ridden 20.2–22.5 s), and only that run meets them; they were twelve, most of them
   // specks on a phone, until the dust of 18 and 19 s hung nearer (#2862).
-  // A skill again (#1059): the dust and the rats come a few at a time (the perch's eight in two, the mats' 14 in two),
+  // A skill again (#1059): the dust and the rats come a few at a time (the perch's six in two, the mats' 14 in two),
   // spread twice to three times as wide, as do the lanternflies' groups, and they leave if not shot in time (`DUST_DRAUGHT`,
   // `MAT_DIVE`), so a missed one is a lost score.
   // Belay duty (#1391, `combat/belay.ts`): a pest that lands near a climber goes for them instead, a save if shot in time
@@ -107,17 +116,17 @@ export const level6: LevelConfig = {
     waves: [
       { type: 'dustBunny', count: 4, waveLabel: 'Chalk Dust!', weight: 0.01, formationSpread: 2, bystanders: { type: 'climber', count: 4 } },
       hungDust(2, 560, 0, 90, 0.01),
-      hungDust(3, 1000, 0, 140, 0.01),
-      hungDust(3, 1200, 220, 110),
+      hungDust(3, 1350, 0, 140, 0.01),
+      hungDust(2, 1500, 60, 110),
       hungDust(3, 500, 300, 150, 2),
       hungDust(3, 700, 0, 160),
       hungDust(3, 700, 0, 160),
-      { ...hungDust(3, 700, 0, 160), waveLabel: 'Dust Bunnies!' },
-      onLook('dustBunny', 'line', 3, 2, 900, 0, 60),
-      { type: 'dustBunny', count: 6, perch: true, weight: 0.01 },
-      hungDust(3, 500, 0, 150),
+      { ...hungDust(1, 700, 0, 160), waveLabel: 'Dust Bunnies!' },
+      onLook('dustBunny', 'line', 3, 1, 900, 135, 60),
+      { type: 'dustBunny', count: 4, perch: true, weight: 0.01 },
+      hungDust(1, 500, 135, 150),
       hungDust(3, 500, 0, 150, 0.01),
-      hungDust(2, 500, -150, 200),
+      hungDust(1, 500, -80, 200),
       { type: 'dustBunny', count: 2, perch: true, weight: 0.01 },
       hungDust(1, 900, -150, 100),
       hungDust(1, 700, -150, 160),
