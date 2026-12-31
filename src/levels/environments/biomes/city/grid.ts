@@ -81,11 +81,8 @@ export const SURGE = { life: 2.4, rise: 0.6, fall: 0.7, radius: 300 } as const
 /** How dark the sky and lights go (`DUSK`) trails the car's block by this many seconds' fade either way. */
 const DUSK_FADE = 1.6
 
-/**
- * The substation's smoke goes over the sun from the lift, on the Sunrise Ride (#3180), where an upright phone had one picture for six
- * seconds: the sky darkens towards the blackout's and clears again, over `fade` s each way.
- */
-export const SMOKE = { from: 9, to: 12.2, fade: 1 } as const
+/** The substation's smoke over the Sunrise Ride's sun on the lift (#3180): against the bright sky the amber surge left an upright phone's picture still. */
+export const SMOKE = { from: 10.1, to: 13.2, fade: 0.8 } as const
 
 /** The Helicopter's searchlight, shot out, sets off a last surge `beyond` units behind it (#3139): else an upright phone has one picture for its whole fight. */
 export const LAMP_SURGE = { beyond: 2400, color: [0.25, 1, 0.4] } as const
@@ -265,7 +262,6 @@ export function duskAt(state: GridState, x: number, z: number): number {
   return Math.min(out, 1 - back)
 }
 
-/** The smoke over the sunrise's sun at level second `t`, 0 to 1 (`DUSK`). */
 export function smokeAt(t: number): number {
   return smoothstep(Math.min((t - SMOKE.from) / SMOKE.fade, (SMOKE.to - t) / SMOKE.fade))
 }

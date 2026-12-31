@@ -28,10 +28,7 @@ const WALL_GONE = [0.2, 1.2] as const
 /** The dusk blends in over these seconds after `insideAt`, inside the storm's held fog (it fades from 5.5 s). */
 const DUSK_IN = [4, 6.4] as const
 
-/**
- * Sheet lightning in the dust as it goes off over the old town, by night (#3180), where an upright phone had one picture for
- * five seconds: where it lights the sky, and its seconds after `insideAt`, a slow swell up and down, never a blink.
- */
+/** Sheet lightning over the old town by night, `from` s after `insideAt`: an upright phone had one picture for five seconds there (#3180). */
 export const LIGHTNING = { x: 0, y: 900, z: 2700, radius: 4000, from: 5.6, life: 2.8, rise: 0.6, fall: 0.8 } as const
 
 const smooth = (a: number, b: number, x: number) => smoothstep((x - a) / (b - a))
@@ -61,7 +58,6 @@ export function duskBlend(insideAt: number, t: number): number {
   return smooth(insideAt + DUSK_IN[0], insideAt + DUSK_IN[1], t)
 }
 
-/** The sheet lightning's level at level second `t`, 0 to 1. */
 export function lightningLevel(insideAt: number, t: number): number {
   const age = t - insideAt - LIGHTNING.from
   return clamp01(Math.min(age / LIGHTNING.rise, (LIGHTNING.life - age) / LIGHTNING.fall))

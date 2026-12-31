@@ -186,7 +186,6 @@ function Storm({ insideAt, horizon, day }: { insideAt: number; horizon: number; 
   return <primitive object={group} />
 }
 
-/** The night storm's sheet lightning (`LIGHTNING`): amber on the sky, the town and the crows dark and pale against it. */
 function SheetLightning({ insideAt }: { insideAt: number }) {
   const geometry = useMemo(() => skyGlowDisc('#ff9a3c'), [])
   const material = useMemo(() => new THREE.MeshBasicMaterial({ ...ADDITIVE, vertexColors: true, fog: false }), [])
