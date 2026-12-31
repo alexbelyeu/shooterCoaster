@@ -189,7 +189,7 @@ export const ROC_TAIL_GLOW_GEO = mergePainted([-1, 1].flatMap((s) => {
   return parts
 }))
 
-/** Everything that glows: the lightning down its tails, its arcs and its ball lightning, unlit and untouched by tone mapping. */
+/** Everything that glows: the lightning down its tails and its arcs, unlit and untouched by tone mapping. */
 export const ROC_GLOW_MAT = new THREE.MeshBasicMaterial({ color: GLOW, toneMapped: false, fog: false })
 
 /** A storm lantern: a hexagonal glass of lightning in a brass frame, hung off the wing's middle spar behind it. */
@@ -233,8 +233,20 @@ export const ROC_ARC_GEO = new THREE.BoxGeometry(1, 1, 1)
 export const ROC_ARC_SEGMENTS = 14
 export const ROC_ARCS = 2
 
-/** Ball lightning: a faceted ball, spun as it flies. */
-export const ROC_BOLT_GEO = new THREE.IcosahedronGeometry(26, 0)
+/** Ball lightning, spun as it flies: a storm-blue ball in facets, a jagged ring of lightning crackling round it each way (#3269: all one white, it drew as a flat hexagon). */
+export const ROC_BOLT_GEO = mergePainted([
+  painted(new THREE.IcosahedronGeometry(25, 0), (_x, y) => (y > 8 ? '#7fc4ff' : y > -8 ? '#3f9cf0' : '#1f6fd0')),
+  ...[0, 1].flatMap((ring) => Array.from({ length: 8 }, (_, k) => {
+    const at = (n: number): V3 => {
+      const a = (n * Math.PI) / 4
+      const r = n % 2 ? 27 : 24
+      const off = n % 2 ? 6 : -6
+      return ring ? [off, r * Math.cos(a), r * Math.sin(a)] : [r * Math.cos(a), off, r * Math.sin(a)]
+    }
+    return beam(at(k), at(k + 1), 4, GLOW)
+  })),
+])
+export const ROC_BOLT_MAT = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, fog: false })
 
 /** The rock its claws carry and drop on the track (#1402): one of the harbour's floating islands (unit radius, turf top at y 0), in their material. */
 export const ROC_ROCK_GEO = islandGeometry()
@@ -244,4 +256,4 @@ ROC_ROCK_MAT.emissive.set(GLOW)
 ROC_ROCK_MAT.emissiveIntensity = 0
 
 /** For ShaderWarmup (`warmable.ts`). */
-export const STORM_ROC_WARMUP: readonly Warmable[] = [ROC_MAT, ROC_GLOW_MAT, ROC_GEM_MAT, ROC_GEM_SHUT_MAT, ROC_ROCK_MAT]
+export const STORM_ROC_WARMUP: readonly Warmable[] = [ROC_MAT, ROC_GLOW_MAT, ROC_BOLT_MAT, ROC_GEM_MAT, ROC_GEM_SHUT_MAT, ROC_ROCK_MAT]

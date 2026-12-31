@@ -102,8 +102,8 @@ export const SHAPE_STRETCH: Record<ParticleShape, readonly [number, number, numb
   shard: [0.6, 1.4, 0.6],
 }
 
-/** How solid a glow shape is (#2859, `ParticleExplosion.tsx`): 0, or left out, a flat-coloured box; 1 a box shaded from above; 2 rounded and shaded; 3 cut to a crystal and shaded. */
-export const SHAPE_BODY: Partial<Record<ParticleShape, number>> = { confetti: 1, mote: 2, drop: 2, bead: 2, coin: 2, leaf: 2, shard: 3 }
+/** How solid a glow shape is (#2859, `ParticleExplosion.tsx`): 0, or left out, a flat-coloured box; 0.5 the same, but shaded and rounded as it nears the camera (#3269); 1 a box shaded from above; 2 rounded and shaded; 3 cut to a crystal and shaded. */
+export const SHAPE_BODY: Partial<Record<ParticleShape, number>> = { spark: 0.5, feather: 0.5, confetti: 1, mote: 2, drop: 2, bead: 2, coin: 2, leaf: 2, shard: 3 }
 
 /** The pool's mesh a layer draws in. */
 export type ParticleSetName = 'glow' | 'chunks' | 'dust'
@@ -141,12 +141,12 @@ export function flashIntensity(age: number, peak: number): number {
   return left > 0 ? peak * left * left : 0
 }
 
-/** The widest an unlit burst piece's side is drawn, as a share of the frame's longer side: a tilted one spans about 6% at the frame's edge, where perspective stretches it. */
-export const NEAR_PIECE_SHARE = 0.029
+/** The widest a burst piece's side is drawn, as a share of the frame's longer side: a lit chunk and a soft puff glare less than a glow piece, and none covers 2% of the frame (#3269). */
+export const NEAR_PIECE_SHARE: Record<ParticleSetName, number> = { glow: 0.029, chunks: 0.06, dust: 0.075 }
 
-/** The largest an unlit piece may be `depth` in front of the camera; `zoom` is the smaller focal term of its projection matrix. */
-export function nearSizeCap(depth: number, zoom: number): number {
-  return Math.max(0, (2 * NEAR_PIECE_SHARE * depth) / zoom)
+/** The largest a piece of `set` may be `depth` in front of the camera; `zoom` is the smaller focal term of its projection matrix. */
+export function nearSizeCap(depth: number, zoom: number, set: ParticleSetName): number {
+  return Math.max(0, (2 * NEAR_PIECE_SHARE[set] * depth) / zoom)
 }
 
 /** A dust puff's size (× its own) at `life` (0–1): it pops in, swells as it drifts and shrinks away after `hold`. */

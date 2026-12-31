@@ -38,14 +38,31 @@ import {
 /** One side of a box halved each way (`BoxGeometry`'s nine points, row by row) as four triangles round its middle: the fewest that round off or cut to a crystal. */
 const FAN = [0, 6, 4, 6, 8, 4, 8, 2, 4, 2, 0, 4]
 
-/** Makes a glow piece as solid as its `body` (`SHAPE_BODY`): the box's corners pulled in to a ball or an octahedron, lighter to its top and darker to its foot. */
+/**
+ * Makes a glow piece as solid as its `body` (`SHAPE_BODY`): the box's corners pulled in to a ball or an octahedron, lighter to
+ * its top and darker to its foot. One big on the screen (`big`, by its side's share of the frame) also sheds its glow for its own
+ * colour, neither clipped to white nor near black, and a flat one rounds off (#3269).
+ */
 const SOLID = {
   common: /* glsl */ `attribute float body;`,
   begin_vertex: /* glsl */ `
-    if (body > 0.5) {
+    if (body > 0.0) {
+      float side = max(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz));
+      float away = max(0.1, -(modelViewMatrix * vec4(instanceMatrix[3].xyz, 1.0)).z);
+      float big = smoothstep(0.01, 0.018, 0.5 * side * min(projectionMatrix[0][0], projectionMatrix[1][1]) / away);
+      float bright = max(max(vColor.r, vColor.g), max(vColor.b, 0.001));
+      vColor *= mix(1.0, clamp(bright, 0.06, 0.8) / bright, big);
       if (body > 1.5) transformed = 0.5 * (body > 2.5 ? position / dot(abs(position), vec3(1.0)) : normalize(position));
-      vColor *= 0.8 + 0.4 * normalize(mat3(instanceMatrix) * transformed).y;
+      else if (body < 1.0) transformed = mix(position, 0.5 * normalize(position), big);
+      vColor *= mix(1.0, 0.8 + 0.4 * normalize(mat3(instanceMatrix) * transformed).y, body < 1.0 ? big : 1.0);
     }`,
+}
+
+/** Holds a lit chunk's dark side to a share of its own colour, a near-black one's lifted, its facets still apart (#3269). */
+const DARK_SIDE = {
+  opaque_fragment: /* glsl */ `
+    float bright = max(max(diffuseColor.r, diffuseColor.g), max(diffuseColor.b, 0.001));
+    gl_FragColor.rgb = max(gl_FragColor.rgb, diffuseColor.rgb * max(0.3, 0.13 / bright) * (0.8 + 0.4 * normal.y));`,
 }
 
 /** Slot s owns instances [s * perSlot, s * perSlot + count). */
@@ -204,10 +221,10 @@ function place(set: ParticleSet, s: number, count: number, slot: Slot, life: num
     _q.setFromAxisAngle(_axis, set.phase[i] + set.spin[i] * age)
     if (flat) _q.premultiply(_face)
     let k = set.size[i] * (dust ? dustSize : sizeAt)(l.life ? Math.min(1, age / l.life) : life, l.hold)
-    // A figure is meant to fill the view; lit chunks and soft dust don't glare.
-    if (particleSet(l) === 'glow' && !l.form) {
+    // A figure is meant to fill the view.
+    if (!l.form) {
       const depth = (_pos.x - _eye.x) * _look.x + (_pos.y - _eye.y) * _look.y + (_pos.z - _eye.z) * _look.z
-      k = Math.min(k, nearSizeCap(depth, zoom))
+      k = Math.min(k, nearSizeCap(depth, zoom, particleSet(l)))
     }
     const st = SHAPE_STRETCH[l.shape]
     _scale.set(st[0] * k, st[1] * k, st[2] * k)
@@ -248,7 +265,7 @@ export default function ParticleExplosionPool() {
     const glowGeo = new THREE.BoxGeometry(1, 1, 1, 2, 2, 2)
     glowGeo.setIndex([0, 9, 18, 27, 36, 45].flatMap((side) => FAN.map((i) => side + i)))
     const chunkGeo = new THREE.DodecahedronGeometry(0.6, 0)
-    const chunkMat = new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0, flatShading: true })
+    const chunkMat = patchShader(new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0, flatShading: true }), 'death-chunks', {}, {}, DARK_SIDE)
     const dustMap = buildDotTexture()
     const dustMat = new THREE.MeshBasicMaterial({ map: dustMap, transparent: true, opacity: 0.6, depthWrite: false })
     const dustGeo = new THREE.PlaneGeometry(1, 1)
