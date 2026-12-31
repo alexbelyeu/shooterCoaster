@@ -126,7 +126,7 @@ describe('LevelRegistry', () => {
       ['level7', 'helicopter', 4735],
       ['level8', 'templeGuardian', 5145],
       ['level9', 'stormRoc', 4500],
-      ['level10', 'mineWyrm', 5620],
+      ['level10', 'mineWyrm', 5845],
     ])
     // 140 balloons, and 10 balloon animals' 30 loose ones, a fifth of them called; four more in the Blimp's fight, after the calls (#3120, #3240); the animals and their bunches (#1608).
     expect(getLevelConfig('level1')!.maxScore).toBe(175 * 13 * 1.2 + 4 * 13 + 10 * (20 + 25) + bossMaxScore(BOSS_SPECS.goldenBlimp) + BLIMP_PRIZE.count * BLIMP_PRIZE.score + TRICKS_PER_RUN * TRICK_POINTS + CHAMPION.score)
@@ -252,6 +252,17 @@ describe('LevelRegistry', () => {
     }
   })
 
+  it("bats over the Mine Wyrm come in where the helix turns, higher than his head hides (#3248)", () => {
+    const l = getLevelConfig('level10')!
+    const over = l.enemies.filter((w) => inFight(l, w) && w.spawnDelay! < 47)
+    expect(over.map((w) => w.spawnDelay)).toEqual([39, 42, 44, 38])
+    for (const { formationOrigin: at } of over) {
+      expect(at!.onLook).toBe(true)
+      expect(at!.side).toBeGreaterThan(0)
+      expect(at!.up / at!.ahead).toBeGreaterThan(0.3)
+    }
+  })
+
   it('every level comes at 2–4 enemies a second of the waves before the finale', () => {
     for (const l of levels) {
       // Level 8's run-up waves count with the fight they came out of, level 5's embers with the Titan's tell that throws them (`inLull`).
@@ -348,8 +359,8 @@ describe('computeMaxScore', () => {
     expect(computeMaxScore([{ type: 'bat', count: 8, echo: true }])).toBe(8 * (SCORE_VALUES.bat + ECHO_KILL.score))
     const dark = levels.flatMap((l) => l.enemies.filter((w) => w.echo).map((w) => `${l.id} ${w.type} ${w.count}`))
     expect(dark).toEqual([
-      'level10 bat 6', 'level10 bat 6', 'level10 bat 8', 'level10 bat 5', 'level10 bat 7', 'level10 bat 8',
-      ...[6, 5, 4, 4, 8, 7, 5, 4, 4, 4, 5, 4, 5, 5].map((n) => `level10 bat ${n}`),
+      'level10 bat 6', 'level10 bat 6', 'level10 bat 6', 'level10 bat 5', 'level10 bat 6', 'level10 bat 8',
+      ...[7, 5, 4, 4, 8, 7, 5, 4, 4, 4, 4, 4, 5, 4, 4, 4, 5].map((n) => `level10 bat ${n}`),
     ])
     // Its pings come from the `echo` mechanic (biomes/mine/mechanics/echo.ts): every level with a wave in the dark mounts it.
     expect(levels.filter((l) => l.mechanics?.echo).map((l) => l.id)).toEqual(levels.filter((l) => l.enemies.some((w) => w.echo)).map((l) => l.id))
