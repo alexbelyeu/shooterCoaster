@@ -1,7 +1,7 @@
 /** The Kraken's per-frame motion, pure and allocation-free (`krakenMotion.ts` has its sizes, spots and shapes). */
 import type { Vec3 } from '@/utils/vec3'
 import { clamp01, smooth } from './bossCycle.hot'
-import {
+import { BEATEN,
   FALL, GRIP, KRAKEN_NIGHT, NARROW, PAD_LOW, RAM, SLAM_IMPACT_S, SPOTS, SURFACE, UNDER, type Chain, type DragSpan, type HeadFrame, type RamFrame, type Spot, type SpotInput,
   type Striker, type TentacleFrame,
 } from './krakenMotion'
@@ -344,6 +344,23 @@ export const leadAlong = (along: number) => Math.max(along + UNDER.lead, UNDER.l
 /** The beaten head's eye along the span `dt` s after `eyeAlong` (`FALL`); one already past its resting place stays. */
 export function fallAlong(eyeAlong: number, dt: number): number {
   return Math.max(eyeAlong, Math.min(FALL.along, eyeAlong + FALL.rate * dt))
+}
+
+/** How far out of the sea a rider at height `y` is, for the beaten Kraken's pose: 0 under it, 1 out of it. */
+export const riderDry = (y: number) => smooth((y - BEATEN.dryFrom) / (BEATEN.dryTo - BEATEN.dryFrom))
+
+/** The beaten head's tilt `t` s after the defeat, from the living one's `tilt`, to a rider this `dry` (`riderDry`). */
+export function beatenTilt(tilt: number, t: number, dry: number): number {
+  const wet = Math.max(tilt, BEATEN.sunkTilt)
+  return wet + (tilt - BEATEN.roll * smooth(t / BEATEN.rollS) - wet) * dry
+}
+
+/** A beaten Kraken's limp arm `t` s after the defeat, its head `sunk` (0–1) of the way down: the arm goes under with the last of it. */
+export function limpArm(out: TentacleFrame, t: number, sunk: number, dry: number): TentacleFrame {
+  out.yaw = 0
+  out.emerge = smooth(t / BEATEN.riseS) * (1 - sunk * sunk * sunk) * (BEATEN.wetEmerge + (1 - BEATEN.wetEmerge) * dry)
+  out.bend = BEATEN.bendFrom + (BEATEN.bendTo - BEATEN.bendFrom) * smooth(t / BEATEN.droopS)
+  return out
 }
 
 export function headFrame(out: HeadFrame, tau: number, sinkAt: number, sinkS: number): HeadFrame {
