@@ -69,7 +69,7 @@ const STRAGGLERS = [
 /**
  * Ones and twos where a desktop had one target or none (#3205), each where both a wide screen and an upright phone see it
  * past the towers: at 15 s, 20-26 s and from 34 s to the Helicopter. They come out of Street March and the street rings, whose
- * spare drones hung behind the towers. Their place in the list is tuned: it moves the later waves' seeded slots, and with them seed 42's flicker count.
+ * spare drones hung behind the towers. Their place in the list is tuned: it moves the later waves' seeded slots, and with them seed 42's flicker count and how long a Night Ride holds one picture.
  */
 const GAP_FILLERS = [
   ring(14, 1, over(450, -300, 10, 0.3)),
@@ -139,7 +139,7 @@ export const level7: LevelConfig = {
       { ...FILL_RING, ...over(450, 0, 90, 1.3), weight: 1 },
       { ...DROP_RING, ...over(230, 60, 130, 1.3), weight: 2, count: 5 },
       { ...DROP_RING, ...UNDER_DECK, weight: 2, count: 7 },
-      { ...DROP_RING, ...over(200, 90, 110, 2.4), waveLabel: 'Lockdown!', weight: 2, count: 9 },
+      { ...DROP_RING, ...over(200, 90, 140, 3.2), waveLabel: 'Lockdown!', weight: 2, count: 9 },
       { ...FILL_RING, ...over(650, 0, 90, 1.6), weight: 1 },
       { ...NEAR_RING, ...over(650, 0, 70, 2.4), weight: 2, count: 7 },
       { ...NEAR_RING, ...over(550, 0, 90, 2.4), weight: 2, count: 7 },
