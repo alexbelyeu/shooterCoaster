@@ -79,7 +79,7 @@ const DROP = { grade: 65 * DEG, top: 40, bottom: 120, floor: 150 } as const
  */
 const PASSAGE = {
   heading: EAST + TEMPLE.yaw,
-  west: templeToWorld(-TEMPLE.base, TEMPLE_PASSAGE.z),
+  west: templeToWorld(-TEMPLE.base, 0),
   y: TEMPLE.ground + TEMPLE_PASSAGE.rail,
   length: 2 * TEMPLE.base,
   lead: 3 * SPACING,
