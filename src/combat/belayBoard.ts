@@ -1,13 +1,13 @@
 /**
  * Belay duty's runtime (#1391): the climbers in play and the pests hunting them, under the rules of pure `belay.ts`.
  * `Climber.tsx` registers each climber and writes where it is every frame; a pest (`useBelayHunt`) claims one as it lands,
- * is steered to them by `steerHunt`, and is reported shot by `shootHunt`. A save scores and a whipper breaks the combo here.
+ * is steered to them by `steerHunt`, and is reported shot by `shootHunt`. A save scores here; a whipper is a hazard (`hazardHit`): the run's first warns, each later one breaks the combo.
  */
 import { useGameStore } from '@/store/useGameStore'
 import { eventBus } from '@/core/EventBus'
 import { BELAY, approachProgress, arrivalSeconds, distance, floorDistance, inDanger, lostSight, pickClimber, type Point } from './belay'
 import { BELAY_SAVED_EVENT, BELAY_WHIPPER_EVENT, type BelayEvent } from './belayEvent'
-import { breakCombo } from './comboRuntime.hot'
+import { hazardHit } from './hazardHits'
 import { belayHunting } from '@/testing/e2eState'
 
 export interface BelayClimber {
@@ -144,7 +144,7 @@ function settle(hunt: Hunt, arrived: boolean, time: number): void {
     eventBus.emit(BELAY_SAVED_EVENT, event)
   } else {
     store.addWhipper()
-    breakCombo()
+    hazardHit('whipper')
     eventBus.emit(BELAY_WHIPPER_EVENT, event)
   }
 }
