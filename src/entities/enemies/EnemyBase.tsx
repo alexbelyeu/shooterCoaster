@@ -21,7 +21,7 @@ import type { Squad } from '@/entities/spawning/surveillance'
 import type { Roost } from './batRoost'
 import type { Flock } from './puffFlock'
 import type { BridgeSlot } from '@/entities/spawning/bridgeSpec'
-import { DEATH_STYLES, FREEZE_DEATH_LAYERS, STONE_SHATTER_DEATH_STYLE, scaleDeathStyle, type DeathStyle } from '@/effects/deathStyles'
+import { FREEZE_DEATH_LAYERS, STONE_SHATTER_DEATH_STYLE, deathStyleOf, scaleDeathStyle, type DeathStyle } from '@/effects/deathStyles'
 import { createKillPop, finishKillPop, startKillPop, tickKillPop, type KillBonus } from './killPop'
 import { hitBystander } from '@/combat/bystanderHit'
 import { creditTo } from '@/combat/hitFeedback'
@@ -178,7 +178,7 @@ export default function EnemyBase({
   updatePosition,
   onHit,
   killBonus,
-  deathStyle: style = DEATH_STYLES[type],
+  deathStyle: style = deathStyleOf(type),
   after = 0,
   release,
   scale = 1,
@@ -318,9 +318,9 @@ export default function EnemyBase({
     if (!aliveRef.current) return
     aliveRef.current = false
     unregisterCollisionTarget(id)
-    if (meshRef.current) hitBystander(id, type, meshRef.current.position)
+    if (meshRef.current) hitBystander(id, type, meshRef.current.position, style)
     setAlive(false)
-  }, [id, type])
+  }, [id, type, style])
 
   const deadPos = useRef(new THREE.Vector3(0, -9999, 0)).current
   const register = useCallback(() => {

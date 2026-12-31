@@ -33,11 +33,22 @@ function tentacleSegmentGeo(): THREE.BufferGeometry {
 
 export const KRAKEN_SEGMENT_GEO = tentacleSegmentGeo()
 
+/** The skin alive, glossy, and beaten: gone dull, so it stops mirroring the sky, which made it look see-through (#3207). */
+const SKIN_ALIVE = { roughness: 0.22, rim: 0.7 } as const
+const SKIN_BEATEN = { roughness: 0.85, rim: 0.2 } as const
+
 /** Glossy: the specular and a pale rim pick out the wet dark skin against the sea. */
 export const KRAKEN_SKIN_MAT = withRim(
-  new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.22, metalness: 0.15, flatShading: true, emissive: '#031419' }),
-  { color: '#9ff2ff', intensity: 0.7, power: 3 },
+  new THREE.MeshStandardMaterial({ vertexColors: true, roughness: SKIN_ALIVE.roughness, metalness: 0.15, flatShading: true, emissive: '#031419' }),
+  { color: '#9ff2ff', intensity: SKIN_ALIVE.rim, power: 3 },
 )
+
+/** Sets the shared skin alive or beaten; a new Kraken sets it back. */
+export function setKrakenBeaten(beaten: boolean): void {
+  const skin = beaten ? SKIN_BEATEN : SKIN_ALIVE
+  KRAKEN_SKIN_MAT.roughness = skin.roughness
+  ;(KRAKEN_SKIN_MAT.userData.rim as RimUniforms).uRimIntensity.value = skin.rim
+}
 
 /** The skin's light from the camera (`withRim`'s `key`): off above the sea; under it, where the sun can't reach the belly (#2123). */
 export const KRAKEN_SKIN_KEY = (KRAKEN_SKIN_MAT.userData.rim as RimUniforms).uKey
@@ -124,6 +135,18 @@ export const KRAKEN_EYE_FACE_GEO = mergePainted([
   painted(new THREE.SphereGeometry(EYE_R * 0.14, 10, 6), '#ffffff', [EYE_R * 0.3, EYE_R * 0.38, EYE_R * 0.88]),
   painted(new THREE.SphereGeometry(EYE_R * 1.14, 22, 6, 0, Math.PI * 2, 0, Math.PI * 0.28), KRAKEN_SUN, [0, 0, 0], [0.25, 0, 0]),
   painted(new THREE.SphereGeometry(EYE_R * 1.12, 22, 5, 0, Math.PI * 2, Math.PI * 0.78, Math.PI * 0.22), KRAKEN_TEAL, [0, 0, 0], [-0.25, 0, 0]),
+])
+
+/** One stroke of the cross over the beaten eye, `turn` radians round from upright. */
+const crossStroke = (turn: number) =>
+  painted(new THREE.TorusGeometry(EYE_R, EYE_R * 0.15, 6, 10, 1.7).rotateZ(-0.85).rotateY(-Math.PI / 2).rotateZ(turn), '#1a0d10')
+
+/** The beaten Kraken's eye, looking along +z: gone pale and crossed out under a sagging lid, in the skin's material (#3207). */
+export const KRAKEN_BEATEN_EYE_GEO = mergePainted([
+  painted(new THREE.SphereGeometry(EYE_R, 20, 14), '#ffe9b8'),
+  crossStroke(Math.PI / 4),
+  crossStroke(-Math.PI / 4),
+  painted(new THREE.SphereGeometry(EYE_R * 1.14, 22, 6, 0, Math.PI * 2, 0, Math.PI * 0.2), KRAKEN_SUN, [0, 0, 0], [0.25, 0, 0.3]),
 ])
 
 export const KRAKEN_EYE_MAT = withRim(

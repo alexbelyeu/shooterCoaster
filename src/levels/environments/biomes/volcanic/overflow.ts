@@ -47,6 +47,11 @@ export function calderaGlow(t: number): number {
   return (overflowLevel(t) - OVERFLOW.low) / (OVERFLOW.high - OVERFLOW.low)
 }
 
+/** The hillsides' own light (`HILL_LIGHT`, #3206) at level second `t`: the lake's rise whatever the Titan does to it, cooling from 50 s so the ride's end is a new picture. */
+export function hillGlow(t: number): number {
+  return calderaGlow(t) * (1 - 0.6 * clamp01((t - 50) / 3))
+}
+
 /** How far the ash storm has rolled in (`DUSK`, #2620) at level second `t`: none in the cone, all over by the lake crossing. */
 export function stormIn(t: number): number {
   return clamp01((t - 20) / 6)

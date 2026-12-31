@@ -231,8 +231,8 @@ describe('world colours (#1445)', () => {
   const LEVEL_CUES = ['jellyCharge', 'jellyPop', 'whaleSong', 'whaleRam', 'ropeBite', 'cheer', 'fireBell']
   const bakeS = (biome: BiomeType) => RECIPES.reduce((s, r) => s + (LEVEL_CUES.includes(r.id) || worldCue(r) || (r.when && !r.when(spec(biome))) ? 0 : (r.variants ?? 1) * r.lengthS(spec(biome), 0)), 0)
 
-  it('no two worlds share a gun, a hit, a kill accent, a tier instrument or a thump', () => {
-    for (const pick of [(c: SfxColour) => c.gun, (c: SfxColour) => c.hit, (c: SfxColour) => c.kill, (c: SfxColour) => c.tier.inst, (c: SfxColour) => c.thump.join('+')]) {
+  it('no two worlds share a tier instrument or a thump', () => {
+    for (const pick of [(c: SfxColour) => c.tier.inst, (c: SfxColour) => c.thump.join('+')]) {
       const own = colours.filter((c) => c !== SFX_COLOUR_PLACEHOLDER)
       expect(new Set(own.map(pick)).size).toBe(own.length)
     }

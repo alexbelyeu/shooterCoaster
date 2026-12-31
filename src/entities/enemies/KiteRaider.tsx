@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import type * as THREE from 'three'
 import { windNow } from '@/combat/crosswind.hot'
 import { SLIPSTREAM } from '@/entities/bosses/rocLaunch'
+import { KITE_RAIDER_DEATH_STYLE } from '@/effects/worldDeathStyles/sky'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
 import { useEnemyRandom } from './enemyRandom'
 import { KITE_FLEET, KITE_GEO, KITE_MAT } from './skyEnemyAssets'
@@ -71,7 +72,7 @@ export default function KiteRaider(props: EnemyProps) {
   const meshRef = useFleetSeat(KITE_FLEET)
 
   return (
-    <EnemyBase {...props} updatePosition={updatePosition}>
+    <EnemyBase {...props} deathStyle={KITE_RAIDER_DEATH_STYLE} updatePosition={updatePosition}>
       <group ref={modelRef} scale={[8, 8, 8]}>
         <mesh ref={meshRef} geometry={KITE_GEO} material={KITE_MAT} />
       </group>

@@ -14,6 +14,7 @@ import { useFleetSeat } from './useFleetSeat'
 import { createEchoMark, echoBonus } from '@/combat/echo'
 import { ECHO_PINGS, flinchPhase, revealLevel, sweepEcho, unseen } from '@/combat/echo.hot'
 import { e2eRoosts, isE2E } from '@/testing/e2eState'
+import { BAT_DEATH_STYLE } from '@/effects/worldDeathStyles/mine'
 
 /** The bat's flutter round its spot: a loose loop with a jinking bob, in world units. */
 const FLUTTER = { x: 34, y: 14, z: 22, jink: 6 } as const
@@ -114,7 +115,7 @@ export default function Bat(props: EnemyProps) {
   })
 
   return (
-    <EnemyBase {...props} radiusScale={roost ? ROOST.hit : 1} updatePosition={updatePosition} killBonus={killBonus}>
+    <EnemyBase {...props} deathStyle={BAT_DEATH_STYLE} radiusScale={roost ? ROOST.hit : 1} updatePosition={updatePosition} killBonus={killBonus}>
       <group ref={modelRef} scale={BAT_MODEL_SCALE}>
         <mesh ref={meshRef} geometry={BAT_GEO} material={BAT_MAT} />
       </group>
