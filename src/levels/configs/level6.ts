@@ -28,17 +28,25 @@ const STARE_WAVES = [
 const hungDust = (count: number, ahead: number, side: number, up: number, weight?: number): PacedWave => (
   { ...onLook('dustBunny', 'line', 1.5, count, ahead, side, up, weight), scale: 1.6 }
 )
-/** After the opening's own rows (#2515, the roster's): into the dark cave and out to Alaska, over the climb out of the pit, a row a second from 35 s round the helix's pan onto the Medusa (a spot is in view for about a second, and a row is shootable 1.4 s after its second, #2541), and in the fight either side of her head, clear of her curls and mostly further off than her snakes, so some are left when the last of a set is shot (#2950). Each row starts with its seconds. */
+/**
+ * After the opening's own rows (#2515, the roster's): over the climb to the Flame, into the dark cave and out to Alaska, off the
+ * drop, over the climb out of the pit and round the helix's pan onto the Medusa from 33 s (a row lands 1.4 to 2 s after its second,
+ * #2541, one dust at a time, so a lone row is shot as it lands and an iPad needs the next one landing behind it, #3178), and in the
+ * fight either side of her head, clear of her curls and mostly further off than her snakes, so some are left when the last of a set
+ * is shot (#2950). Each row starts with its seconds.
+ */
 const HUNG_DUST = ([
+  [[3], 2, 1100, 0, 200],
   [[12], 3, 700, -100, 1],
-  [[18], 3, 900, 0, 40],
   [[18], 3, 900, -150, 225],
   [[19], 3, 800, 200, 150],
-  [[34], 3, 1000, 0, 260],
-  [[35], 4, 700, -150, 160],
+  [[30], 2, 900, 300, 1],
+  [[33], 3, 900, 0, 100],
+  [[34], 2, 900, -150, 100],
+  [[35], 3, 700, -150, 160],
   [[36], 2, 500, -300, 160],
-  [[37], 3, 500, -500, 160],
-  [[38], 2, 700, -150, 160],
+  [[37], 2, 500, -500, 160],
+  [[38], 1, 700, -150, 160],
   [[42], 3, 1200, 0, 400],
   [[44], 2, 900, 750, 350],
   [[47], 1, 1000, -300, 420],
@@ -65,7 +73,7 @@ export const level6: LevelConfig = {
   // dust before the rats kept at 44 every later wave keeps its seeded places; the weights before them are seconds.
   // The waves follow the storyboard (#768): dust from
   // 7 s round the Flame's top and up in its fire's updraft (#945, the gym's `perch`), in sight on the climb to it and all
-  // through the roll across it, two rows hung over the roll at 8 and 9 s, two hung past it at 6 s and eight from 7 to 10 s where a phone looks over its lip (#2862; #2205: perched pests are out of sight from the station, so a
+  // through the roll across it, two rows hung over the roll at 8 and 9 s, two hung past it at 6 s and nine from 7 to 10 s where a phone looks over its lip (#2862; #2205: perched pests are out of sight from the station, so a
   // car still there at 10 s, as in the smoke's ride shot, had two far ones to shoot), rats in the
   // Training Area's dark cave (11 s, as the last of the dust is shot) and on the mats after it,
   // 14 so some are still ahead on the U-turn out of the cave (#1038, #1039), nine lanternflies at 15 s on
@@ -87,7 +95,7 @@ export const level6: LevelConfig = {
   // Shoot the V2 sign and the V8 way round (#702) brings its own rats (#720): from 19 s, once the sign is shot (it can be
   // until the car reaches it, ~20 s), six line the branch ahead (ridden 20.2–22.5 s), and only that run meets them; they were twelve, most of them
   // specks on a phone, until the dust of 18 and 19 s hung nearer (#2862).
-  // A skill again (#1059): the dust and the rats come a few at a time (the perch's nine in two, the mats' 14 in two),
+  // A skill again (#1059): the dust and the rats come a few at a time (the perch's eight in two, the mats' 14 in two),
   // spread twice to three times as wide, as do the lanternflies' groups, and they leave if not shot in time (`DUST_DRAUGHT`,
   // `MAT_DIVE`), so a missed one is a lost score.
   // Belay duty (#1391, `combat/belay.ts`): a pest that lands near a climber goes for them instead, a save if shot in time
@@ -109,8 +117,9 @@ export const level6: LevelConfig = {
       { type: 'dustBunny', count: 6, perch: true, weight: 0.01 },
       hungDust(3, 500, 0, 150),
       hungDust(3, 500, 0, 150, 0.01),
-      hungDust(2, 500, -150, 200, 2),
-      { type: 'dustBunny', count: 3, perch: true, weight: 0.01 },
+      hungDust(2, 500, -150, 200),
+      { type: 'dustBunny', count: 2, perch: true, weight: 0.01 },
+      hungDust(1, 900, -150, 100),
       hungDust(1, 700, -150, 160),
       { type: 'rat', count: 7, waveLabel: 'Rats on the Mats!', weight: 2, formationSpread: 3, bystanders: { type: 'climber', count: 3 } },
       { type: 'rat', count: 7, weight: 2, formationSpread: 3 },

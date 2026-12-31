@@ -1,0 +1,1 @@
+- `src/levels/environments/biomes/gym/hallGeometry.ts`: `block()` builds the Flame and the Wave in seamed, grimed sheets (`PLY`), sides and top, with `wallPanels.ts` `pushPanel`; the Flame's halves are `color` / `color2` over base bands `colorB` / `colorB2` (grey over red, purple over white), pinned by `hallGeometry.test.ts` (#3178).

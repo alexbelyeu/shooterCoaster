@@ -10,7 +10,7 @@ const HIDDEN = ['stairs-up-1', 'landing-up', 'stairs-up-2', 'p-bathrooms']
 /** Pieces whose id nothing looks up and no random draw is seeded by (#2860). */
 const NAMELESS = [
   'pit-starr', 'u2g52up', 'tree-left', 'ab-autobelayshield', 'ab-autobelay8', 'ab-autobelay9', 'p-hangboard-wall', 'p-hangboards',
-  'p-bench', 'door-upstairs', 'entrance', 'win-south', 'blk-wave',
+  'p-bench', 'door-upstairs', 'entrance', 'win-south',
 ]
 
 /** Pieces painted by `WALL_PAINT` or as rope zones, never by their own colour (#2860). */
