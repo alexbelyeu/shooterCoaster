@@ -127,7 +127,7 @@ import { bossRushCheck, calledRuleCheck, dailyCheck, dareCheck, endingCheck, gra
 import { togetherCheck } from './steps/together.mjs'
 import { bookCheck } from './steps/book.mjs'
 import { levelSelectCheck, qualityCheck, settingsCheck } from './steps/menus.mjs'
-import { captureTitleScene, fairCheck, firstVisitCheck, fontProblems, landingPathCheck, lapTimer, posterHandoff, posterWithoutJs, programsCheck, titleBudget, titleFlyBy, titlePlayCheck } from './steps/loading.mjs'
+import { captureTitleScene, fairCheck, firstVisitCheck, fontProblems, landingPathCheck, lapTimer, posterHandoff, posterTapCheck, posterWithoutJs, programsCheck, titleBudget, titleFlyBy, titlePlayCheck } from './steps/loading.mjs'
 import { AUDIO_CHECK, audioCheck } from './steps/audio.mjs'
 import { MOBILE_LEVEL, runMobile } from './steps/phone.mjs'
 
@@ -221,17 +221,19 @@ async function run() {
       const poster = t.loading
       const noJs = await posterWithoutJs(browser, base, t.page)
       lap('noJs')
+      const tap = await posterTapCheck(browser, base)
+      lap('tap')
       const fonts = await fontProblems(t.page)
       const play = await titlePlayCheck(t.page)
       lap('play')
-      const problems = [...fly.problems, ...poster.problems, ...noJs, ...fonts, ...play]
+      const problems = [...fly.problems, ...poster.problems, ...noJs, ...tap, ...fonts, ...play]
       if (titleWait.frames < MIN_FRAMES) problems.push(`render loop stalled (${titleWait.frames} frames in ${(titleWait.ms / 1000).toFixed(0)}s)`)
       if (looksBlank(titleImg)) problems.push('title.png: the 3D scene behind the UI looks blank')
       if (budget.over.length && PERF_GATE) problems.push(`title scene over budget: ${budget.over.join(', ')}`)
       if (t.errors.length) problems.push(`${t.errors.length} error(s)`)
       return {
         id: 'title', ok: problems.length === 0, problems, frames: titleWait.frames, frameSeconds: titleWait.ms / 1000, image: titleImg,
-        title: fly.result, drawCalls: budget.drawCalls, scene: budget.scene, posterShots: poster.shots, posterOffsets: poster.offsets, laps: lap.laps, errors: t.errors,
+        title: fly.result, drawCalls: budget.drawCalls, scene: budget.scene, posterShots: poster.shots, posterOffsets: poster.offsets, posterTitle: poster.title, laps: lap.laps, errors: t.errors,
       }
     }, 'title')
   }

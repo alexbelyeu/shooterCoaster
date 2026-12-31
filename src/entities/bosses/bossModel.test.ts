@@ -4,6 +4,7 @@ import {
   BOSS_CALL, calledArrival, isDefeated, isExposed, maxHp, RIDE_ARRIVAL_GRACE_S, setRetracted, stageDue, weakPointHp, type BossSpec, type BossState,
 } from './bossModel'
 import { BLIMP_LAYOUT, BOSS_SPECS, GOLDEN_BLIMP, blimpHullRadius } from './bossSpecs'
+import { PLOUGH_HARM } from './scorpionSinkhole'
 
 const spec: BossSpec = {
   name: 'Test',
@@ -150,13 +151,13 @@ describe('bossSpecs', () => {
     expect(paid.reduce((sum, points) => sum + points, kill)).toBe(bossMaxScore(boss))
   })
 
-  it('softened hits pay no more in all than whole ones (#2910)', () => {
+  it.each([1, 1.3, 2])('hits softened in the furrow, then of %d, pay the same in all as whole ones (#2910, #3233)', (harm) => {
     const { reward, weakPoints } = BOSS_SPECS.giantScorpion
     const stinger = weakPoints.find((w) => w.id === 'stinger')!
     let s = createBossState({ ...BOSS_SPECS.giantScorpion, weakPoints: [{ ...stinger, phase: 0 }] })
     let paid = 0
     for (let i = 0; !isDefeated(s); i++) {
-      const next = applyHit(s, 'stinger', i < 14 ? 0.4375 : 1)
+      const next = applyHit(s, 'stinger', i < 14 ? PLOUGH_HARM : harm)
       paid += hitScore(s, next, 'stinger')
       s = next
     }

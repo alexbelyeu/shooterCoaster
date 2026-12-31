@@ -10,7 +10,7 @@ import { BOSS_KILL_HOLD_SECONDS } from '@/levels/bossWin'
 import { rideModel, rideProfile } from '@/track/ridePhysics'
 import { GIANT_SCORPION } from './bossSpecs'
 import { SCORPION_BODY, SCORPION_RISE } from './scorpionMotion.hot'
-import { BREACH, breachLift, FALL, fallLift, fallPitch, HOLES, offSinkhole, PLOUGH, PLOUGH_HARM, ploughSpare, sinkDepth, SINKHOLE, sinkholeHeight, sinkholeOpen, sinkholePerch } from './scorpionSinkhole'
+import { BREACH, breachLift, FALL, fallLift, fallPitch, firstHole, holeHarm, HOLES, offSinkhole, PLOUGH, PLOUGH_HARM, ploughSpare, sinkDepth, SINKHOLE, sinkholeHeight, sinkholeOpen, sinkholePerch } from './scorpionSinkhole'
 
 const D = 180 / Math.PI
 
@@ -130,6 +130,23 @@ describe('scorpionSinkhole', () => {
     expect(shoot(3, 4.5).shut).toBeLessThan(0.05)
     expect(shoot(16, 4.5).shut).toBeGreaterThan(0.5)
     expect(Math.ceil(shoot(16, 20).hp), 'hits left for the sinkhole').toBe(3)
+  })
+
+  it('makes straight for the second hole when the rider is too late for the first (#3233)', () => {
+    for (const view of [0, 1] as const) {
+      expect(firstHole(HOLES[0].fromT[view], view)).toBe(0)
+      expect(firstHole(HOLES[1].fromT[view], view)).toBe(1)
+    }
+    expect(firstHole(0.898, 0), "the pacing gate's player, 49 s").toBe(0)
+    expect(firstHole(0.923, 1), 'a hit a second on a phone, 52 s').toBe(1)
+  })
+
+  it('falls in five shots to a rider who broke its claws 2.5 s late, in nine to one on time (#3233)', () => {
+    const stinger = GIANT_SCORPION.weakPoints.find((w) => w.id === 'stinger')!
+    const [from] = HOLES[0].fromT
+    expect(Math.ceil(stinger.hp / holeHarm(from - 0.02, from))).toBe(9)
+    expect(Math.ceil(stinger.hp / holeHarm(from + 0.0195, from))).toBe(5)
+    expect(holeHarm(1, from)).toBe(2)
   })
 
   it('opens from the dive', () => {

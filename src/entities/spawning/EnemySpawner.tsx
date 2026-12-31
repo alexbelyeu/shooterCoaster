@@ -311,10 +311,10 @@ export default function EnemySpawner({
     }))
     return () => registerE2EWaves(null)
   }, [waveDelays, roosts, trackTable])
-  const tellWave = useCallback((i: number) => {
+  const tellWave = useCallback((i: number, due: number) => {
     if (!onRoute(waves[i], useGameStore.getState().route)) return
     run.current.told.add(i)
-    eventBus.emit('wave:incoming', waves[i].waveLabel, waveCardSize(waves, i))
+    eventBus.emit('wave:incoming', waves[i].waveLabel, waveCardSize(waves, i), due)
   }, [waves])
   // On the level timer like the boss, so a pause holds them; the rendered phase keeps a restart from reading the last run's timer.
   useFrame(() => {

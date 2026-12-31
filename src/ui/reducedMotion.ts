@@ -7,9 +7,16 @@ const mql: MediaQueryList | null =
     ? window.matchMedia('(prefers-reduced-motion: reduce)')
     : null
 
+/** Kept from the change event, not read live: in Chromium a read of `matches` between the change and its event swallows the event (#3238). */
+let systemReduced = mql?.matches ?? false
+// Added before any subscriber's listener, so each finds the new value.
+mql?.addEventListener('change', (e) => {
+  systemReduced = e.matches
+})
+
 /** The OS setting alone (the settings screen shows it as a locked "on"). */
 export function systemPrefersReducedMotion(): boolean {
-  return mql?.matches ?? false
+  return systemReduced
 }
 
 /** OS setting or the in-game Reduced motion toggle. Cheap enough for per-frame reads (no allocation). */

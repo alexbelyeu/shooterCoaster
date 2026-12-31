@@ -23,14 +23,14 @@ import {
 } from './giantScorpionAssets'
 import {
   SCORPION_BODY, SCORPION_RISE, firstSlot, lungeAmount, lungeImpactBetween, scorpionPartShut, pickPerch, riseOffset, firstRiseHeld,
-  ACROSS_YAW, pivotOnLook, roomAcross, carryWithLook, easeTurn, strikeClock, SCORPION_NIGHT, tailBroken, STRIKE_HOLD, STRIKE_WINDOW, windupDue, STAND, standOnLook, OPEN_UP, openPartY, type Stand, type Perch, type PerchInput, type RiderView,
+  ACROSS_YAW, pivotOnLook, roomAcross, carryWithLook, easeTurn, strikeClock, SCORPION_NIGHT, tailGlow, STRIKE_HOLD, STRIKE_WINDOW, windupDue, STAND, standOnLook, OPEN_UP, openPartY, type Stand, type Perch, type PerchInput, type RiderView,
 } from './scorpionMotion.hot'
 import { advanceGait, createTailPose, faceYaw, footStep, layTail, standGround, type FootStep } from './scorpionGait.hot'
 import { SCORPION_TAIL } from './bossBodies'
 import { aimAtRider, lookSlope, pointInFrame, riderLook } from './bossAim.hot'
 import { isNarrow } from '@/track/cameraFov.hot'
 import { approachAngle, smooth } from './bossCycle.hot'
-import { breachLift, FALL, FUNNEL_PITCH, fallLift, fallPitch, HOLES, PLOUGH, PLOUGH_HARM, ploughSpare, SINKHOLE, sinkDepth, sinkholeHeight, sinkholeOpen, sinkholePerch } from './scorpionSinkhole'
+import { breachLift, FALL, firstHole, FUNNEL_PITCH, fallLift, fallPitch, holeHarm, HOLES, PLOUGH, PLOUGH_HARM, ploughSpare, SINKHOLE, sinkDepth, sinkholeHeight, sinkholeOpen, sinkholePerch } from './scorpionSinkhole'
 import { useDispose } from '../../levels/environments/shared/useDispose'
 
 const B = SCORPION_BODY
@@ -39,7 +39,7 @@ const TAIL_IDS = Array.from({ length: T.segments }, (_, i) => `tail-${i}`)
 /** Following a perch beside the ride (`STAND.followTau` on the rider's look). */
 const FOLLOW_TAU = 1
 const TURN_TAU = 0.6
-/** The light its broken tail throws on the night sky until it dives (#3154): lit sand instead left an upright phone one long still picture. */
+/** The light its broken tail (`tailGlow`) throws on the night sky until it dives (#3154): lit sand instead left an upright phone one long still picture. */
 const VENOM = { beyond: 1500, up: 700, radius: 2600, tau: 0.3 } as const
 /** Turned this much from the rider towards its heading: a three-quarter view of claws and tail. */
 const FACE_BLEND = 0.35
@@ -245,6 +245,10 @@ export default function GiantScorpion(props: BossProps) {
     let inFunnel = false
     /** Which of `HOLES` (#2335). */
     let holeAt = 0
+    /** Out of the first hole for the second, deep under and shut. */
+    let between = false
+    /** What a shot takes off its stinger in the sinkhole (`holeHarm`). */
+    let harm = 1
     /** How open the funnel was last laid (-1: never), so it is uploaded only while it moves. */
     let funnelOpen = -1
     const throat = { x: 0, z: 0 }
@@ -363,20 +367,23 @@ export default function GiantScorpion(props: BossProps) {
       if (holding && (holding = fighting && firstRiseHeld(age, lookSlope(camera.getWorldDirection(_p))))) riseFrom = age
       // The dive (#1365): the claws and the tail broken, it burrows where it stands and its furrow makes for the final lift;
       // there the sinkhole opens and it bursts out of the throat. Its stinger always has hits left for it (`ploughSpare`), so the sinkhole is the end of every fight (#2322).
+      const view = isNarrow(camera) ? 1 : 0
+      const ridden = rideProgress()
       if (fighting && burrowFrom < 0 && currentPhase(state) > 0) {
         burrowFrom = age
         throat.x = lastX
         throat.z = lastZ
         stand.on = false
+        holeAt = firstHole(ridden, view)
+        harm = holeHarm(ridden, HOLES[holeAt].fromT[view])
       }
-      const view = isNarrow(camera) ? 1 : 0
-      const ridden = rideProgress()
       const waiting = fighting && burrowFrom >= 0
       // Its second chance (#2335): the ride past the first hole, it burrows again there (so after `diveFrom`), the hole closing, for the second.
-      if (waiting && !holeAt && ridden >= HOLES[1].fromT[view]) {
-        if (inFunnel && burrowFrom <= diveFrom) burrowFrom = age
-        if (!inFunnel || age >= burrowFrom + SINKHOLE.diveS) {
+      if (waiting && inFunnel && !holeAt && ridden >= HOLES[1].fromT[view]) {
+        if (burrowFrom <= diveFrom) burrowFrom = age
+        if (age >= burrowFrom + SINKHOLE.diveS) {
           holeAt = 1
+          between = true
           inFunnel = false
           diveFrom = funnelOpen = -1
         }
@@ -473,7 +480,7 @@ export default function GiantScorpion(props: BossProps) {
       }
       PLOUGHING.x = x
       PLOUGHING.z = z
-      const lit = night && fighting && burrowFrom < 0 && tailBroken(state.spec.weakPoints, state.hp) ? 1 : 0
+      const lit = night && fighting && burrowFrom < 0 ? tailGlow(state.spec.weakPoints, state.hp) : 0
       venom = lit + (venom - lit) * Math.exp(-dt / VENOM.tau)
       sky.visible = venom > 0.01
       if (sky.visible) {
@@ -484,7 +491,7 @@ export default function GiantScorpion(props: BossProps) {
       }
       root.position.x = x - sy * back
       root.position.z = z - cy * back
-      root.position.y = ground + breach + (falling ? fallLift(sinceDefeat) : riseOffset(age - riseFrom, sinceDefeat) - sinkDepth(sunk, sinceDive, inFunnel || holeAt > 0))
+      root.position.y = ground + breach + (falling ? fallLift(sinceDefeat) : riseOffset(age - riseFrom, sinceDefeat) - sinkDepth(sunk, sinceDive, inFunnel || between))
       if (!placed && !holding) {
         placed = true
         sandBurst(x, centre, z, RISE_TRAUMA)
@@ -530,7 +537,8 @@ export default function GiantScorpion(props: BossProps) {
       const raised = Math.max(0, lunge)
       const wps = state.spec.weakPoints
       if (ploughing) frame.harm = PLOUGH_HARM
-      for (let i = 0; i < wps.length; i++) retract(wps[i].id, fighting && (holding || (burrowed && (sinceDive > SINKHOLE.shutS || holeAt > 0 || state.hp[i] < ploughSpare(age - burrowFrom))) || scorpionPartShut(wps, state.hp, i, strike, night)))
+      else if (inFunnel) frame.harm = harm
+      for (let i = 0; i < wps.length; i++) retract(wps[i].id, fighting && (holding || (burrowed && (sinceDive > SINKHOLE.shutS || between || state.hp[i] < ploughSpare(age - burrowFrom))) || scorpionPartShut(wps, state.hp, i, strike, night)))
       for (let s = 0; s < 2; s++) {
         const side = s === 0 ? 1 : -1
         const id = s === 0 ? 'claw-l' : 'claw-r'

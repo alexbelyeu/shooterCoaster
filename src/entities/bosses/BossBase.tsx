@@ -41,7 +41,7 @@ export interface BossFrame {
   forfeit: (weakPoint: string) => void
   /** Its weak points are hit at `scale` times their spec radius from now on (the Yeti shrunk aboard the train, #1385). */
   scaleHits: (scale: number) => void
-  /** What a hit takes until the next frame: 1 before each `move`, which may set a binary fraction (0.25), so hit points still come out whole (the Giant Scorpion under the sand, #2910). */
+  /** What a hit takes until the next frame: 1 before each `move`, which may set less, a binary fraction (0.25) so hit points still come out whole (the Giant Scorpion under the sand, #2910), or more (a late one in its sinkhole, #3233). */
   harm: number
   /** A Night Ride (`afterDark`, #2948): a boss swaps one of his day's moves for one he makes only then. */
   night: boolean
