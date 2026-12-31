@@ -1,0 +1,1 @@
+- `src/ui/screens/PauseScreen.css`: the pause card's run figures (`.pause-run`): portrait up to 480 px wide the score has its own row; landscape up to 640 px wide the columns are `minmax(0, …)`, the score is 2rem beside 26 px stars, and a stage's line (`.pause-stage`) has its own row over the score (#3237).
