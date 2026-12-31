@@ -150,9 +150,11 @@ export function scorpionPartShut(wps: readonly { id: string }[], hp: ArrayLike<n
   return scorpionShut(wps[i].id, age, othersLive)
 }
 
-export function tailBroken(wps: readonly { id: string }[], hp: ArrayLike<number>): boolean {
-  for (let i = 0; i < wps.length; i++) if (hp[i] > 0 && wps[i].id.startsWith('tail')) return false
-  return true
+/** How bright its tail's venom lights the night sky, 0..1: half with one segment left, so a rider slow to break the last isn't left one dark picture (#3233). */
+export function tailGlow(wps: readonly { id: string }[], hp: ArrayLike<number>): number {
+  let left = 0
+  for (let i = 0; i < wps.length; i++) if (hp[i] > 0 && wps[i].id.startsWith('tail')) left++
+  return left > 1 ? 0 : left ? 0.5 : 1
 }
 
 export const SCORPION_RISE = {
