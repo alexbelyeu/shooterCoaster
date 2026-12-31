@@ -20,15 +20,15 @@ import BossBase, { type BossFrame, type BossProps } from './BossBase'
 import type { WeakPointSpec } from './bossModel'
 import { KRAKEN } from './bossSpecs'
 import {
-  KRAKEN_ARMS_GEO, KRAKEN_EYE_FACE_GEO, KRAKEN_EYE_GEO, KRAKEN_EYE_MAT, KRAKEN_HEAD_GEO, KRAKEN_PAD_GEO, KRAKEN_PAD_MAT,
-  KRAKEN_SEGMENT_GEO, KRAKEN_SKIN_KEY, KRAKEN_SKIN_MAT,
+  KRAKEN_ARMS_GEO, KRAKEN_BEATEN_EYE_GEO, KRAKEN_EYE_FACE_GEO, KRAKEN_EYE_GEO, KRAKEN_EYE_MAT, KRAKEN_HEAD_GEO, KRAKEN_PAD_GEO, KRAKEN_PAD_MAT,
+  KRAKEN_SEGMENT_GEO, KRAKEN_SKIN_KEY, KRAKEN_SKIN_MAT, setKrakenBeaten,
 } from './krakenAssets'
 import {
-  createChain, dragSpan, GRIP, KRAKEN_NIGHT, PAD_LOW, RAM, SURFACE, UNDER, type Chain, type DragSpan, type HeadFrame, type RamFrame, type Spot, type TentacleFrame,
+  BEATEN, createChain, dragSpan, GRIP, KRAKEN_NIGHT, PAD_LOW, RAM, SURFACE, UNDER, type Chain, type DragSpan, type HeadFrame, type LimpArm, type RamFrame, type Spot, type TentacleFrame,
 } from './krakenMotion'
 import { KRAKEN_HEAD, KRAKEN_TENTACLE } from './bossBodies'
 import {
-  armLit, armsLetGo, behind, dragAlong, eyeShutUnder, fallAlong, goesUnder, gripFrame, headFrame, headUnder, layChain, lightNextArm, nightSlamLands, padDrop, padShut, pickSpot, leadAlong, ramFrame, ramHitBetween,
+  armLit, armsLetGo, beatenTilt, behind, dragAlong, eyeShutUnder, fallAlong, goesUnder, gripFrame, headFrame, headUnder, layChain, lightNextArm, limpArm, nightSlamLands, padDrop, padShut, pickSpot, leadAlong, ramFrame, ramHitBetween, riderDry,
   segmentRadius, sideShare, slamImpactBetween, spotAt, surfacing, tentacleFrame, tippedEye, turnToward, UNDER_EYE,
 } from './krakenMotion.hot'
 import { flatForward } from './bossAim.hot'
@@ -102,6 +102,7 @@ const SPRAWL = { out: 120, y: -35 } as const
  */
 export function layTentacle(
   segments: THREE.InstancedMesh, i: number, chain: Chain, dx: number, dz: number, px: number, pz: number, pad: THREE.Object3D | undefined,
+  hiddenBelow = HIDDEN_BELOW,
 ): number {
   const base = i * T.segments
   let foamR = 0
@@ -109,7 +110,7 @@ export function layTentacle(
     const y0 = chain.y[k]
     const y1 = chain.y[k + 1]
     if (y0 <= 0 && y1 > 0) foamR = segmentRadius(k + -y0 / (y1 - y0))
-    if (Math.max(y0, y1) < HIDDEN_BELOW) {
+    if (Math.max(y0, y1) < hiddenBelow) {
       segments.setMatrixAt(base + k, ZERO)
       continue
     }
@@ -169,6 +170,18 @@ function hideArm(segments: THREE.InstancedMesh, rings: THREE.InstancedMesh, i: n
   layRing(rings, ring, 0)
 }
 
+/** Lays limp arm `i` of the beaten head at root-local (hx, hz), which faces the rider along `yaw`. */
+function layLimpArm(
+  segments: THREE.InstancedMesh, rings: THREE.InstancedMesh, i: number, arm: LimpArm, f: TentacleFrame, chain: Chain, yaw: number, hx: number, hz: number,
+) {
+  const rightX = Math.cos(yaw)
+  const rightZ = -Math.sin(yaw)
+  const x = hx + rightX * arm.side + Math.sin(yaw) * arm.front
+  const z = hz + rightZ * arm.side + Math.cos(yaw) * arm.front
+  const foamR = layTentacle(segments, i, layChain(chain, f.emerge, f.bend), rightX * arm.lean, rightZ * arm.lean, x, z, undefined, -Infinity)
+  layRing(rings, i, foamR * 1.1, x, z)
+}
+
 /** Down: it comes up again after `gapS` while it is `alive`. */
 function rest(run: Run, alive: boolean, gapS: number) {
   run.mode = alive ? 'waiting' : 'gone'
@@ -195,6 +208,7 @@ export default function Kraken(props: BossProps) {
   const foamRef = useRef<THREE.InstancedMesh>(null)
   const headRef = useRef<THREE.Mesh>(null)
   const armsRef = useRef<THREE.Mesh>(null)
+  const beatenEyeRef = useRef<THREE.Mesh>(null)
   const whaleRef = useRef<THREE.Mesh>(null)
 
   const foam = useFoamRings(ATMOSPHERES.ocean.fogFar * 0.4, ATMOSPHERES.ocean.fogFar)
@@ -295,7 +309,8 @@ export default function Kraken(props: BossProps) {
       const foamRings = foamRef.current
       const head = headRef.current
       const arms = armsRef.current
-      if (!segments || !foamRings || !head || !arms) return
+      const beatenEye = beatenEyeRef.current
+      if (!segments || !foamRings || !head || !arms || !beatenEye) return
       camera.getWorldPosition(_cam)
       flatForward(camera, _fwd)
       sim.viewHalf = isNarrow(camera) ? 1 / camera.projectionMatrix.elements[0] : Infinity
@@ -326,6 +341,9 @@ export default function Kraken(props: BossProps) {
           splash(headRun.spot.x + Math.cos(a) * H.rx * 0.7, headRun.spot.z + Math.sin(a) * H.rz * 0.7, DEFEAT_TRAUMA, k > 0)
         }
         eventBus.emit(SEA_SPRAY_EVENT, 0)
+        // The limp arms are arms of the fight, which by night were left lit (#3207).
+        for (let k = 0; k < T.count * T.segments; k++) segments.setColorAt(k, _color.setScalar(1))
+        segments.instanceColor!.needsUpdate = true
       }
       // Up on the surface as the rider goes under: it sinks, to come under with them.
       if (letGo && headRun.mode === 'up' && !sim.under) headRun.sinkAt = Math.min(headRun.sinkAt, headRun.tau)
@@ -381,6 +399,10 @@ export default function Kraken(props: BossProps) {
       // Parked below the sea (the head waiting or still rising), the eye is shut too (#2182): nothing to shoot, so the
       // chain holds as through its other lulls (#2170) instead of running out while the head surfaces.
       retract('eye', eyeAlive && (eyeShutNow || !eyeOut))
+      const beaten = sinceDefeat >= 0 && headRun.mode === 'up'
+      const headYaw = Math.atan2(_cam.x - headRun.spot.x, _cam.z - headRun.spot.z)
+      const limpArms = sim.viewHalf < Infinity ? BEATEN.narrow : BEATEN.wide
+      setKrakenBeaten(beaten)
       const ox = root.position.x
       const oz = root.position.z
 
@@ -422,8 +444,12 @@ export default function Kraken(props: BossProps) {
         }
 
         if (run.mode !== 'up') {
-          hideArm(segments, foamRings, i, i)
           if (pad) pad.position.set(0, PARKED_Y, 0)
+          const limp = beaten ? limpArms[i] : undefined
+          if (limp) {
+            const sunk = smooth((headRun.tau - headRun.sinkAt) / headRun.sinkS)
+            layLimpArm(segments, foamRings, i, limp, limpArm(sim.tentacle, sinceDefeat, sunk, riderDry(_cam.y)), sim.chain, headYaw, headRun.spot.x - ox, headRun.spot.z - oz)
+          } else hideArm(segments, foamRings, i, i)
           continue
         }
 
@@ -491,10 +517,10 @@ export default function Kraken(props: BossProps) {
       const hx = headRun.spot.x - root.position.x
       const hz = headRun.spot.z - root.position.z
       const under = sim.under && span !== null
-      const facing = Math.atan2(_cam.x - headRun.spot.x, _cam.z - headRun.spot.z)
-      const yaw = under ? turnToward(Math.atan2(-span.dirX, -span.dirZ), facing, sim.rise) : facing
+      const yaw = under ? turnToward(Math.atan2(-span.dirX, -span.dirZ), headYaw, sim.rise) : headYaw
       const headY = (under ? _under.y : 0) + pose.y
-      const tilt = under ? UNDER.tilt * (1 - sim.rise) : 0
+      const upTilt = under ? UNDER.tilt * (1 - sim.rise) : 0
+      const tilt = beaten ? beatenTilt(upTilt, sinceDefeat, riderDry(_cam.y)) : upTilt
       head.visible = headRun.mode === 'up'
       KRAKEN_SKIN_KEY.value = under ? UNDER_KEY * (1 - sim.rise) : 0
       head.position.set(hx, headY, hz)
@@ -514,6 +540,12 @@ export default function Kraken(props: BossProps) {
         } else eye.position.set(0, PARKED_Y, 0)
         eye.scale.y = eyeShutNow ? EYE_SHUT_SCALE : 1
         if (eyeAlive) KRAKEN_EYE_MAT.emissiveIntensity = 0.9 + 0.5 * Math.sin(headRun.tau * 6)
+      }
+      beatenEye.visible = beaten
+      if (beaten) {
+        const off = tippedEye(_eyeOff, tilt)
+        beatenEye.position.set(hx + Math.sin(yaw) * off.out, headY + off.y, hz + Math.cos(yaw) * off.out)
+        beatenEye.lookAt(_cam)
       }
       KRAKEN_PAD_MAT.emissiveIntensity = 1.1 + 0.35 * Math.sin(age * 5)
 
@@ -554,6 +586,7 @@ export default function Kraken(props: BossProps) {
     <>
       <instancedMesh ref={segmentsRef} args={[KRAKEN_SEGMENT_GEO, KRAKEN_SKIN_MAT, SEGMENT_COUNT]} frustumCulled={false} />
       <mesh ref={headRef} geometry={KRAKEN_HEAD_GEO} material={KRAKEN_SKIN_MAT} />
+      <mesh ref={beatenEyeRef} geometry={KRAKEN_BEATEN_EYE_GEO} material={KRAKEN_SKIN_MAT} visible={false} />
       <mesh ref={armsRef} geometry={KRAKEN_ARMS_GEO} material={KRAKEN_SKIN_MAT} />
     </>
   )

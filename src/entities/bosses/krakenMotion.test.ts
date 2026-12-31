@@ -14,10 +14,10 @@ import { oceanLayout, seaObstacles } from '@/levels/environments/biomes/ocean/se
 import { indexAhead, trackTangent } from '@/entities/spawning/riderView'
 import { KRAKEN, BOSS_SPECS } from './bossSpecs'
 import { createBossState, applyHit, exposedWeakPoints } from './bossModel'
-import { FALL, GRIP, KRAKEN_NIGHT, NARROW, PAD_LOW, RAM, SLAM_IMPACT_S, SPOTS, SURFACE, UNDER, createChain, dragSpan, type Spot, type Striker } from './krakenMotion'
+import { BEATEN, FALL, GRIP, KRAKEN_NIGHT, NARROW, PAD_LOW, RAM, SLAM_IMPACT_S, SPOTS, SURFACE, UNDER, createChain, dragSpan, type Spot, type Striker } from './krakenMotion'
 import { KRAKEN_HEAD, KRAKEN_TENTACLE } from './bossBodies'
 import {
-  armLit, armsLetGo, dragAlong, eyeShut, eyeShutUnder, fallAlong, goesUnder, gripFrame, headFrame, headUnder, layChain, lightNextArm, nightSlamLands, padDrop, padShut, pickSpot, ramFrame, ramHitBetween, sideShare, slamBend, slamImpactBetween, surfacing, tippedEye, turnToward,
+  armLit, armsLetGo, beatenTilt, dragAlong, eyeShut, eyeShutUnder, fallAlong, goesUnder, gripFrame, headFrame, headUnder, layChain, lightNextArm, limpArm, nightSlamLands, padDrop, padShut, pickSpot, ramFrame, ramHitBetween, riderDry, sideShare, slamBend, slamImpactBetween, surfacing, tippedEye, turnToward,
   tentacleFrame, UNDER_EYE,
 } from './krakenMotion.hot'
 
@@ -448,6 +448,26 @@ describe('Dragged Under (#1376)', () => {
     expect(fallAlong(300, 0.5)).toBeCloseTo(300 + FALL.rate / 2)
     expect(fallAlong(300, 60)).toBe(FALL.along)
     expect(fallAlong(FALL.along + 40, 1)).toBe(FALL.along + 40)
+  })
+
+  it('beaten, its eye rides on top as it rolls back, and its limp arms are up until it is under (#3207)', () => {
+    const { depth, eyeUp, eyeRadius } = KRAKEN_HEAD
+    const eye = tippedEye({ y: 0, out: 0 }, beatenTilt(0, BEATEN.rollS, riderDry(BEATEN.dryTo)))
+    // To a rider still under the sea the eye stays under it too.
+    expect(tippedEye({ y: 0, out: 0 }, beatenTilt(0, BEATEN.rollS, riderDry(BEATEN.dryFrom))).y).toBeLessThan(0)
+    expect(eye.y).toBeGreaterThan(eyeUp * 2)
+    const chain = createChain()
+    const tip = (t: number, sunk: number) => Math.max(...layChain(chain, limpArm({ emerge: 0, bend: 0, yaw: 0 }, t, sunk, 1).emerge, BEATEN.bendTo).y)
+    // Half the eye still over the sea: so is the arch of each arm.
+    const sunk = eye.y / depth
+    expect(tip(BEATEN.riseS, 0)).toBeGreaterThan(150)
+    expect(tip(BEATEN.droopS, sunk)).toBeGreaterThan(0)
+    expect(tip(BEATEN.droopS, 1)).toBeLessThan(0)
+    for (const arms of [BEATEN.wide, BEATEN.narrow]) {
+      expect(arms.length).toBeGreaterThanOrEqual(2)
+      // None in front of the eye.
+      for (const a of arms) if (a.front > 0) expect(Math.abs(a.side)).toBeGreaterThan(eyeRadius + KRAKEN_TENTACLE.baseRadius)
+    }
   })
 
   it('turns the short way round', () => {

@@ -156,6 +156,29 @@ export const SURFACE = { from: -20, to: 60, side: 250, follow: 120 } as const
  */
 export const FALL = { along: 475, rate: 120 } as const
 
+/** A limp arm beside the beaten head: `side` to the rider's right of it, `front` toward them, drooping to their right (`lean` 1) or left (-1). */
+export interface LimpArm {
+  side: number
+  front: number
+  lean: 1 | -1
+}
+
+/**
+ * The beaten Kraken (#3207): it rolls `roll` radians onto its back over `rollS`, so its crossed-out eye rides on top and
+ * goes under last. Its `wide` arms come up either side of it over `riseS` and droop from `bendFrom` to `bendTo` over
+ * `droopS`; a narrow view cuts off its left, so there both come up on its right, one drooping back over the rails. To a rider still under the sea
+ * the surface hides all that: the head stays tipped `sunkTilt` down, its eye under water, and the arms hang `wetEmerge` up,
+ * until the rider comes up through it, from `dryFrom` to `dryTo` over the sea.
+ */
+export const BEATEN: {
+  roll: number, rollS: number, sunkTilt: number, dryFrom: number, dryTo: number, wetEmerge: number, riseS: number, bendFrom: number, bendTo: number, droopS: number
+  wide: readonly LimpArm[], narrow: readonly LimpArm[]
+} = {
+  roll: 0.9, rollS: 0.7, sunkTilt: 0.5, dryFrom: -8, dryTo: 4, wetEmerge: 0.5, riseS: 0.45, bendFrom: -0.4, bendTo: 1.9, droopS: 1.8,
+  wide: [{ side: 200, front: 60, lean: 1 }, { side: -200, front: 60, lean: -1 }],
+  narrow: [{ side: 105, front: 110, lean: 1 }, { side: 190, front: 0, lean: -1 }],
+}
+
 /**
  * The freed whale's ram (#1486, Free the Whale #1380), timed on the same clock as the eye: it sets off `chargeS` before
  * `at`, from `fromSide` out to the side of the eye and `fromBelow` under it, and hits the head's face `hitSide` beside
