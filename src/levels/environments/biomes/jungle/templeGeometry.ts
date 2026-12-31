@@ -1,17 +1,15 @@
 import * as THREE from 'three'
-import { geometryOf, mergePainted, painted, paintedBox, type Paint } from '@/levels/environments/shared/paintedParts'
+import { geometryOf, mergePainted, painted } from '@/levels/environments/shared/paintedParts'
 import { createRng } from '@/utils/rng'
+import { block, carving, CUT, eyePair, slab, TOOTH } from './cloisterGeometry'
 import { TEMPLE, TEMPLE_PASSAGE } from './config'
+import { STONE } from './jungleProps'
 
-// The stepped temple (#870), Jungle Ruins' hero landmark, in one geometry: seven weathered tiers mossed on every
-// ledge, a stair up the front (+z) to a shrine with a dark doorway and a roof comb, vines hanging down the faces.
+// The stepped temple (#870), Jungle Ruins' hero landmark, in one geometry: seven tiers mossed on every ledge under a
+// cornice, a stair up the front (+z) to a shrine with a dark doorway and a roof comb, and the Guardian's head round the door
+// the ride goes in by, its mouth (#3202). The stone's blocks, moss and roots are its material's (`templeStone.ts`).
 // Model space: the bottom tier's foot at y = 0, so it stands on the terrace's ground; the bottom tier runs on below it.
 
-const STONE = ['#9c9478', '#8c876f', '#a59c80', '#7f7b66'] as const
-const MOSS = '#56702f'
-const MOSS_DARK = '#3e5524'
-const VINE = '#2f4a1e'
-const DOORWAY = '#16130f'
 /** How far the bottom tier runs on into the ground, so the terrace's falloff never shows its underside. */
 const FOOTING = 120
 const STAIR_HALF_WIDTH = 55
@@ -24,83 +22,68 @@ export function tierHalfWidth(i: number): number {
   return TEMPLE.base * (1 - i * 0.115)
 }
 
-/** Weathered stone with moss on whatever faces up: picked per triangle by its centroid. */
-function stoneMossed(top: number, seed: number): Paint {
-  const rng = createRng(seed)
-  const shades = Array.from({ length: 16 }, () => rng.pick(STONE))
-  return (x, y, z) => {
-    if (y > top - 0.5) return Math.abs(Math.sin(x * 0.05) + Math.cos(z * 0.04)) > 0.4 ? MOSS : MOSS_DARK
-    return shades[Math.floor(Math.abs(x * 0.013 + y * 0.03 + z * 0.011) * 7) % shades.length]
-  }
-}
+/**
+ * The Guardian's head on the west face, round the door the ride goes in by: half its width, how far it stands out, and its top at
+ * the third ledge. It keeps inside the gap the spiders' walls leave (`walls.ts`).
+ */
+const GATE = { half: 72, depth: 16, top: 146 } as const
+/** His face's width, its teeth then as wide as the door and hanging into it, and its middle's height. */
+const FACE = 140
+const FACE_Y = 81
 
 export function buildTempleGeometry(): THREE.BufferGeometry {
-  const parts: THREE.BufferGeometry[] = []
   const h = TEMPLE.tierHeight
   const topY = TEMPLE.tiers * h
-
+  const w = tierHalfWidth(0)
+  const { halfWidth: door, height } = TEMPLE_PASSAGE
+  const front = -w - GATE.depth
+  const back = -tierHalfWidth(2)
+  const parts = [
+    // The bottom tier's floor and roof over the passage, and his brow; his eyes and his face
+    block(0, 0, -FOOTING, 0, w * 2, 2 * door),
+    block(0, 0, height, h, w * 2, 2 * door),
+    block((front + back) / 2, 0, height, GATE.top, back - front, 2 * GATE.half),
+    ...[...carving(false), ...eyePair()].map((g) => g.scale(FACE, FACE, FACE).rotateY(-Math.PI / 2).translate(front, FACE_Y, 0)),
+  ]
+  // The bottom tier either side of the passage, and the jambs of his door
+  for (const side of [-1, 1]) {
+    parts.push(block(0, (side * (w + door)) / 2, -FOOTING, h, w * 2, w - door))
+    parts.push(block(front + GATE.depth / 2, (side * (GATE.half + door)) / 2, -FOOTING, height, GATE.depth, GATE.half - door))
+  }
   for (let i = 0; i < TEMPLE.tiers; i++) {
-    const w = tierHalfWidth(i)
-    const bottom = i === 0 ? -FOOTING : i * h
+    const width = 2 * tierHalfWidth(i)
     const top = (i + 1) * h
-    // Centred at the origin, the paint reads the box's own frame: its top face sits at half its height.
-    if (i > 0) {
-      parts.push(paintedBox(stoneMossed((top - bottom) / 2, 40 + i), [0, (top + bottom) / 2, 0], [w * 2, top - bottom, w * 2]))
-      continue
-    }
-    // The bottom tier round the passage: the blocks either side of it, its floor and its roof
-    for (const [from, to] of [[-w, TEMPLE_PASSAGE.z - TEMPLE_PASSAGE.halfWidth], [TEMPLE_PASSAGE.z + TEMPLE_PASSAGE.halfWidth, w]]) {
-      parts.push(paintedBox(stoneMossed((top - bottom) / 2, 40), [0, (top + bottom) / 2, (from + to) / 2], [w * 2, top - bottom, to - from]))
-    }
-    parts.push(paintedBox(stoneMossed(-bottom / 2, 41), [0, bottom / 2, TEMPLE_PASSAGE.z], [w * 2, -bottom, 2 * TEMPLE_PASSAGE.halfWidth]))
-    parts.push(paintedBox(stoneMossed((top - TEMPLE_PASSAGE.height) / 2, 42), [0, (top + TEMPLE_PASSAGE.height) / 2, TEMPLE_PASSAGE.z], [w * 2, top - TEMPLE_PASSAGE.height, 2 * TEMPLE_PASSAGE.halfWidth]))
+    if (i) parts.push(block(0, 0, i * h, top, width, width))
+    parts.push(slab(TOOTH, 0, 0, top - 9, top - 1, width + 8, width + 8))
+  }
+  // Each glyph's panel: a pale edge, and the dark it is cut into
+  for (const [out, grow, color] of [[2, 14, TOOTH], [4, 8, CUT]] as const) {
+    for (const { at, yaw } of templeGlyphs(out)) parts.push(painted(new THREE.PlaneGeometry(TEMPLE_GLYPH.width + grow, TEMPLE_GLYPH.height + grow), color, at, [0, yaw, 0]))
   }
 
   // The stair: from the foot in front of the bottom tier to the top tier's edge, solid back into the temple.
   const steps = TEMPLE.tiers * STEPS_PER_TIER
-  const zFoot = tierHalfWidth(0) + 150
+  const zFoot = w + 150
   const zTop = tierHalfWidth(TEMPLE.tiers - 1)
+  const depth = zFoot - zTop
   for (let k = 0; k < steps; k++) {
-    const y = ((k + 1) / steps) * topY
-    const front = zFoot - (k / steps) * (zFoot - zTop)
-    const back = zTop - 20
-    parts.push(paintedBox(k % 2 ? STONE[0] : STONE[1], [0, (y - 10) / 2, (front + back) / 2], [STAIR_HALF_WIDTH * 2, y + 10, front - back]))
+    const run = depth * (1 - k / steps) + 20
+    parts.push(slab(STONE, 0, zTop - 20 + run / 2, -10, ((k + 1) / steps) * topY, STAIR_HALF_WIDTH * 2, run))
   }
   // Balustrades: a sloped slab each side of the stair
-  const slope = Math.atan2(topY, zFoot - zTop)
-  const run = Math.hypot(topY, zFoot - zTop)
   for (const side of [-1, 1]) {
-    parts.push(painted(new THREE.BoxGeometry(16, 22, run), STONE[3],
-      [side * (STAIR_HALF_WIDTH + 8), topY / 2 + 8, (zFoot + zTop) / 2], [slope, 0, 0]))
+    parts.push(painted(new THREE.BoxGeometry(16, 22, Math.hypot(topY, depth)), TOOTH,
+      [side * (STAIR_HALF_WIDTH + 8), topY / 2 + 8, (zFoot + zTop) / 2], [Math.atan2(topY, depth), 0, 0]))
   }
 
-  // The shrine on top: walls, a dark doorway facing the stair, a stepped roof and its comb
-  const shrineW = tierHalfWidth(TEMPLE.tiers - 1) * 0.75
-  parts.push(paintedBox(stoneMossed(35, 90), [0, topY + 35, 0], [shrineW * 2, 70, shrineW * 1.6]))
-  parts.push(paintedBox(DOORWAY, [0, topY + 26, shrineW * 0.8 + 1], [40, 52, 6]))
-  parts.push(paintedBox(MOSS_DARK, [0, topY + 75, 0], [shrineW * 2.2, 10, shrineW * 1.8]))
-  parts.push(painted(new THREE.CylinderGeometry(shrineW * 0.25, shrineW * 1.1, 24, 4, 1).rotateY(Math.PI / 4), STONE[2], [0, topY + 92, 0]))
-  parts.push(paintedBox(STONE[1], [0, topY + 118, 0], [shrineW * 1.1, 32, 10]))
-
-  // Vines down the faces, seeded
-  const rng = createRng(870)
-  for (let n = 0; n < 46; n++) {
-    const tier = Math.floor(rng() * TEMPLE.tiers)
-    const w = tierHalfWidth(tier)
-    const top = (tier + 1) * h
-    const length = h * (0.5 + rng() * 1.6)
-    const along = (rng() * 2 - 1) * (w - 12)
-    const face = Math.floor(rng() * 4)
-    if (face === 0 && Math.abs(along) < STAIR_HALF_WIDTH + 20) continue
-    // Not over the passage's doors on the east and west faces (centred on the faces: `TEMPLE_PASSAGE.z` is 0)
-    if (tier === 0 && face % 2 === 1 && Math.abs(along) < TEMPLE_PASSAGE.halfWidth + 12) continue
-    const yaw = (face * Math.PI) / 2
-    const sx = Math.sin(yaw)
-    const sz = Math.cos(yaw)
-    // A face's outward normal is (sx, sz); `along` runs across it.
-    const at: [number, number, number] = [sx * (w + 2) + sz * along, top - length / 2, sz * (w + 2) - sx * along]
-    parts.push(paintedBox(VINE, at, [6 + rng() * 6, length, 3], yaw))
-  }
+  // The shrine on top: walls, a dark doorway facing the stair, a roof and its comb
+  const shrineW = zTop * 0.75
+  parts.push(
+    block(0, 0, topY, topY + 70, shrineW * 2, shrineW * 1.6),
+    slab(CUT, 0, shrineW * 0.8 + 1, topY, topY + 52, 40, 6),
+    block(0, 0, topY + 70, topY + 80, shrineW * 2.2, shrineW * 1.8),
+    block(0, 0, topY + 80, topY + 134, shrineW * 1.1, 10),
+  )
   return mergePainted(parts)
 }
 
@@ -111,11 +94,11 @@ const TORCH_FLAME = 14
 export const TEMPLE_GLYPH = { width: 30, height: 12, spacing: 84 } as const
 
 /**
- * Where the glyphs stand, model frame: each one's middle, a unit off its face, and its face's yaw (its outward normal is
- * (sin, cos) of it). None on the stair or over the passage's doors.
+ * Where the glyphs stand, model frame: each one's middle, `out` off its face, and its face's yaw (its outward normal is
+ * (sin, cos) of it). None on the stair, or over either of the passage's doors as high as the Guardian's head.
  */
-export function templeGlyphs(): { at: [number, number, number]; yaw: number }[] {
-  const out: { at: [number, number, number]; yaw: number }[] = []
+export function templeGlyphs(out: number): { at: [number, number, number]; yaw: number }[] {
+  const glyphs: { at: [number, number, number]; yaw: number }[] = []
   for (let tier = 0; tier < TEMPLE.tiers; tier++) {
     const w = tierHalfWidth(tier)
     const y = (tier + 0.5) * TEMPLE.tierHeight
@@ -124,15 +107,15 @@ export function templeGlyphs(): { at: [number, number, number]; yaw: number }[] 
       const yaw = (face * Math.PI) / 2
       const sx = Math.sin(yaw)
       const sz = Math.cos(yaw)
+      const clear = face === 0 ? STAIR_CLEAR : face % 2 && y < GATE.top ? GATE.half : -TEMPLE_GLYPH.width
       for (let k = 0; k <= run; k++) {
         const along = (k - run / 2) * TEMPLE_GLYPH.spacing
-        if (face === 0 && Math.abs(along) < STAIR_CLEAR + TEMPLE_GLYPH.width) continue
-        if (tier === 0 && face % 2 === 1 && Math.abs(along) < TEMPLE_PASSAGE.halfWidth + TEMPLE_GLYPH.width) continue
-        out.push({ at: [sx * (w + 1) + sz * along, y, sz * (w + 1) - sx * along], yaw })
+        if (Math.abs(along) < clear + TEMPLE_GLYPH.width) continue
+        glyphs.push({ at: [sx * (w + out) + sz * along, y, sz * (w + out) - sx * along], yaw })
       }
     }
   }
-  return out
+  return glyphs
 }
 
 /**
@@ -172,6 +155,12 @@ const LINER_DARK = 0.03
 const LINER_FLOOR = 0.35
 
 /**
+ * A surface of the passage: its rows' count and span, a block's length, the point at a block's (along, across its row)
+ * corner, and whether the torches light it (the floor has its own even light).
+ */
+type Surface = [number, number, number, number, (a: number, b: number) => number[], boolean?]
+
+/**
  * The passage's masonry (#2124), model frame: ashlar courses down both walls and flagstones on the floor, every other row
  * offset by half a block, each block its own quad 0.8 short of its neighbours (the temple's dark face behind, 1 unit back,
  * reads as the mortar). Its colours bake the torches' light in (`torchLight`), so it draws unlit: the stone glows warm round
@@ -183,12 +172,9 @@ export function passageLinerGeometry(torches: readonly number[]): THREE.BufferGe
   const position: number[] = []
   const color: number[] = []
   const across = TEMPLE_PASSAGE.halfWidth - 1
-  // Each surface: its rows' count and span, a block's length, the point at a block's (along, across its row) corner, and
-  // whether the torches light it (the floor has its own even light)
-  const surfaces: [number, number, number, number, (a: number, b: number) => number[], boolean?][] = [
-    [6, 0, TEMPLE_PASSAGE.height, 20, (a, b) => [a, b, TEMPLE_PASSAGE.z - across], true],
-    [6, 0, TEMPLE_PASSAGE.height, 20, (a, b) => [a, b, TEMPLE_PASSAGE.z + across], true],
-    [4, TEMPLE_PASSAGE.z - across, TEMPLE_PASSAGE.z + across, 26, (a, b) => [a, 1, b]],
+  const surfaces: Surface[] = [
+    ...[-across, across].map((z): Surface => [6, 0, TEMPLE_PASSAGE.height, 20, (a, b) => [a, b, z], true]),
+    [4, -across, across, 26, (a, b) => [a, 1, b]],
   ]
   for (const [rows, from, to, length, at, lit] of surfaces) {
     const row = (to - from) / rows

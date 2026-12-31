@@ -20,7 +20,7 @@ import { smooth } from './bossCycle.hot'
 import { currentPhase, weakPointHp, type WeakPointSpec } from './bossModel'
 import { MEDUSA } from './bossSpecs'
 import {
-  MEDUSA_BODY_GEO, MEDUSA_GAZE_GEO, MEDUSA_GAZE_MAT, MEDUSA_CROWN_HEAD_GEO, MEDUSA_CROWN_SNAKE_COLOR, MEDUSA_FALL, MEDUSA_HAIR_GEO, MEDUSA_HAIR_MAT, MEDUSA_HUB_GEO, MEDUSA_HUB_MAT,
+  MEDUSA_BODY_GEO, MEDUSA_GAZE_GEO, MEDUSA_GAZE_MAT, MEDUSA_CROWN_HEAD_GEO, MEDUSA_CROWN_SNAKE_COLOR, MEDUSA_FALL, MEDUSA_HAIR_GEO, MEDUSA_HAIR_MAT, MEDUSA_HUB_GEO, MEDUSA_HUB_MAT, MEDUSA_LIT,
   MEDUSA_JEWELS_GEO, MEDUSA_JEWEL_MAT, MEDUSA_SKIN_MAT, MEDUSA_SNAKE_SEGMENT_GEO, MEDUSA_SNAKE_COLORS, MEDUSA_STARE_SNAKE_COLOR,
   MEDUSA_SHUT_BRIGHT, MEDUSA_SHUT_HEAD_MAT, MEDUSA_SNAKE_HEAD_GEO, MEDUSA_SNAKE_HEAD_MAT, MEDUSA_SNAKE_MAT, MEDUSA_STAR_GLOW_GEO, MEDUSA_STAR_GLOW_MAT, MEDUSA_STONE,
 } from './medusaAssets'
@@ -225,6 +225,7 @@ export default function Medusa(props: BossProps) {
   const move = useCallback(
     ({ root, parts, camera, state, dt, age, sinceDefeat, retract, night }: BossFrame) => {
       const fighting = sinceDefeat < 0
+      MEDUSA_LIT.value = night ? MEDUSA_NIGHT.lit : 1
       const phase = currentPhase(state)
       if (phase > 0 && sim.phaseAt[phase] === null) sim.phaseAt[phase] = age
       const ducked = sim.phaseAt[CROWN] !== null

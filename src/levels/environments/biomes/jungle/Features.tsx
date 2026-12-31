@@ -21,8 +21,8 @@ import { dryFront, mountedSluice } from './sluice'
 import { billboardGeometry } from '../../shared/billboards'
 import { createMistMaterial } from './jungleShaders'
 import { bridgePostsGeometry, sunShafts, sluiceStoneGeometry } from './jungleProps'
-import { buildTempleGeometry } from './templeGeometry'
 import TemplePassage from './TemplePassage'
+import { masonryGeometry, withBlocks } from './templeStone'
 import { DUSK } from '../../shared/dusk'
 import { useDispose } from '../../shared/useDispose'
 import { levelTime } from '@/store/useGameStore'
@@ -97,15 +97,12 @@ export default function JungleFeatures({ groundFn, track, speeds, atmosphere, me
   const glow = atmosphere.lampGlow ?? 0
   const night = glow > 0
   const a = useMemo(() => {
-    const temple = buildTempleGeometry()
-      .rotateY(TEMPLE.yaw)
-      .translate(TEMPLE.x, TEMPLE.ground, TEMPLE.z)
     const cliff = cliffGeometry().translate(CLIFF.x, FALLS.ground, CLIFF.z)
     const when = night ? 'night' : 'day'
     const mist = MIST_LOOK[when]
     return {
-      stone: mergePainted([temple, cliff, ...(withSluice ? [sluiceStoneGeometry()] : []), ...(withBridge ? [bridgePostsGeometry()] : [])]),
-      stoneMat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, flatShading: true, emissive: LAMP_WARM, emissiveIntensity: 0.05 * glow }),
+      stone: mergePainted([masonryGeometry(), cliff, ...(withSluice ? [sluiceStoneGeometry()] : []), ...(withBridge ? [bridgePostsGeometry()] : [])]),
+      stoneMat: withBlocks(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, flatShading: true, emissive: LAMP_WARM, emissiveIntensity: 0.05 * glow })),
       sheet: curtainGeometry(),
       sheetMat: createWaterfallMaterial({ ...CURTAIN_LOOK[when], streaks: 38, spray: false, across: CURTAIN_ACROSS }),
       water: waterGeometry(),

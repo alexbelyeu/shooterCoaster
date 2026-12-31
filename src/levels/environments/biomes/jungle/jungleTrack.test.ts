@@ -59,7 +59,7 @@ describe.each([
     for (let i = 0; i < table.count; i++) {
       cliff = Math.min(cliff, flat(i, CLIFF.x, CLIFF.z))
       const m = worldToTemple(table.x[i], table.z[i])
-      if (Math.abs(m.z - TEMPLE_PASSAGE.z) > TEMPLE_PASSAGE.halfWidth) {
+      if (Math.abs(m.z) > TEMPLE_PASSAGE.halfWidth) {
         temple = Math.min(temple, Math.hypot(Math.max(0, Math.abs(m.x) - TEMPLE.base), Math.max(0, Math.abs(m.z) - TEMPLE.base)))
         continue
       }
@@ -67,7 +67,7 @@ describe.each([
       // Inside the bottom tier (#1238): in the dark, centred in the passage, its rails at their height over the floor
       inside.n++
       if (table.t[i] < dark[0].from + dark[0].ramp || table.t[i] > dark[0].to - dark[0].ramp) lit.n++
-      off.worst = Math.max(off.worst, Math.abs(m.z - TEMPLE_PASSAGE.z))
+      off.worst = Math.max(off.worst, Math.abs(m.z))
       rail.worst = Math.max(rail.worst, Math.abs(table.y[i] - TEMPLE.ground - TEMPLE_PASSAGE.rail))
     }
     expect(inside.n * (table.length / table.count)).toBeGreaterThan(2 * TEMPLE.base - 20)
