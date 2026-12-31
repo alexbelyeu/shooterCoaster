@@ -92,7 +92,7 @@ export const level10: LevelConfig = {
   }), [[1], { type: 'bat', count: 5, formation: 'ring', ...over(700, 0, 90, 2) }],
     [[3], { type: 'bat', count: 6, formation: 'ring', ...over(700, 0, 210, 1) }],
     [[39], overTheWyrm(4, 850, { releasedBy: 'wyrm:plunges' })],
-    [[42, 44], overTheWyrm(4, 1000)],
+    [[42], overTheWyrm(4, 1000)], [[44], overTheWyrm(4, 800)],
     [[47, 53], { type: 'bat', count: 4, formation: 'ring', formationSpread: 6, echo: true }], [ROOSTS_AT, { type: 'bat', count: 6, roost: true }],
     [[34], batRing(5, 2.2, GEODE_TURN)],
     // Out of view before his crystals open (#3179, #3248): a nearer bat takes their shots, and he dives with them unbroken.
