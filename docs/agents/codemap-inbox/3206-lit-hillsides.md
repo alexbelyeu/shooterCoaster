@@ -1,0 +1,1 @@
+- `src/levels/environments/biomes/volcanic/lakeLight.ts`: `HILLSIDE` cracks and edge-lights every slope of the ground (not the rock shards) from the lake's first rise, saturated at `LAKE_HEAT.black` of the lake's light, so the hills beside the rails still read while the Titan drinks the lake black (47-49 s) and don't swell with his blaze (#3206).
