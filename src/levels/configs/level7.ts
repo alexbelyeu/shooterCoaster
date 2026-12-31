@@ -69,7 +69,7 @@ const STRAGGLERS = [
 /**
  * Ones and twos where a desktop had one target or none (#3205), each where both a wide screen and an upright phone see it
  * past the towers: at 15 s, 20-26 s and from 34 s to the Helicopter. They come out of Street March and the street rings, whose
- * spare drones hung behind the towers. Last in the list, so the other waves keep their seeded slots.
+ * spare drones hung behind the towers. Their place in the list is tuned: it moves the later waves' seeded slots, and with them seed 42's flicker count.
  */
 const GAP_FILLERS = [
   ring(14, 1, over(450, -300, 10, 0.3)),
@@ -152,7 +152,7 @@ export const level7: LevelConfig = {
       { ...NEAR_RING, ...over(450, -60, 80, 1.3), weight: 13, count: 3 },
     ],
     boss: 'helicopter',
-  }), ...STRAGGLERS, ...SWEEP_LEAD, ...ESCORTS, ...GAP_FILLERS),
+  }), ...SWEEP_LEAD, ...GAP_FILLERS, ...STRAGGLERS, ...ESCORTS),
   starThresholds: STAR_SHARES,
   // Grid Down (#1406, `city/grid.ts`): at the airtime crest (26 s) a substation down the street ahead arcs, "Grid Down!",
   // and the power fails in a front across the city and past the car; the enemies are the brightest things left, and
