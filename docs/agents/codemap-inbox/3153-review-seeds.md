@@ -1,0 +1,3 @@
+- `scripts/reviewRun.mjs`: `reviewSeed` / `tableSeeds` read `--seed` and the table's `--seeds`; a review on any seed but 1337 rides into its own `…-seed42/` folder (#3153; `reviewRun.test.ts`).
+- `e2e/rideFigures.mjs`: each column has its cell and a `badness` (higher is worse); rows with a `seed` get a seed column, and where a level has several rows `*` marks its worst figure, each ride of a cell on its own (#3153; `rideFigures.test.ts`).
+- `e2e/pacingMetric.mjs`: `championFight` says when a champion fell or how much of it was left; `review.json` holds it as `champion`, beside `golden` (`goldenSight`), and the review table shows both (#3153).

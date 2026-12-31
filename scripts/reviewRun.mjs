@@ -45,6 +45,26 @@ export function reviewHits(hits) {
   return rate
 }
 
+/** One seed, as the game's `?seed=` reads a number. */
+function seedNumber(text, flag) {
+  const seed = /^\d+$/.test(text) ? Number(text) : NaN
+  if (!(seed < 2 ** 32)) throw new Error(`${flag} ${text}: want whole numbers from 0 to ${2 ** 32 - 1}`)
+  return seed
+}
+
+/** The seed a review rides on, from its `--seed` flag (undefined when absent). */
+export const reviewSeed = (seed) => (seed === undefined ? REVIEW_DEFAULTS.seed : seedNumber(seed, '--seed'))
+
+/**
+ * The seeds the table rides each level on, a row each, in the order given.
+ * @param {{ seed?: string, seeds?: string }} flags
+ */
+export function tableSeeds({ seed, seeds }) {
+  if (seeds === undefined) return [reviewSeed(seed)]
+  if (seed !== undefined) throw new Error('--seed and --seeds: want one of them')
+  return [...new Set(seeds.split(',').map((s) => seedNumber(s.trim(), '--seeds')))]
+}
+
 /** What `contents`, a line of TypeScript, exports from the game's own modules. */
 async function gameModule(contents) {
   const { build } = await import('esbuild')
@@ -78,12 +98,13 @@ export function reviewVariant(level, night) {
   return night ? 'night' : 'day'
 }
 
-/** A review's folder under e2e-results/review/: one per variant, shape and rate of hits (#3055), so none overwrites another's. */
-export function reviewFolder(level, shape, variant = 'day', hits = REVIEW_DEFAULTS.playerHits) {
+/** A review's folder under e2e-results/review/: one per variant, shape, rate of hits (#3055) and seed (#3153), so none overwrites another's. */
+export function reviewFolder(level, shape, variant = 'day', hits = REVIEW_DEFAULTS.playerHits, seed = REVIEW_DEFAULTS.seed) {
   const parts = [level]
   if (variant === 'night') parts.push('night')
   if (shape.size !== DESKTOP_SIZE) parts.push(shapeName(shape))
   if (hits !== REVIEW_DEFAULTS.playerHits) parts.push(`hits${hits}`)
+  if (seed !== REVIEW_DEFAULTS.seed) parts.push(`seed${seed}`)
   return parts.join('-')
 }
 
@@ -101,8 +122,9 @@ export function tableRuns({ night, phone, tablet }) {
   return { runs: shapes.map((s) => ({ ...s, variant: 'day' })), heading: shapes.map((s) => `${shapeName(s)} ${s.size}`).join(' / ') }
 }
 
-export function rideFlags({ size, touch, variant }) {
-  return [...(touch && size === TABLET_SIZE ? ['--tablet'] : ['--size', size]), ...(variant === 'night' ? ['--night'] : [])]
+/** The ride review's flags for one of the table's runs. */
+export function rideFlags({ size, touch, variant, seed }) {
+  return ['--seed', String(seed), ...(touch && size === TABLET_SIZE ? ['--tablet'] : ['--size', size]), ...(variant === 'night' ? ['--night'] : [])]
 }
 
 /** Whether a ride ended because its time ran out or it was told to stop (`launchBrowser`'s exit codes). */

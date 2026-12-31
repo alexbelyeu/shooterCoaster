@@ -14,6 +14,30 @@ export async function holdLevel(page) {
   await page.evaluate(() => { Object.assign(window.__SC_TEST__, { holdLevelTime: true, rideRate: 0 }) })
 }
 
+/** Level seconds `playToFirstEnemy` plays at most, half the 60 s run, and the most one frame adds. */
+const FIRST_ENEMY_S = 30
+const FIRST_ENEMY_STEP_S = 0.5
+
+/**
+ * Plays a level held from its start until an enemy is on screen, then holds it again in that same frame. It gives up on level time:
+ * left to run while the page was waited on, a slow runner's run was over before the first check (#3132).
+ */
+export async function playToFirstEnemy(page) {
+  await page.evaluate((step) => {
+    Object.assign(window.__SC_TEST__, { holdLevelTime: false, rideRate: 1, timerStepMax: step })
+  }, FIRST_ENEMY_STEP_S)
+  await page
+    .waitForFunction((limit) => {
+      const t = window.__SC_TEST__
+      if (t.stats().onScreenEnemies === 0 && t.rideLevelTime() < limit) return false
+      Object.assign(t, { holdLevelTime: true, rideRate: 0 })
+      return true
+    }, FIRST_ENEMY_S, { timeout: 90000, polling: 'raf' })
+    .catch(() => {})
+  await holdLevel(page)
+  await page.evaluate(() => { window.__SC_TEST__.timerStepMax = null })
+}
+
 /** Game seconds `frozenEnemyTarget` plays on, whatever the wall clock says, before it reports no enemy. */
 const SEARCH_GAME_S = 8
 

@@ -397,6 +397,18 @@ export function chainLosses(samples) {
 }
 
 /**
+ * The champion's fight (#2648): from when, seconds until it fell (null when it got away), and the share of its hits still to land.
+ * Null on a ride that never met one.
+ * @param {{ t: number | null, champion?: { age: number, left: number, beaten: boolean } | null }[]} samples
+ */
+export function championFight(samples) {
+  const fight = samples.filter((s) => s.champion?.age >= 0 && s.t !== null)
+  if (!fight.length) return null
+  const fell = fight.find((s) => s.champion.beaten)
+  return { from: fight[0].t, beatenAfter: fell?.champion.age ?? null, left: fight.at(-1).champion.left }
+}
+
+/**
  * A boss fight never runs the chain out (#2170) and its defeat banks it (#2253), so a 2×+ chain that lapses from the boss's
  * arrival on fails. A hazard's break is the boss's own rule and passes.
  */
