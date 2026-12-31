@@ -21,7 +21,7 @@ import { pointInFrame } from './bossAim.hot'
 import { approachAngle, inWindow } from './bossCycle.hot'
 import {
   LUNGE_IMPACT_S, PERCH, SCORPION_LUNGE, SCORPION_RISE, lungeAmount, lungeImpactBetween, FIRST_RISE, firstRiseHeld, SCORPION_BODY, STAND, standAt, standOnLook, pivotOnLook, roomAcross, ACROSS_YAW, openPartY, type RiderView, type Stand,
-  carryWithLook, perchClear, pickPerch, pickSeenPerch, riseOffset, scorpionPartShut, tailBroken, scorpionShut, strikeClock, easeTurn, STRIKE_HOLD, leadLook, STRIKE_WINDOW, type Perch, type PerchInput,
+  carryWithLook, perchClear, pickPerch, pickSeenPerch, riseOffset, scorpionPartShut, tailGlow, scorpionShut, strikeClock, easeTurn, STRIKE_HOLD, leadLook, STRIKE_WINDOW, type Perch, type PerchInput,
 } from './scorpionMotion.hot'
 import { createTailPose, faceYaw, footStep, layTail, standGround, type TailPose } from './scorpionGait.hot'
 import { SCORPION_TAIL } from './bossBodies'
@@ -163,9 +163,10 @@ describe('its tail by night (#2952)', () => {
 
   it('counts its tail broken only once every segment is, whatever its claws have left (#3154)', () => {
     const left = (broken: (id: string) => boolean) => wps.map((w) => (broken(w.id) ? 0 : 1))
-    expect(tailBroken(wps, left((id) => id.startsWith('tail')))).toBe(true)
-    expect(tailBroken(wps, left((id) => id.startsWith('tail') && id !== 'tail-0'))).toBe(false)
-    expect(tailBroken(wps, left((id) => id.startsWith('claw')))).toBe(false)
+    expect(tailGlow(wps, left((id) => id.startsWith('tail')))).toBe(1)
+    expect(tailGlow(wps, left((id) => id.startsWith('tail') && id !== 'tail-0')), 'half on its last segment').toBe(0.5)
+    expect(tailGlow(wps, left((id) => id === 'tail-3'))).toBe(0)
+    expect(tailGlow(wps, left((id) => id.startsWith('claw')))).toBe(0)
   })
 })
 
