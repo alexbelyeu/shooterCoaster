@@ -3,7 +3,7 @@ import { devices } from 'playwright'
 import path from 'node:path'
 import { tapCentre, waitFrames, waitVisible } from '../pageChecks.mjs'
 import { LONGEST_CARD, hudCallProblems, showstopperHudProblems } from '../showstopperHud.mjs'
-import { LEVEL_CHUNK_DELAY_MS, OUT, SECONDS, SEED, SHOT_TIMEOUT, has } from '../smokeConfig.mjs'
+import { LEVEL_CHUNK_DELAY_MS, OUT, SEED, SHOT_TIMEOUT, has } from '../smokeConfig.mjs'
 import { NOT_LOADED, collectErrors, delayLevelChunk, getStats, levelReady, pollUntil } from './level.mjs'
 import { BULLET_SCREEN_CAP } from './play.mjs'
 import { ridePhotoDeveloped, ridePhotoProblems } from './photo.mjs'
@@ -12,7 +12,7 @@ import { HUD_SELECTORS, aspectProblems, audioBurstProblems, hudLayoutProblems, l
 import { pauseCardLayout, widestPauseCard } from './pause.mjs'
 import { backInSightProblems, settingsLayout } from './menus.mjs'
 import { musicCrossfade, musicSwitches } from './audio.mjs'
-import { holdLevel } from './target.mjs'
+import { holdLevel, playToFirstEnemy } from './target.mjs'
 
 export const MOBILE_LEVEL = 'level1'
 // Full-screen 390x844 portrait (the descriptor's 664 px viewport assumes Safari's toolbars); DPR 2 instead of 3 keeps
@@ -420,6 +420,9 @@ export async function runMobile(browser, base) {
   // #978: a phone can't hover or focus a card without launching it, so every open board has its medals' ticket or the plate that opens it (#3145).
   if (selectLayout.noFeats.length) problems.push(`phone level cards without their medals: ${selectLayout.noFeats.join(',')}`)
   if (selectLayout.bad.length) problems.push(`phone level cards off screen or under 44 px: ${selectLayout.bad.join(',')}`)
+  // Level time is held from before the run starts, as in the desktop level steps (#305): on a slow runner the 60 s run ended before
+  // the Pause tap (#464), or while the music and the HUD were waited for (#3132).
+  await holdLevel(page)
   await page.locator(card).tap({ timeout: 30000 }).catch((e) => problems.push(`tap level: ${e.message}`))
   await waitPhase('playing', 15000)
   if ((await phase()) !== 'playing') problems.push('tapping the level card did not start the level')
@@ -430,9 +433,7 @@ export async function runMobile(browser, base) {
   if (!(await levelReady(page))) problems.push(NOT_LOADED(MOBILE_LEVEL))
 
   if (!(await pollUntil(page, () => waitVisible(page, '.hud-pause-button', 500), { ms: 40000 }))) problems.push('HUD never appeared')
-  await pollUntil(page, async () => (await getStats(page)).onScreenEnemies > 0, { ms: Math.max(SECONDS, 10) * 2000 })
-  // Level time held as in the desktop level steps (#305): on a slow runner the 60 s run ended before the Pause tap (#464).
-  await holdLevel(page)
+  await playToFirstEnemy(page)
 
   const portraitAspect = await aspectProblems(page, 'portrait 390x844')
   problems.push(...portraitAspect.problems)
