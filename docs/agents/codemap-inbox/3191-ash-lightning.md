@@ -1,0 +1,2 @@
+- `src/levels/environments/biomes/volcanic/ashLightning.ts`: by night only (`lampGlow`) level 5's ash cloud flashes violet with forked bolts twice (`ASH_LIGHTNING`, mounted by Volcanic's Features): behind the cone on the climb at 9.2-12 s and behind the golem king at 26.8-29.6 s, where an upright phone held one picture for up to 8 s (#3191, `ashLightning.test.ts`).
+- `src/levels/environments/shared/SheetLightning.tsx`: a sheet of lightning on the sky, its swell and fall in `sheetLightning.hot.ts` (`sheetLevel`): level 2's night haboob and level 5's ash (#3191).

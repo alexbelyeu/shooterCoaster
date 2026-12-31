@@ -12,7 +12,8 @@
  * - After (`duskBlend`): 0 before the storm, 1 from its passing to the end of the run: the low red sun and ochre sky the
  *   desert's `AtmosphereConfig.dusk` holds, blended in under the storm's fog so the swap is never seen.
  */
-import { clamp01, smoothstep } from '@/utils/ease'
+import { smoothstep } from '@/utils/ease'
+import { sheetLevel } from '../../shared/sheetLightning.hot'
 import { boostStrength } from '../../shared/particlePresets'
 import { WEATHER_LOOKS } from '../../shared/weatherPulse'
 import { RIDE_FRAME } from './landmarks'
@@ -59,8 +60,7 @@ export function duskBlend(insideAt: number, t: number): number {
 }
 
 export function lightningLevel(insideAt: number, t: number): number {
-  const age = t - insideAt - LIGHTNING.from
-  return clamp01(Math.min(age / LIGHTNING.rise, (LIGHTNING.life - age) / LIGHTNING.fall))
+  return sheetLevel(LIGHTNING, t - insideAt)
 }
 
 /** How much of the sun's flare the storm hides at level second `t`: the wall while it stands, its dust inside, half in the dusk. */

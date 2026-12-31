@@ -15,6 +15,9 @@ import { CONE_FLOOD, createFlowMaterial, volcanoBaseY } from './volcanoShared'
 import { archFalls } from './lavaArch'
 import { throatFalls } from './throat'
 import { WAKE, wakeFront } from './wake'
+import SheetLightning from '../../shared/SheetLightning'
+import { sheetLevel } from '../../shared/sheetLightning.hot'
+import { ASH_LIGHTNING, ashSheet } from './ashLightning'
 import { sceneSeconds } from '@/testing/e2eState'
 
 const ERUPTION_TRAUMA = 0.8
@@ -29,7 +32,7 @@ const NIGHT_RIVER_GAIN = 0.4
 const RIVER_PULSE = { gain: 1.4, seconds: 1.6 }
 
 /**
- * Volcano, lava rivers, the lava arch's falls and the eruption (camera rumble, fog pulse; the ember burst is the `volcanicAsh` particle preset's
+ * Volcano, lava rivers, the lava arch's falls, the lightning in the ash by night and the eruption (camera rumble, fog pulse; the ember burst is the `volcanicAsh` particle preset's
  * boost). Level 5's plug, Overflow and lava bombs are its mechanics (`mechanics/`); the plug's blow-out starts the eruption
  * and lights the cone (`CONE_FLOOD`).
  */
@@ -99,6 +102,9 @@ export default function VolcanicFeatures({ heightFn, groundFn, track, atmosphere
       {/* The falls (first) draw after the Overflow's lake behind them, the rivers before the lake over them. */}
       {lavaRiverGeos.map((geo, i) => (
         <mesh key={i} geometry={geo} material={lavaRiverMat} renderOrder={+!i} />
+      ))}
+      {!!atmosphere.lampGlow && ASH_LIGHTNING.map((sheet) => (
+        <SheetLightning key={sheet.from} geometry={ashSheet} at={sheet} level={(t) => sheetLevel(sheet, t)} />
       ))}
     </>
   )
