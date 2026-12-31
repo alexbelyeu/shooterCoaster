@@ -31,7 +31,7 @@ const HELIX_SNAPJAWS = { type: 'snapjaw', count: 4, within: [450, 1100] } as con
 const WALL_SNAPJAWS = { type: 'snapjaw', count: 4, within: [600, 1000] } as const
 /** Ahead of The Flock: the birds of 2 and 3 s can all be behind the giants by 6 s (#3019). */
 const FLOCK_LEAD = onLook('toucan', 'v', 2, 4, 450, 0, 60)
-/** Down in the drop, below the crest they fly in at: the ring of 12 s is over the rider's head while the car dives (#3177). */
+/** Down in the drop, by its rails: the rings are over the rider's head while the car dives (#3177). Nearer than the first creeper's knot, which waits for them (`CREEPER_SECONDS`). */
 const DROP_TOUCANS = onLook('toucan', 'v', 0.4, 4, 200, 0, -380)
 
 export const level8: LevelConfig = {
@@ -77,10 +77,10 @@ export const level8: LevelConfig = {
       { type: 'toucan', count: 6, formation: 'v', formationSpread: 2.5, weight: 1.99 },
       { ...toucans(8, 800, -450, -20, 1.3), waveLabel: 'Over the Canopy!' },
       { ...toucans(8, 300, 0, 0, 1.1), weight: 2 },
-      { ...toucans(12, 900, 150, 0, 1.5), waveLabel: 'The Flock!', weight: 3, carriers: 2 },
+      { ...toucans(10, 900, 150, 0, 1.5), waveLabel: 'The Flock!', weight: 3, carriers: 2 },
       { ...toucans(7, 900, 300, 200, 1.2), weight: 3 },
       { ...toucans(9, 900, 0, 350, 2), waveLabel: 'Temple Run!' },
-      { ...toucans(7, 900, 150, 200, 3), weight: 4 },
+      { ...toucans(9, 900, 150, 200, 3), weight: 4 },
       { type: 'snapjaw', count: 5, waveLabel: 'Snapjaws!', within: [200, 900], weight: 2 },
       { type: 'snapjaw', count: 5, waveLabel: 'In the Undergrowth!', within: [400, 1200], weight: 2 },
       // Unlabelled: they come into view as the next wave's card goes up (#2690).
