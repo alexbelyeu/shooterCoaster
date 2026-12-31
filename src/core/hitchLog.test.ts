@@ -12,10 +12,10 @@ import {
   noteTabShown,
   noteWarmup,
   playingSplitLine,
-  programsAfterWarmup,
   recordFrame,
   type FrameSample,
 } from './hitchLog'
+import { programsAfterWarmup } from './warmupPrograms'
 
 const sample = (over: Partial<FrameSample> = {}): FrameSample => ({
   t: 1000,

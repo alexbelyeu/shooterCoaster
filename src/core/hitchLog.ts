@@ -3,6 +3,8 @@
  * allocated in it, the bus events around it, and the load path's milestones. Pure: the probe feeds it samples.
  */
 
+import { programsAfterWarmup } from './warmupPrograms'
+
 /** A frame longer than this is a hitch: a 60 Hz frame is 16.7 ms, three missed frames is a visible stutter. */
 export const HITCH_MS = 50
 /** Entries kept: a whole run of a badly stuttering device fits, an hour-long session can't grow without bound. */
@@ -155,16 +157,6 @@ export function callerLabel(stack: string | undefined, selfFile: string): string
   }
   return 'unknown'
 }
-
-/**
- * Programs compiled since `before` that a level's warm-up didn't (`warmup`, its count when it finished; null while
- * a level scene loads, whose own compiles aren't counted). Above the warm-up's count only: its last compiles can
- * land in the sample after it finished. The one rule for `?perf=1` and the smoke (#541).
- */
-export function programsAfterWarmup(programs: number, before: number, warmup: number | null): number {
-  return warmup === null ? 0 : Math.max(0, programs - Math.max(before, warmup))
-}
-
 
 /** A bus event: lands on the next sample, the frame it happened in or just before. */
 export function noteEvent(log: HitchLog, name: string): void {

@@ -9,6 +9,7 @@
  * chunk only the hook imports (`audioRender`, the offline render `npm run audio:render` drives, #1316), and so are the
  * theme options waiting on Alex's pick (`theme-<slot>.<name>-*.js`, fetched only under `?theme=`, #1229).
  * In CI it also records what it measured for the merge gate (`bundleGate.cjs`, #3023).
+ * Also fails if the `?perf=1` recorder is anywhere but its own chunk (#3214).
  * Raising a budget is a Director decision and must be logged in docs/agents/DECISIONS.md.
  * Also fails if the online leaderboard's server side (api/: Supabase's REST API and its key) reaches the browser,
  * or if one of Alex's notes in the gym blockout does (vite.config.ts strips them, #544), or the blockout is in the startup JS (#589).
@@ -49,6 +50,11 @@ const blockoutAtStartup = []
 const E2E_HOOK = /^e2eHook-[\w-]+\.js$/
 /** A `?theme=` option's score (`audio/scores/index.ts`, chunk name from vite.config.ts): never fetched without the query (#1229). */
 const THEME_OPTION = /^theme-[\w-]+\.[\w-]+-[\w-]+\.js$/
+
+/** The `?perf=1` recorder: `hitchLog.ts`'s report line, and the one chunk it belongs in. One shared import once put it in a chunk every level loads (#3214). */
+const RECORDER_TEXT = 'programs after warm-up'
+const RECORDER_CHUNK = /^startPerfRecorder-[\w-]+\.js$/
+const recorderIn = []
 
 const chunkFiles = fs.readdirSync(dir).filter((f) => f.endsWith('.js'))
 /**
@@ -94,6 +100,7 @@ for (const f of chunkFiles) {
   if (startup.has(f)) startupGz += gz
   const text = buf.toString('utf8')
   if (SERVER_ONLY.test(text)) leaks.push(f)
+  if (text.includes(RECORDER_TEXT)) recorderIn.push(f)
   if (notes.some((note) => text.includes(note))) noteLeaks.push(f)
   if (startup.has(f) && pieceIds.some((id) => text.includes(id))) blockoutAtStartup.push(f)
   const tag = startup.has(f) ? '  (startup)' : e2eOnly ? '  (e2e only, not in total)' : themeOnly ? '  (?theme= only, not in total)' : ''
@@ -158,6 +165,10 @@ if (startupCssGz > budgets.startupCssGzipKB * 1024) {
 }
 if (hookAtStartup.length) {
   console.error(`FAIL: the e2e test hook or a theme option in the startup JS: ${hookAtStartup.join(', ')} (only ?e2e=1 / ?theme= load them, #1113, #1229)`)
+  ok = false
+}
+if (recorderIn.length !== 1 || !RECORDER_CHUNK.test(recorderIn[0])) {
+  console.error(`FAIL: the ?perf=1 recorder must be in startPerfRecorder-*.js alone, found in: ${recorderIn.join(', ') || 'no chunk'} (does code a level or the e2e hook loads import core/hitchLog.ts?)`)
   ok = false
 }
 if (orphans.length) {
