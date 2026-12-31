@@ -53,7 +53,7 @@ interface SpinningRideProps {
 
 /**
  * A ride that turns on a still base, two draw calls: its component, from what builds its two merged, painted parts and its spin (radians a second);
- * `flatShading` off keeps the parts' own normals; `heightAt`, how high the top rides at a level second, for one that also falls (#2567).
+ * `flatShading` off keeps the parts' own normals; `heightAt`, how high the top rides at a level second, for one that also falls (#2567); `glowAt`, how lit it is by night, 0 … 1, for one whose lamps come on during the ride (#3240).
  */
 export function spinningRide(
   buildBase: () => THREE.BufferGeometry,
@@ -61,6 +61,7 @@ export function spinningRide(
   spin: number,
   flatShading = true,
   heightAt?: (seconds: number) => number,
+  glowAt?: (seconds: number) => number,
 ) {
   return function SpinningRide({ position, lampGlow = 0, scale = 1 }: SpinningRideProps) {
     const assets = useMemo(
@@ -79,6 +80,12 @@ export function spinningRide(
       if (!top) return
       top.rotation.y += (spin / Math.sqrt(scale)) * Math.min(feedbackSeconds(delta), 0.1)
       if (heightAt) top.position.y = heightAt(levelSeconds())
+      if (glowAt && lampGlow > 0) {
+        const lit = lampGlow * glowAt(levelSeconds())
+        setLampGlow(assets.material, 0.7 * lit)
+        // Emissive alone washes the painted stripes out.
+        assets.material.color.setRGB(1 + 4 * lit, 1 + 3 * lit, 1 + 1.8 * lit)
+      }
     })
     return (
       <group position={position}>

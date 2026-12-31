@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from 'react'
+import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import {
   FLAG_DROP,
@@ -17,12 +18,16 @@ import StaticInstances from '../../shared/StaticInstances'
 import { buildDotTexture, setLampGlow } from '../../shared/lampGlow'
 import { geometryOf } from '../../shared/paintedParts'
 import { useDispose } from '../../shared/useDispose'
+import { levelSeconds } from '@/core/gameClock'
+import { CAROUSEL, lampReach } from './lampsOn.hot'
 
 /** Above 1 so the bulbs clear the bloom threshold (the material is not tone-mapped). */
 const BULB_GAIN = 2.4
 const BULB_COLORS: readonly string[] = ['#fff2c0', '#ffd040', '#ff6a5a', '#7ad0ff', '#9cff8a']
 const BULB_SIZE = 2.8
 const WIRE_SEGMENTS = 12
+/** The stalls' own light at night, from inside. */
+const STALL_GLOW = 0.18
 
 function StallVariant({
   geometry,
@@ -101,6 +106,13 @@ function buildFlagGeometry(): THREE.BufferGeometry {
   return g
 }
 
+/** The bulbs' order out from (`x`, `z`), and how far off each of them is. */
+function bulbsOutFrom(bulbs: number[], x: number, z: number) {
+  const away = Array.from({ length: bulbs.length / 3 }, (_, i) => Math.hypot(bulbs[i * 3] - x, bulbs[i * 3 + 2] - z))
+  const order = away.map((_, i) => i).sort((a, b) => away[a] - away[b])
+  return { order, away: order.map((i) => away[i]) }
+}
+
 type MidwayLayout = Pick<
   ThemeParkLayout,
   'stalls' | 'lightPoles' | 'buntingPoles' | 'lightWires' | 'buntingWires' | 'bulbs' | 'flags' | 'path'
@@ -112,10 +124,12 @@ interface MidwayProps {
   lampGlow?: number
   palette?: readonly string[]
   bulbColors?: readonly string[]
+  /** Where the ride starts: its lamps come on from there as it goes (`lampsOn.hot.ts`); without it they are all lit. */
+  litFrom?: { x: number; z: number }
 }
 
 /** `lampGlow` (the atmosphere's, #829) lights the bulbs harder and bigger and the stalls from inside at night; `palette` repaints the bunting, `bulbColors` the bulbs (#2653). */
-export default function Midway({ layout, lampGlow = 0, palette = PALETTE, bulbColors = BULB_COLORS }: MidwayProps) {
+export default function Midway({ layout, lampGlow = 0, palette = PALETTE, bulbColors = BULB_COLORS, litFrom }: MidwayProps) {
   const { stalls, lightPoles, buntingPoles, lightWires, buntingWires, bulbs, flags, path, walks } = layout
 
   const stallGeometries = useMemo(() => buildStallGeometries(), [])
@@ -154,9 +168,23 @@ export default function Midway({ layout, lampGlow = 0, palette = PALETTE, bulbCo
   useEffect(() => {
     assets.bulbMat.color.setScalar(1 + 0.8 * lampGlow)
     assets.bulbMat.size = BULB_SIZE * (1 + 0.4 * lampGlow)
-    setLampGlow(assets.neutral, 0.18 * lampGlow)
-    setLampGlow(assets.accent, 0.18 * lampGlow)
+    setLampGlow(assets.neutral, STALL_GLOW * lampGlow)
+    setLampGlow(assets.accent, STALL_GLOW * lampGlow)
   }, [assets, lampGlow])
+  const run = useMemo(() => litFrom && bulbsOutFrom(bulbs, litFrom.x, litFrom.z), [bulbs, litFrom])
+  useEffect(() => {
+    if (run) assets.bulbGeo.setIndex(run.order)
+  }, [assets, run])
+  useFrame(() => {
+    if (!run) return
+    const reach = lampReach(levelSeconds())
+    let lit = 0
+    while (lit < run.away.length && run.away[lit] <= reach) lit++
+    assets.bulbGeo.setDrawRange(0, lit)
+    const stalls = STALL_GLOW * lampGlow * Math.min(1, reach / CAROUSEL.from)
+    setLampGlow(assets.neutral, stalls)
+    setLampGlow(assets.accent, stalls)
+  })
 
   const byVariant = useMemo(
     () => stallGeometries.map((_, v) => stalls.filter((s) => s.variant === v)),
