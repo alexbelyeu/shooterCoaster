@@ -18,6 +18,9 @@ const DROP_RING = { ...NEAR_RING, spotter: true } as const
 /** A ring of drones along the rider's look (`onLook`), sent at its own second. */
 const lookRing = (at: number, count: number, ahead: number, side: number, up: number, spread: number): [number[], PacedWave] =>
   [[at], onLook('hoverDrone', 'ring', spread, count, ahead, side, up)]
+/** Drones at one spot along the look: a narrow screen may frame a ring half a step off, but never a column (`placeFormationWave`), and under the deck there is one street to see (#3245). */
+const lookSpot = (at: number, count: number, ahead: number, side: number, up: number): [number[], PacedWave] =>
+  [[at], onLook('hoverDrone', 'column', 1, count, ahead, side, up)]
 /**
  * The Helicopter's escorts (#1753), twenty drones a few at a time (#2651). Each hangs where an
  * upright phone sees past the towers and the climb's rail, further off than it: the nearest thing is what the rider shoots, so
@@ -57,8 +60,8 @@ const SWEEP_LEAD = [ring(11, 2, over(600, -60, 160, 1.3)), ring(13, 3, over(450,
  */
 const STRAGGLERS = [
   lookRing(4, 2, 450, -60, 160, 1),
-  lookRing(20, 2, 230, -60, 20, 1),
-  lookRing(20, 1, 330, 0, 20, 0.3),
+  lookSpot(20, 2, 230, -60, 20),
+  lookSpot(20, 1, 330, 0, 20),
   lookRing(31, 2, 330, 160, 50, 1),
   ring(31, 2, over(230, -120, 10, 1)),
   lookRing(33, 1, 450, -300, 60, 0.3),
@@ -82,7 +85,7 @@ const GAP_FILLERS = [
   lookRing(33, 1, 230, 300, 20, 0.3),
   lookRing(34, 2, 230, 300, 160, 0.4),
   lookRing(15, 1, 330, 0, -280, 0.3),
-  lookRing(20, 1, 600, 0, 60, 0.3),
+  lookSpot(20, 1, 600, 0, 60),
   lookRing(21, 2, 330, -300, 40, 1),
   lookRing(18, 1, 230, -300, 110, 0.3),
 ]
