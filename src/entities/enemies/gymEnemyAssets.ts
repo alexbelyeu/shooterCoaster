@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { flipWinding, mergePainted, painted, paintedAt, paintedPolygon, pose, sunShaded } from '@/levels/environments/shared/paintedParts'
 import { patchShader } from '@/levels/environments/shared/patchShader'
 import { wingTagged } from './enemyPaint'
-import { withRim } from './enemyRim'
+import { withEmissivePatch, withRim, withVertexPatch, type RimOptions } from './enemyRim'
 import { DUST_GREY, DUST_LIGHT, DUST_DARK, DUST_CHALK } from './enemyPalette'
 import { CLIMBER_SHIRT, CLIMBER_TROUSERS, RAT_FUR, RAT_BELLY, LANTERNFLY_FOREWING, LANTERNFLY_RED, LANTERNFLY_BODY } from './gymPalette'
 import { ENEMY_HIT_FLASH_MAT } from './SharedEnemyAssets'
@@ -65,12 +65,10 @@ export const CLIMBER_LEGS_GEO = sunShaded(mergePainted(
   }),
 ))
 
-export const CLIMBER_MAT = withRim(new THREE.MeshStandardMaterial({
-  vertexColors: true,
-  roughness: 0.5,
-  metalness: 0.05,
-  flatShading: true,
-}), { color: '#fff4e6', intensity: 0.5, power: 2.5 })
+const gymPaint = (look: THREE.MeshStandardMaterialParameters, rim: RimOptions) =>
+  withRim(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, ...look }), rim)
+
+export const CLIMBER_MAT = gymPaint({ roughness: 0.5, metalness: 0.05 }, { color: '#fff4e6', intensity: 0.5 })
 
 /** The friend marker: a down-pointing chevron over the helmet, in its plane facing the ride (local −z). */
 export const CLIMBER_MARKER_Y = 5.2
@@ -86,14 +84,25 @@ export const CLIMBER_MARKER_GEO = (() => {
   return new THREE.ShapeGeometry(s)
 })()
 
+const unlit = (color: string) => new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide })
+
 /** Unlit and bright, so it reads (and blooms a little) at a few pixels against any wall. */
-export const CLIMBER_MARKER_MAT = new THREE.MeshBasicMaterial({ color: '#5dffa8', side: THREE.DoubleSide })
+export const CLIMBER_MARKER_MAT = unlit('#5dffa8')
 /** Belay duty (#1391): the chevron blinks to this while a pest closes in on its climber. */
-export const CLIMBER_MARKER_DANGER_MAT = new THREE.MeshBasicMaterial({ color: '#ffb02e', side: THREE.DoubleSide })
+export const CLIMBER_MARKER_DANGER_MAT = unlit('#ffb02e')
 
 /** A whipper's rope (#1391): one unit long up from its origin, scaled to the fall; the marker's unlit material kind, a rope's red. */
 export const CLIMBER_ROPE_GEO = new THREE.CylinderGeometry(0.09, 0.09, 1, 5, 1, true).translate(0, 0.5, 0)
-export const CLIMBER_ROPE_MAT = new THREE.MeshBasicMaterial({ color: '#e8503a', side: THREE.DoubleSide })
+export const CLIMBER_ROPE_MAT = unlit('#e8503a')
+
+/**
+ * A pest hunting a climber turns magenta (#3210, `huntTint.hot.ts`): amber and red are lost in the fur and the benches, and a pinker
+ * one is the rat's own colour to a deuteranope. Laid over its paint and glowing through it, both uniforms: no new program.
+ */
+export const HUNT_PAINT = 0xd030ff
+
+/** A floor pest's paint, then the one it hunts in. */
+const pestPaints = (roughness: number, rim: RimOptions) => [{}, { color: HUNT_PAINT, emissive: HUNT_PAINT }].map((hunt) => gymPaint({ roughness, ...hunt }, rim))
 
 // ── New York rat (#515), built to docs/art/ENEMIES.md ──
 // Faces +z; one material, three moving parts: the body, the snout (nose twitch) about RAT_SNOUT_PIVOT, the tail
@@ -143,12 +152,7 @@ export const RAT_TAIL_GEO = (() => {
   return sunShaded(mergePainted([painted(tail, RAT_PINK)]))
 })()
 
-export const RAT_MAT = withRim(new THREE.MeshStandardMaterial({
-  vertexColors: true,
-  roughness: 0.6,
-  metalness: 0,
-  flatShading: true,
-}), { color: '#fff0e8', intensity: 0.1, power: 2.5, key: 1.4 })
+export const RAT_PAINTS = pestPaints(0.6, { color: '#fff0e8', intensity: 0.1, key: 1.4 })
 
 // ── Dust bunny (#515), built to docs/art/ENEMIES.md ──
 // A ball centred on its origin, eyes on +z. Two draw calls: the fluff (rolls) and the eyes (stay facing forward).
@@ -208,7 +212,7 @@ const DUST_BUNNY_EYES_GEO = mergePainted([
 /**
  * The fluff and the eyes in one mesh, one draw call (#806: a dust bunny wave fills the screen). The fluff rolls about
  * x by two relative morph targets, (0, y, z) and (0, -z, y) weighted cos(roll) - 1 and sin(roll) (`dustBunnyRoll`);
- * the eyes have none, so they stay on its front. `aGloss` marks the eyes, which `DUST_BUNNY_MAT` keeps glossy.
+ * the eyes have none, so they stay on its front. `aGloss` marks the eyes, which `DUST_BUNNY_PAINTS` keeps glossy.
  */
 export const DUST_BUNNY_GEO = (() => {
   const g = mergeGeometries([DUST_BUNNY_BODY_GEO, DUST_BUNNY_EYES_GEO])
@@ -258,15 +262,10 @@ function withEyeGloss<T extends THREE.Material>(material: T): T {
 }
 
 /** The fluff's matte paint, and the eyes' gloss where `aGloss` is 1. */
-export const DUST_BUNNY_MAT = withEyeGloss(withRim(new THREE.MeshStandardMaterial({
-  vertexColors: true,
-  roughness: 0.95,
-  metalness: 0,
-  flatShading: true,
-}), { color: '#e8e4dc', intensity: 0.1, power: 2.2, key: 1.8 }))
+export const DUST_BUNNY_PAINTS = pestPaints(0.95, { color: '#e8e4dc', intensity: 0.1, power: 2.2, key: 1.8 }).map(withEyeGloss)
 
 /** Only for ShaderWarmup: the roll is a morph, so its paint, its hit flash and its stone compile a morph variant of their programs. */
-export const DUST_BUNNY_SPECIMENS = [DUST_BUNNY_MAT, ENEMY_HIT_FLASH_MAT, ENEMY_STONE_MAT].map((m) => new THREE.Mesh(DUST_BUNNY_GEO, m))
+export const DUST_BUNNY_SPECIMENS = [...DUST_BUNNY_PAINTS, ENEMY_HIT_FLASH_MAT, ENEMY_STONE_MAT].map((m) => new THREE.Mesh(DUST_BUNNY_GEO, m))
 
 // ── Spotted lanternfly (#516), built to docs/art/ENEMIES.md ──
 // Lies on a wall: head along +y, its back out of the wall along +z. One mesh, one draw call (#632): the body and each
@@ -411,15 +410,9 @@ export const LANTERNFLY_GEO = boundEveryWingPose(mergePainted([
   foldedWing(mirrored(forewingParts()), -1),
 ]))
 
-/** Share of its own paint each lanternfly lights on its own: on the gym's shaded walls its red read as maroon and its forewings as black (#665). */
-const LANTERNFLY_SELF_LIT = 0.8
-
-/** Adds `lift` × the vertex colour as emissive, so the paint reads in shade and the black spots stay black. */
-function withSelfLit<T extends THREE.Material>(material: T, lift: number): T {
-  return patchShader(material, `${material.customProgramCacheKey()}-self-lit`, {}, {}, {
-    emissivemap_fragment: `totalEmissiveRadiance += vColor.rgb * ${lift.toFixed(3)};`,
-  })
-}
+/** 0.8 of its paint as emissive: on the gym's shaded walls its red read as maroon and its forewings as black (#665). */
+const withSelfLit = <T extends THREE.Material>(material: T): T =>
+  withEmissivePatch(material, 'self-lit', {}, '', 'totalEmissiveRadiance += diffuseColor.rgb * 0.8;')
 
 const LANTERNFLY_WING_PARS = /* glsl */ `
 attribute float aWing;
@@ -452,22 +445,17 @@ const LANTERNFLY_WING_OPEN = /* glsl */ `
 `
 
 /** Opens `material`'s lanternfly wings by `wings` (0 folded, 1 open); every material built the same way shares one program. */
-function withLanternflyWings<T extends THREE.Material>(material: T, wings: { value: number }): T {
-  return patchShader(material, `${material.customProgramCacheKey()}-lanternfly-wings`, { uLanternflyWings: wings }, {
-    common: LANTERNFLY_WING_PARS,
-    begin_vertex: LANTERNFLY_WING_OPEN,
-  })
-}
+const withLanternflyWings = <T extends THREE.Material>(material: T, wings: { value: number }): T =>
+  withVertexPatch(material, 'lanternfly-wings', { uLanternflyWings: wings }, LANTERNFLY_WING_PARS, LANTERNFLY_WING_OPEN)
 
 /** One lanternfly's paint, its wings opened by `wings`; every instance shares one program. */
 export function createLanternflyMaterial(wings: { value: number }): THREE.MeshStandardMaterial {
-  return withLanternflyWings(withSelfLit(withRim(new THREE.MeshStandardMaterial({
-    vertexColors: true,
+  return withLanternflyWings(withSelfLit(gymPaint({
     roughness: 0.55,
-    metalness: 0,
-    flatShading: true,
     side: THREE.DoubleSide,
-  }), { color: '#fff2e0', intensity: 0.45, power: 2.5 }), LANTERNFLY_SELF_LIT), wings)
+    emissive: HUNT_PAINT,
+    emissiveIntensity: 0,
+  }, { color: '#fff2e0', intensity: 0.45 })), wings)
 }
 
 /** Only for ShaderWarmup: lanternflies build their own instances. */
@@ -484,8 +472,8 @@ export const GYM_ENEMY_WARMUP: readonly Warmable[] = [
   CLIMBER_MARKER_MAT,
   CLIMBER_MARKER_DANGER_MAT,
   CLIMBER_ROPE_MAT,
-  RAT_MAT,
-  DUST_BUNNY_MAT,
+  ...RAT_PAINTS,
+  ...DUST_BUNNY_PAINTS,
   ...DUST_BUNNY_SPECIMENS,
   LANTERNFLY_MAT,
   LANTERNFLY_FLASH_MAT,

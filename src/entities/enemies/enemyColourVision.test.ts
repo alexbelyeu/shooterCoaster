@@ -32,6 +32,7 @@ import * as mine from './mineEnemyAssets'
 import * as palette from './enemyPalette'
 import * as gymPalette from './gymPalette'
 import { RIM_LIFT, type RimUniforms } from './enemyRim'
+import { HUNT_GLOW } from './huntTint.hot'
 
 const P = { ...palette, ...gymPalette }
 const A = { ...shared, ...balloon, ...birds, ...desert, ...ocean, ...arctic, ...inferno, ...gym, ...city, ...jungle, ...sky, ...mine }
@@ -108,8 +109,8 @@ const ENEMIES: Read[] = [
   enemy('fireImp', 'fireImp', 'volcanic', A.FIRE_IMP_MAT, P.IMP_ORANGE, P.IMP_DARK),
   enemy('lavaGolem', 'lavaGolem', 'volcanic', A.LAVA_GOLEM_MAT, ...P.OBSIDIAN, P.LAVA, P.LAVA_HOT),
   enemy('infernalDrake', 'infernalDrake', 'volcanic', A.DRAKE_MAT, P.DRAKE_CHARCOAL, P.DRAKE_MEMBRANE, P.DRAKE_GLOW),
-  enemy('rat', 'rat', 'gym', A.RAT_MAT, P.RAT_FUR, P.RAT_BELLY),
-  enemy('dustBunny', 'dustBunny', 'gym', A.DUST_BUNNY_MAT, P.DUST_GREY, P.DUST_CHALK),
+  enemy('rat', 'rat', 'gym', A.RAT_PAINTS[0], P.RAT_FUR, P.RAT_BELLY),
+  enemy('dustBunny', 'dustBunny', 'gym', A.DUST_BUNNY_PAINTS[0], P.DUST_GREY, P.DUST_CHALK),
   enemy('lanternfly', 'lanternfly', 'gym', A.LANTERNFLY_MAT, P.LANTERNFLY_FOREWING, P.LANTERNFLY_RED, P.LANTERNFLY_BODY),
   enemy('kiteRaider', 'kiteRaider', 'sky', A.KITE_MAT, P.KITE_SAIL, P.KITE_COAT),
   enemy('bat', 'bat', 'mine', A.BAT_MAT, P.BAT_FUR, P.BAT_WING, glowColour(0, hex(P.BAT_EYE), 2)),
@@ -194,6 +195,20 @@ function failures(vision: Vision, min: number): string[] {
 const LANTERNS = P.BALLOON_COLORS.map((c, i) => {
   const body = glowColour(0, hex(c), balloon.LANTERN_GLOW)
   return { name: P.BALLOON_COLOR_NAMES[i], body, reads: [body, ...rimBand(body, balloon.BALLOON_BODY_MATS[i])] }
+})
+
+describe('a pest hunting a climber (#3210)', () => {
+  const { color, emissive } = gym.RAT_PAINTS[1]
+  const pack = { rat: P.RAT_FUR, dustBunny: P.DUST_GREY, lanternfly: P.LANTERNFLY_FOREWING }
+  it.each(Object.entries(pack))('%s: stands apart from its pack and from the climbers, on the beat and off it', (_, paint) => {
+    for (const glow of Object.values(HUNT_GLOW)) {
+      const hunter = glowColour(new THREE.Color(paint).multiply(color).getHex(), emissive.getHex(), glow)
+      for (const other of [paint, P.CLIMBER_SHIRT, P.CLIMBER_TROUSERS]) {
+        expect(deltaE(hunter, hex(other), 'deuteranopia')).toBeGreaterThan(MIN_DELTA_E)
+        expect(deltaE(hunter, hex(other), 'protanopia')).toBeGreaterThan(MIN_DELTA_E_PROTAN)
+      }
+    }
+  })
 })
 
 describe('the balloons by night (#3014)', () => {

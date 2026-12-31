@@ -16,6 +16,7 @@ import {
 } from '@/levels/environments/biomes/jungle/ropeBridge'
 import type { BridgeSlot } from '@/entities/spawning/bridgeSpec'
 import { CLUTCH_STAGE, type Carry } from './toucanCarry'
+import { wallTurn } from './wallTurn'
 import { CARRY, swarmPassed, swarmPoint } from './toucanCarry.hot'
 import { SCORE_VALUES } from '@/levels/scoring'
 import { ENEMY_RADII } from '@/entities/spawning/enemyRadii'
@@ -40,16 +41,7 @@ function WallSpider(props: EnemyProps) {
   const normal = useMemo(() => new THREE.Vector3().copy(wallNormal(slot.wall)), [slot])
   // Drawn small it closes up to the stone, which stands proud of every wall's plane but a ruin's.
   const clearance = CRAWL.standoff - (slot.wall.id.startsWith('ruin') ? 0 : CRAWL.proud)
-  // Lies on the wall: its +y up the wall, its back (+z) out along the normal.
-  const onWall = useMemo(() => {
-    const { right, up } = slot.wall
-    const basis = new THREE.Matrix4().makeBasis(
-      new THREE.Vector3(right.x, right.y, right.z),
-      new THREE.Vector3(up.x, up.y, up.z),
-      normal,
-    )
-    return new THREE.Quaternion().setFromRotationMatrix(basis)
-  }, [slot, normal])
+  const onWall = useMemo(() => wallTurn(slot.wall, normal, 1), [slot, normal])
   const pose = useRef(newCrawlPose()).current
   const clock = useRef(0)
   const startled = useRef(false)

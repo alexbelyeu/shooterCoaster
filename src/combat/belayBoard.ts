@@ -20,9 +20,6 @@ export interface BelayClimber {
   free: boolean
   /** On the rider's screen: its `Climber` writes it every frame. */
   inView: boolean
-  /** A pest is hunting it. */
-  hunted: boolean
-  saved: boolean
   /** Game time it peeled off (a whipper), or -1. */
   whippedAt: number
   /** Game time it was saved, or -1: it waves. */
@@ -32,7 +29,6 @@ export interface BelayClimber {
 }
 
 export interface Hunt {
-  pest: string
   /** Null once its climber has gone (shot by the rider, or topped out): the pest holds where it was. */
   climber: BelayClimber | null
   onWall: boolean
@@ -55,7 +51,7 @@ const climbers: BelayClimber[] = []
 const hunts = new Map<string, Hunt>()
 
 export function registerClimber(id: string, wall: unknown): BelayClimber {
-  const c: BelayClimber = { id, x: 0, y: -10000, z: 0, wall, free: false, inView: false, hunted: false, saved: false, whippedAt: -1, savedAt: -1, danger: false }
+  const c: BelayClimber = { id, x: 0, y: -10000, z: 0, wall, free: false, inView: false, whippedAt: -1, savedAt: -1, danger: false }
   climbers.push(c)
   return c
 }
@@ -74,9 +70,8 @@ export function claimClimber(pest: string, at: Point, wall: unknown, time: numbe
   const c = climbers[i]
   const onWall = wall !== null
   c.free = false
-  c.hunted = true
   const hunt: Hunt = {
-    pest, climber: c, onWall, sx: at.x, sy: at.y, sz: at.z, startedAt: time, seenAt: time,
+    climber: c, onWall, sx: at.x, sy: at.y, sz: at.z, startedAt: time, seenAt: time,
     arrival: arrivalSeconds(onWall ? distance(at, c) : floorDistance(at, c), onWall), x: at.x, y: at.y, z: at.z, over: false,
   }
   hunts.set(pest, hunt)
@@ -132,29 +127,22 @@ function settle(hunt: Hunt, arrived: boolean, time: number): void {
   const c = hunt.climber
   if (!c) return
   if (arrived) c.whippedAt = time
-  else {
-    c.saved = true
-    c.savedAt = time
-  }
+  else c.savedAt = time
   endHunt(hunt)
   const store = useGameStore.getState()
-  const event: BelayEvent = { climber: c.id, position: { x: c.x, y: c.y, z: c.z }, points: arrived ? 0 : BELAY.saveBonus }
-  if (!arrived) {
-    store.saveClimber(BELAY.saveBonus)
-    eventBus.emit(BELAY_SAVED_EVENT, event)
-  } else {
+  if (arrived) {
     store.addWhipper()
     hazardHit('whipper')
-    eventBus.emit(BELAY_WHIPPER_EVENT, event)
-  }
+  } else store.saveClimber(BELAY.saveBonus)
+  const event: BelayEvent = { climber: c.id, position: { x: c.x, y: c.y, z: c.z }, points: arrived ? 0 : BELAY.saveBonus }
+  eventBus.emit(arrived ? BELAY_WHIPPER_EVENT : BELAY_SAVED_EVENT, event)
 }
 
 function endHunt(hunt: Hunt): void {
   hunt.over = true
   const c = hunt.climber
   if (!c) return
-  c.hunted = false
   c.danger = false
-  c.free = !c.saved && c.whippedAt < 0
+  c.free = c.savedAt < 0 && c.whippedAt < 0
   hunt.climber = null
 }
