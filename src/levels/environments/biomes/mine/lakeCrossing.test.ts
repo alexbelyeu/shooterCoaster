@@ -5,7 +5,8 @@ import { sampleAtOrAfter } from '@/track/setPieces'
 import { shippedLevel } from '@/levels/shippedLevels'
 import { CROSSING, lakeCrossing } from './lakeCrossing'
 import { mineLayout, mirrorY, mirroredBeam, shiftBell, type Beam, type Crystal, type Drip } from './mineLayout'
-import { STOPE, hallFloor, lakeDepthShare, stopeShare, wakeStrength } from './config'
+import { stopeWorks } from './stopeWorks'
+import { FLOOR_Y, STOPE, hallFloor, lakeDepthShare, stopeShare, wakeStrength } from './config'
 
 type V3 = [number, number, number]
 
@@ -61,5 +62,17 @@ describe("what level 10's car passes (#2776)", () => {
     const layout = mineLayout(table)
     for (const c of layout.carts) expect(stopeShare(c.x, c.z)).toBeLessThan(0)
     for (const b of layout.beams.filter((l) => l.ore)) expect(stopeShare(b.a[0], b.a[2])).toBeLessThan(0)
+  })
+
+  it('stands the scaffolds and their lanterns down the stope, clear of the rails and the pit walls (#3179)', () => {
+    const works = { beams: [] as Beam[], lanterns: [] as V3[], crystals: [] as Crystal[] }
+    stopeWorks(works)
+    const spots = [...works.beams.flatMap((b) => [b.a, b.b]), ...works.lanterns, ...works.crystals.map((c) => c.at)]
+    expect(Math.min(...spots.map(([x, , z]) => stopeShare(x, z)))).toBeGreaterThan(0.15)
+    let nearest = Infinity
+    for (const [x, , z] of spots) for (let i = 0; i < table.count; i++) nearest = Math.min(nearest, Math.hypot(x - table.x[i], z - table.z[i]))
+    expect(nearest).toBeGreaterThan(30)
+    expect(Math.min(...works.lanterns.map((l) => l[1]))).toBeLessThan(FLOOR_Y - 180)
+    for (const c of works.crystals) expect(c.at[1] + c.height).toBeLessThan(FLOOR_Y - 100)
   })
 })

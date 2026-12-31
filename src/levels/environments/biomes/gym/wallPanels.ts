@@ -162,6 +162,33 @@ export function wallSpec(p: PieceOf<'sport' | 'boulder'>, style: WallStyle = {})
   return { length: p.length, profile: p.profile, back: p.back ?? DEFAULT_BACK, seed, bulge, triangles: style.triangles }
 }
 
+function pushPart(out: WallPanels, a: V3, b: V3, c: V3, hint: V3, part: number, panel: number): void {
+  pushTri(out.positions, a, b, c, hint)
+  out.part.push(part)
+  out.panel.push(panel)
+}
+
+/** One panel facing `hint`: its corners inset by the seam and raised proud, the seam ring round it. */
+export function pushPanel(out: WallPanels, corners: V3[], hint: V3, info: PanelInfo): void {
+  const id = out.panels.push(info) - 1
+  const n = corners.length
+  const c = corners.reduce<V3>((m, p) => [m[0] + p[0] / n, m[1] + p[1] / n, m[2] + p[2] / n], [0, 0, 0])
+  const inner = corners.map((p): V3 => {
+    const dx = c[0] - p[0]
+    const dy = c[1] - p[1]
+    const dz = c[2] - p[2]
+    const len = Math.hypot(dx, dy, dz)
+    const t = len > 0 ? Math.min(SEAM_W, 0.3 * len) / len : 0
+    return [p[0] + dx * t + hint[0] * PROUD, p[1] + dy * t + hint[1] * PROUD, p[2] + dz * t + hint[2] * PROUD]
+  })
+  for (let k = 1; k + 1 < n; k++) pushPart(out, inner[0], inner[k], inner[k + 1], hint, FACE, id)
+  for (let k = 0; k < n; k++) {
+    const m = (k + 1) % n
+    pushPart(out, corners[k], corners[m], inner[m], hint, SEAM, id)
+    pushPart(out, corners[k], inner[m], inner[k], hint, SEAM, id)
+  }
+}
+
 /** Build one wall's rugged face and shell. */
 export function buildWallPanels(spec: PanelSpec): WallPanels {
   const rng = createRng(spec.seed)
@@ -228,32 +255,8 @@ export function buildWallPanels(spec: PanelSpec): WallPanels {
   })
 
   const out: WallPanels = { positions: [], part: [], panel: [], panels: [] }
-  const tri = (a: V3, b: V3, c: V3, hint: V3, part: number, panel: number) => {
-    pushTri(out.positions, a, b, c, hint)
-    out.part.push(part)
-    out.panel.push(panel)
-  }
-
-  /** One panel: its corners inset by the seam and raised proud, the seam ring round it. */
-  const panel = (corners: V3[], hint: V3, info: PanelInfo) => {
-    const id = out.panels.push(info) - 1
-    const n = corners.length
-    const c = corners.reduce<V3>((m, p) => [m[0] + p[0] / n, m[1] + p[1] / n, m[2] + p[2] / n], [0, 0, 0])
-    const inner = corners.map((p): V3 => {
-      const dx = c[0] - p[0]
-      const dy = c[1] - p[1]
-      const dz = c[2] - p[2]
-      const len = Math.hypot(dx, dy, dz)
-      const t = len > 0 ? Math.min(SEAM_W, 0.3 * len) / len : 0
-      return [p[0] + dx * t, p[1] + dy * t + hint[1] * PROUD, p[2] + dz * t + hint[2] * PROUD]
-    })
-    for (let k = 1; k + 1 < n; k++) tri(inner[0], inner[k], inner[k + 1], hint, FACE, id)
-    for (let k = 0; k < n; k++) {
-      const m = (k + 1) % n
-      tri(corners[k], corners[m], inner[m], hint, SEAM, id)
-      tri(corners[k], inner[m], inner[k], hint, SEAM, id)
-    }
-  }
+  const tri = (a: V3, b: V3, c: V3, hint: V3, part: number, panel: number) => pushPart(out, a, b, c, hint, part, panel)
+  const panel = (corners: V3[], hint: V3, info: PanelInfo) => pushPanel(out, corners, hint, info)
 
   const split = spec.triangles ?? 0.35
   for (let j = 0; j + 1 < lines.length; j++) {

@@ -8,6 +8,7 @@ import { SHELL, roofHeight, shellRadius } from './caveShell'
 import { type ShiftLantern, shiftLanterns } from './ghostShift'
 import { lakeCrossing } from './lakeCrossing'
 import { beam, beside, castoffs, oreLumps, workings } from './mineFloor'
+import { stopeWorks } from './stopeWorks'
 
 // Where the Haunted Mine's props stand (#1184), pure, from the ride's arc table; `mineTrack.test.ts` holds them off
 // the rails.
@@ -537,5 +538,6 @@ export function mineLayout(t: ArcTable): MineLayout {
   const singing = geodeCrystals(rng, facing, all)
   workings(rng, beams)
   lakeCrossing(t, shiftBell(t), { beams, lanterns, crystals: all, pulleys, drips: air.drips })
+  stopeWorks({ beams, lanterns, crystals: all })
   return { beams, lanterns, crystals: all, singing, geodeFacing: facing, carts, sideRail: rail.line, ...air, pulleys, shift }
 }
