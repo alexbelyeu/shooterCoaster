@@ -15,13 +15,13 @@ export function newWaveProgress(waveCount: number): WaveProgress {
 
 /**
  * Runs each due tell and arrival once per `progress`; an arrival waits a tick after its tell, so one slow frame can't land
- * both. An `arrive` that returns false isn't done: it runs again next tick (a route wave waiting on its route, #720).
+ * both. A tell is handed its own wave's second, which `nextWaveDue` needn't be (#3238). An `arrive` that returns false isn't done: it runs again next tick (a route wave waiting on its route, #720).
  */
 export function tickWaves(
   delays: readonly number[],
   elapsed: number,
   progress: WaveProgress,
-  tell: (wave: number) => void,
+  tell: (wave: number, due: number) => void,
   arrive: (wave: number) => boolean | void,
 ): void {
   for (let i = 0; i < delays.length; i++) {
@@ -31,7 +31,7 @@ export function tickWaves(
       if (elapsed >= delay) progress.arrived[i] = arrive(i) !== false
     } else if (elapsed >= delay - WAVE_TELL_SECONDS) {
       progress.told[i] = true
-      tell(i)
+      tell(i, delay)
     }
   }
 }

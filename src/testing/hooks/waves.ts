@@ -23,7 +23,8 @@ declare module '../e2eHook' {
     rideLevelTime: () => number | null
     /** Seconds of level time a `wave:incoming` tell is due before its wave (`WAVE_TELL_SECONDS`). */
     waveTellSeconds: number
-    /** Every `wave:incoming` (tell) and `wave:announce` (arrival) since load; a tell is on time when `lastTick < due - waveTellSeconds <= levelTime`. */
+    /** Every `wave:incoming` (tell) and `wave:announce` (arrival) since load; a tell is on time when `lastTick < due - waveTellSeconds <= levelTime`.
+     *  `due` is the told wave's own second; null on an arrival or a boss's tell. */
     waveEvents: { kind: 'incoming' | 'announce'; label: string; ms: number; levelTime: number | null; due: number | null; lastTick: number | null }[]
     /** The wave names on screen now, a fading one included: the full-size `card` and the small `line`; null when none. */
     waveCards: () => { card: string | null; line: string | null }
@@ -81,9 +82,9 @@ function squadTally() {
 
 export default defineHook({
   install: (api) => {
-    const onWave = (kind: 'incoming' | 'announce') => (label: unknown) => {
+    const onWave = (kind: 'incoming' | 'announce') => (label: unknown, _size?: unknown, due?: unknown) => {
       const w = waveProbe?.()
-      api.waveEvents.push({ kind, label: String(label), ms: performance.now(), levelTime: w?.levelTime ?? null, due: w?.due ?? null, lastTick: w?.lastTick ?? null })
+      api.waveEvents.push({ kind, label: String(label), ms: performance.now(), levelTime: w?.levelTime ?? null, due: typeof due === 'number' ? due : null, lastTick: w?.lastTick ?? null })
     }
     eventBus.on('wave:incoming', onWave('incoming'))
     eventBus.on('wave:announce', onWave('announce'))
