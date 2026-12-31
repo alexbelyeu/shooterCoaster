@@ -22,7 +22,9 @@ it('keeps the Frenzy card and the wave card over the smaller calls', () => {
   expect(shown(FRENZY_CALL | WAVE_CARD_CALL | WAVE_LINE_CALL | MILESTONE_CALL | BARKER_CALL_UP)).toEqual([FRENZY_CALL, WAVE_CARD_CALL])
 })
 
-it('shows every other ride all its calls, but never a milestone under the Frenzy card (#2985)', () => {
+it("shows every other ride all its calls, but the Showstopper's line alone (#3267) and never a milestone under the Frenzy card (#2985)", () => {
   for (let up = 0; up < 2 ** ALL.length; up++)
-    expect(shown(up, false)).toEqual(ALL.filter((call) => up & call && !(call === MILESTONE_CALL && up & FRENZY_CALL)))
+    expect(shown(up, false)).toEqual(
+      up & SHOWSTOPPER_CALL ? [SHOWSTOPPER_CALL] : ALL.filter((call) => up & call && !(call === MILESTONE_CALL && up & FRENZY_CALL)),
+    )
 })
