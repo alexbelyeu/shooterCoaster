@@ -8,7 +8,6 @@ import { SEA_DIVE } from './seaDive.hot'
 import { FFISH_GEO, FFISH_MAT, FFISH_WING_GEO, FFISH_WING_MAT } from './oceanEnemyAssets'
 import { useSeaDive } from './useSeaDive'
 import { gameTime } from '@/core/gameClock'
-import { FLYING_FISH_DEATH_STYLE } from '@/effects/worldDeathStyles/ocean'
 import { SHOAL_FLEE, createShoalFish, fleeHeading, shoalStep } from './shoalFlee.hot'
 
 const GRAVITY = 0.08
@@ -115,7 +114,7 @@ export default function FlyingFish(props: EnemyProps) {
   const flip = useCallback(() => void bodyRef.current?.rotation.set(0, bodyRef.current.rotation.y, Math.PI), [])
 
   return (
-    <EnemyBase {...props} deathStyle={FLYING_FISH_DEATH_STYLE} entry={fish ? undefined : props.entry} release={fish ? release : undefined} updatePosition={updatePosition} onHit={flip}>
+    <EnemyBase {...props} entry={fish ? undefined : props.entry} release={fish ? release : undefined} updatePosition={updatePosition} onHit={flip}>
       <group ref={bodyRef} scale={[8, 8, 8]} rotation={[0, -moveAngle + Math.PI / 2, 0]}>
         <mesh geometry={FFISH_GEO} material={FFISH_MAT} />
 

@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { registerCollisionTarget, unregisterCollisionTarget, type TargetSpec } from '@/combat/CollisionManager'
 import { placeSound, sfx } from '@/audio/sfx'
 import { eventBus } from '@/core/EventBus'
-import { JELLYFISH_DEATH_STYLE } from '@/effects/worldDeathStyles/ocean'
+import { DEATH_STYLES } from '@/effects/deathStyles'
 import { emitKill, scoreKill } from '@/entities/enemies/killPop'
 import { WHALE_FLOAT, WHALE_FREED } from '@/levels/scoring'
 import { useGameStore } from '@/store/useGameStore'
@@ -83,7 +83,7 @@ export default function NettedWhale({ config: spec, track }: MechanicProps<Whale
           const freed = isFreed(shot)
           const points = WHALE_FLOAT.score + (freed ? WHALE_FREED.score : 0)
           scoreKill(points)
-          emitKill(at, points, JELLYFISH_DEATH_STYLE, freed ? { label: FREED_LABEL } : undefined)
+          emitKill(at, points, DEATH_STYLES.jellyfish, freed ? { label: FREED_LABEL } : undefined)
           if (isE2E) Object.assign(e2eWhale, { shot, freed })
           if (!freed) return true
           state.freedAge = 0

@@ -286,6 +286,15 @@ export const KRAKEN_SPLASH_DEATH_STYLE: DeathStyle = {
   lifetime: 1.8, scale: 2.4, sound: 'splash',
 }
 
+/** A jellyfish popped at full charge (#1374): drops flung twice as far as an ordinary one's motes, in its charge's cyan, with a spark ring. */
+export const JELLY_CHARGED_DEATH_STYLE: DeathStyle = {
+  layers: [
+    layer('drop', 34, 3.4, ['#bff8ff', '#7af0ff', '#3fc4ff', '#ff7ae0'], [10, 50], { glow: 1.6, drag: 1.6, gravity: -14, hold: 0.35 }),
+    layer('spark', 14, 1.2, ['#ffffff', '#bff8ff'], [70, 120], { glow: 4, drag: 2.2, hold: 0.1 }),
+  ],
+  lifetime: 2.2, scale: 2, flash: 9, flashColor: '#bff8ff', sound: 'hiss',
+}
+
 const BALLOON_CONFETTI = ['#ff3b6b', '#ffd23f', '#3bc9ff', '#7dff6a', '#c86bff']
 /** A pop's few bright points, flung out ahead of the rest. */
 export const GLINTS = (colors: readonly string[]): DeathLayer =>
@@ -396,8 +405,8 @@ export const GUARDIAN_DUST_CLOUD_DEATH_STYLE: DeathStyle = {
   lifetime: 3, scale: 5, sound: 'hiss',
 }
 
-/** The enemies whose worlds' chunks have no room for their styles (#3215): the Theme Park's, Antarctica's, the volcano's, the jungle's and the gym's. Every other enemy hands `EnemyBase` its own. */
-type WorldStyledEnemy = 'crow' | 'scorpion' | 'shark' | 'jellyfish' | 'flyingFish' | 'hoverDrone' | 'billboardBot' | 'repairDrone' | 'stormPuff' | 'skyManta' | 'kiteRaider' | 'bat' | 'ghostLantern' | 'skeletonMiner'
+/** The enemies whose worlds' chunks have no room for their styles (#3215): the Theme Park's, the ocean's, Antarctica's, the volcano's, the jungle's and the gym's. Every other enemy hands `EnemyBase` its own. */
+type WorldStyledEnemy = 'crow' | 'scorpion' | 'hoverDrone' | 'billboardBot' | 'repairDrone' | 'stormPuff' | 'skyManta' | 'kiteRaider' | 'bat' | 'ghostLantern' | 'skeletonMiner'
 export const DEATH_STYLES: Record<Exclude<EnemyType, WorldStyledEnemy>, DeathStyle> = {
   balloon: {
     layers: BALLOON_POP(BALLOON_CONFETTI, ['#ffffff']),
@@ -439,6 +448,26 @@ export const DEATH_STYLES: Record<Exclude<EnemyType, WorldStyledEnemy>, DeathSty
       layer('mote', 8, 2.5, ['#bfb4a4'], [10, 40], { glow: 1, drag: 3, gravity: -4, hold: 0.1 }),
     ],
     lifetime: 2, scale: 1, sound: 'flutter',
+  },
+  shark: {
+    layers: [
+      layer('drop', 36, 4, ['#ffffff', '#bff4ff', '#6fd8f0'], [15, 60], { glow: 1.8, up: 85, drag: 0.5, gravity: 150, hold: 0.6 }),
+      layer('mote', 12, 6, ['#e8fbff'], [20, 50], { glow: 1.4, drag: 3, hold: 0.3 }),
+    ],
+    lifetime: 1.6, scale: 1, sound: 'splash',
+  },
+  jellyfish: {
+    layers: [
+      layer('mote', 42, 3.2, ['#ff7ae0', '#b47cff', '#7af0ff'], [8, 45], { glow: 3, drag: 1.6, gravity: -14, hold: 0.35 }),
+    ],
+    lifetime: 2.2, scale: 1, flash: 4, flashColor: '#d58cff', sound: 'hiss',
+  },
+  flyingFish: {
+    layers: [
+      layer('drop', 24, 3.5, ['#ffffff', '#bff4ff'], [15, 50], { glow: 1.8, up: 60, drag: 0.5, gravity: 140, hold: 0.6 }),
+      stuff('confetti', 12, 3.5, ['#d8e6f0', '#8fb6d0'], { glow: 1.5, up: 0, gravity: 40, hold: 0.5, speed: [30, 70] }),
+    ],
+    lifetime: 1.4, scale: 1, sound: 'splash',
   },
   snowman: { layers: SNOW_CRUMBLE('#cfe0f4'), lifetime: 1.8, scale: 2, lift: 40, sound: 'crunch' },
   snowmanScout: { layers: SNOW_CRUMBLE('#8fd6ff'), lifetime: 1.6, scale: 1.5, lift: 28, sound: 'crunch' },

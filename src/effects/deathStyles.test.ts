@@ -19,6 +19,7 @@ import {
   DEATH_STYLES,
   GLOW_PER_SLOT,
   HOLD_LIFE,
+  JELLY_CHARGED_DEATH_STYLE,
   KRAKEN_SPLASH_DEATH_STYLE,
   GUARDIAN_BREAK_DEATH_STYLE,
   GUARDIAN_DUST_CLOUD_DEATH_STYLE,
@@ -36,7 +37,7 @@ import {
 } from './deathStyles'
 import { AXLE_STEAM_DEATH_STYLE, BLIMP_CRASH_DEATH_STYLE, PAPER, PARK_DUST_DEATH_STYLE } from './worldDeathStyles/themePark'
 import { SNOW_BURST_DEATH_STYLE, ICE_BREAK_OUT_DEATH_STYLE, SNOWBALL_DEATH_STYLE, YETI_PART_DEATH_STYLE } from './worldDeathStyles/arctic'
-import { JELLY_CHARGED_DEATH_STYLE, JELLYFISH_DEATH_STYLE, WHALE_SPLASH_DEATH_STYLE } from '@/effects/worldDeathStyles/ocean'
+import { WHALE_SPLASH_DEATH_STYLE } from '@/effects/worldDeathStyles/ocean'
 import { DUNE_SLIDE_DUST_STYLE, SAND_BURST_DEATH_STYLE, SCORPION_SHARD_DEATH_STYLE } from '@/effects/worldDeathStyles/desert'
 import { TITAN_PART_DEATH_STYLE, TITAN_BREAK_DEATH_STYLE, LAVA_BURST_DEATH_STYLE } from '@/effects/worldDeathStyles/volcanic'
 import { MEDUSA_SNAKE_DEATH_STYLE, MEDUSA_CHALK_BURST_DEATH_STYLE } from '@/effects/worldDeathStyles/gym'
@@ -332,8 +333,8 @@ describe('nearSizeCap (#2465)', () => {
   it("a charged jelly's burst is still the bigger pop", () => {
     const reach = (s: DeathStyle) => Math.max(...s.layers.map((l) => l.speed[1])) * s.scale
     const pieces = (s: DeathStyle) => s.layers.reduce((n, l) => n + l.count, 0)
-    expect(reach(JELLY_CHARGED_DEATH_STYLE)).toBeGreaterThan(2 * reach(JELLYFISH_DEATH_STYLE))
-    expect(pieces(JELLY_CHARGED_DEATH_STYLE)).toBeGreaterThan(pieces(JELLYFISH_DEATH_STYLE))
+    expect(reach(JELLY_CHARGED_DEATH_STYLE)).toBeGreaterThan(2 * reach(DEATH_STYLES.jellyfish))
+    expect(pieces(JELLY_CHARGED_DEATH_STYLE)).toBeGreaterThan(pieces(DEATH_STYLES.jellyfish))
   })
 })
 
