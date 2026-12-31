@@ -18,14 +18,21 @@ const FASCIA = { h: 1.4, d: 0.6, drop: 2.2 } as const
 const LAMP = { size: 2.4, every: 2 } as const
 
 /**
- * "Lockdown!" (#2291): where the ride goes under the deck and turns west, the streets ahead and east are shut. Red hazard
- * slats light up across the deck's black underside toward the corner, and a gate stands across each closed street: a
- * striped boom and a red X over each lane.
+ * "Lockdown!" (#2291): where the ride goes under the deck and turns west, the streets ahead and east are shut. Alarm lamps
+ * light up across the deck's underside toward the corner, and a gate stands across each closed street: a striped boom and
+ * a red X over each lane.
  */
 /** Deep, since the neon gain and the tone mapping turn a bright red orange. */
 const RED = 0xa00014
 const WHITE = 0xfff0e0
-const SLATS = { reach: 140, every: 20, apart: 18, w: 5, d: 15, lean: 0.6 } as const
+/**
+ * The deck's underside at the crossing (#3245), which an upright phone has across the top half of its screen: girders along
+ * the road at `girders` (z), beams across it every `bay`, and in the bays between them the slab washed red, with a lamp in
+ * every other bay. The rider's eye passes 6 under the slab, midway between two beams, so nothing hangs much lower than `deep`: lower, the nearest girder hides the bays.
+ */
+const SOFFIT = { reach: 90, bay: 10, girders: [-24, -16, -8, 0, 8, 16, 24], girder: 1.2, beam: 0.9, deep: 0.9 } as const
+/** The alarm's light on concrete and steel: each a step brighter than the one before, the lamp hottest. */
+const LIT = { slab: 0x58060a, pool: 0x86090c, glow: 0xb81410, steel: 0x30080c, joint: 0x6a1418, lamp: 0xffb090 } as const
 /** A gate's posts (`half` the street apart), its boom's height and stripes, and the X `lane` off the middle. */
 const GATE_PARTS = { top: 50, post: 3, boom: 16, stripes: 8, lane: 15, x: 22 } as const
 
@@ -38,14 +45,43 @@ const slab = (size: Vec3, at: Vec3, color: Paint, m: THREE.Matrix4): THREE.Buffe
 const neonBox = (size: Vec3, at: Vec3, color: number, m: THREE.Matrix4, delay?: number, rotation?: Vec3): THREE.BufferGeometry =>
   paintedAt(withNeon(new THREE.BoxGeometry(...size).toNonIndexed(), delay === undefined ? 'steady' : 'alarm', 0, () => delay ?? 0), color, m.clone().multiply(pose(at, rotation)))
 
-/** The lockdown's posts (into `structure`) and red signals (into `neon`, the `alarm` pattern), over a street at `groundY`. */
-function lockdown(route: HighwayRoute, groundY: number, structure: THREE.BufferGeometry[], neon: THREE.BufferGeometry[]): void {
-  const under = pose([CROSSING_X, groundY + route.deck - DECK.thickness - 0.4, route.from.z])
-  for (let row = 0; row < 3; row++) {
-    for (let x = -SLATS.reach; x <= SLATS.reach; x += SLATS.every) {
-      neon.push(neonBox([SLATS.w, 0.6, SLATS.d], [x, 0, (1 - row) * SLATS.apart], RED, under, row * 0.2, [0, x < 0 ? -SLATS.lean : SLATS.lean, 0]))
+/** A flat shape facing down, `at` in `m`'s frame, lit `delay` seconds into the lockdown. */
+const litBelow = (shape: THREE.BufferGeometry, at: Vec3, color: number, m: THREE.Matrix4, delay: number): THREE.BufferGeometry => {
+  const flat = shape.toNonIndexed()
+  shape.dispose()
+  return paintedAt(withNeon(flat, 'alarm', 0, () => delay), color, m.clone().multiply(pose(at, [Math.PI / 2, 0, 0])))
+}
+
+/** The deck's underside at the crossing: dark steel into `structure`, what the alarm lights into `neon`, row by row toward the corner. */
+function soffit(under: THREE.Matrix4, structure: THREE.BufferGeometry[], neon: THREE.BufferGeometry[]): void {
+  const { reach, bay, girders, girder, beam, deep } = SOFFIT
+  const rows = girders.length - 1
+  const delay = (z: number) => Math.min(rows - 1, Math.floor(((girders[rows] - z) / (girders[rows] - girders[0])) * rows)) * 0.1
+  for (const z of girders) {
+    structure.push(slab([2 * reach, deep, girder], [0, -deep / 2, z], UNDERSIDE, under))
+    neon.push(litBelow(new THREE.PlaneGeometry(2 * reach, girder * 0.6), [0, -deep - 0.1, z], LIT.steel, under, delay(z)))
+  }
+  for (let x = -reach + bay / 2; x <= reach; x += bay) structure.push(slab([beam, deep * 0.8, 2 * girders[rows]], [x, -deep * 0.4, 0], UNDERSIDE, under))
+  for (let row = 0; row < rows; row++) {
+    const z = (girders[row] + girders[row + 1]) / 2
+    neon.push(litBelow(new THREE.PlaneGeometry(2 * reach, girders[row + 1] - girders[row]), [0, 0, z], LIT.slab, under, delay(z)))
+    for (let x = -reach + bay / 2, k = row; x <= reach; x += bay, k++) {
+      // Bolted joints where the beams meet the girders
+      neon.push(litBelow(new THREE.PlaneGeometry(1.8, 1.6), [x, -deep - 0.3, girders[row]], LIT.joint, under, delay(z)))
+      if (k % 2 || x + bay > reach) continue
+      const lampX = x + bay / 2
+      neon.push(
+        litBelow(new THREE.CircleGeometry(3.8, 10), [lampX, -0.3, z], LIT.pool, under, delay(z)),
+        litBelow(new THREE.CircleGeometry(2.4, 10), [lampX, -0.6, z], LIT.glow, under, delay(z)),
+        neonBox([2.4, 0.5, 0.8], [lampX, -0.9, z], LIT.lamp, under, delay(z)),
+      )
     }
   }
+}
+
+/** The lockdown's posts (into `structure`) and red signals (into `neon`, the `alarm` pattern), over a street at `groundY`. */
+function lockdown(route: HighwayRoute, groundY: number, structure: THREE.BufferGeometry[], neon: THREE.BufferGeometry[]): void {
+  soffit(pose([CROSSING_X, groundY + route.deck - DECK.thickness - 0.4, route.from.z]), structure, neon)
   for (const gate of LOCKDOWN_GATES) {
     const m = pose([gate.x, groundY, gate.z], [0, gate.yaw, 0])
     for (const side of [-1, 1]) {

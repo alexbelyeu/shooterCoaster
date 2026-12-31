@@ -116,19 +116,21 @@ export function highwayPylons(route: HighwayRoute, track: ArcTable): Pylon[] {
 /** Footprint step of `highwayObstacles`. */
 const OBSTACLE_STEP = 40
 
-/** The deck as boxes standing on the street (`Tower`s), for the air enemies' clearance: nothing hovers in or under the road. */
+/** The deck as boxes standing on the street (`Tower`s), for the air enemies' clearance: nothing hovers in or under the road, but the rider sees under it. */
 export function highwayObstacles(route: HighwayRoute): Tower[] {
   const { dx, dz } = routeDirection(route)
   const length = routeLength(route)
   const boxes: Tower[] = []
   for (let u = OBSTACLE_STEP / 2; u < length; u += OBSTACLE_STEP) {
+    const ends = [u - OBSTACLE_STEP / 2, u + OBSTACLE_STEP / 2].map((at) => deckHeightAt(route, at))
     boxes.push({
       x: route.from.x + dx * u,
       z: route.from.z + dz * u,
       // An axis-aligned box round this step's oriented piece of the deck
       w: Math.abs(dx) * OBSTACLE_STEP + Math.abs(dz) * DECK.width,
       d: Math.abs(dz) * OBSTACLE_STEP + Math.abs(dx) * DECK.width,
-      h: Math.max(deckHeightAt(route, u - OBSTACLE_STEP / 2), deckHeightAt(route, u + OBSTACLE_STEP / 2)) + DECK.parapet,
+      h: Math.max(...ends) + DECK.parapet,
+      under: Math.min(...ends) - DECK.thickness,
     })
   }
   return boxes
