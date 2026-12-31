@@ -70,14 +70,15 @@ export const level10: LevelConfig = {
       { type: 'bat', count: 5, formation: 'ring', formationSpread: 5, echo: true },
       // Close and early (#3179): a wave takes 1.5 s to be shootable, and nothing was as the car turned under the crystal vein (18 s).
       { type: 'bat', count: 7, formation: 'ring', ...over(500, 0, 70, 2.4), weight: 2, echo: true },
-      { type: 'bat', count: 9, waveLabel: 'The Crystal Cavern!', formation: 'spiral', formationSpread: 5.2, weight: 2, echo: true },
+      { type: 'bat', count: 8, waveLabel: 'The Crystal Cavern!', formation: 'spiral', formationSpread: 5.2, weight: 2, echo: true },
       // Small and up off the water (#2469): an upright phone passed by rings wide of the rails or half pressed onto the floor.
-      batRing(5, 2.2, LAKE_FAR),
+      // Six, and the ring after the ghosts early and near (#3200): a phone had nothing to shoot for a second before the bat matriarch.
+      batRing(6, 2.2, LAKE_FAR),
       // The Ghost Shift (#1411): the shift bell rings as the drift opens into the cavern and its cold lanterns catch down
       // the line, every other one freeing a ghost lantern (#1338) as it does (`breakOut`, `biomes/mine/ghostShift.ts`).
-      { type: 'ghostLantern', count: 6, waveLabel: "Shift's On!", breakOut: true, weight: 2 },
+      { type: 'ghostLantern', count: 6, waveLabel: "Shift's On!", breakOut: true },
       // Nearer than the rings after it (#2906): from 1300 ahead, a phone had one target from 24 to 26 s.
-      batRing(5, 2.2, LAKE_NEAR, { waveLabel: 'Over the Lake!', weight: 2 }),
+      batRing(5, 2.2, { ...LAKE_FAR, ahead: 800 }, { waveLabel: 'Over the Lake!', weight: 3 }),
       batRing(4, 2.4, LAKE_FAR, { weight: 2 }),
       batRing(4, 2.2, LAKE_FAR, { weight: 2 }),
       batRing(8, 2.4, LAKE_NEAR, { waveLabel: 'The Whole Colony!', weight: 2 }),

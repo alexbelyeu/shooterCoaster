@@ -90,6 +90,9 @@ function pullIntoShell(p: Vec3): void {
 /** How far the Mine Wyrm's bare heart lights the rock, 0..1: he writes it, `rockMaterial` reads it. */
 export const HEART_LIGHT = { value: 0 }
 
+/** The crystals that wake over the ride (#3200, `WAKERS`): where the near one's light comes from and, in w, how lit it is, 0..1. `Features.tsx` writes it, the rock and the crystals read it. */
+export const WAKER_LIGHT = { value: new THREE.Vector4() }
+
 /** The mine's placement bounds: the hall's box, then the rock shell that actually draws. */
 export const CAVE_BOUNDS: PlacementBounds = { ...HALL_BOUNDS, shell: { inside: insideShell, pullIn: pullIntoShell } }
 
