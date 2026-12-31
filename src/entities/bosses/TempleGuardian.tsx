@@ -60,6 +60,8 @@ const STONE_DUSK = new THREE.Color(7, 5.4, 6)
 const STONE_DUSK_DOWN = new THREE.Color(9, 6.4, 7.8)
 /** His own pale glow in the dusk, and all through a Night Ride: the light is behind him, his face in its own shade. */
 const STONE_GLOW = { dusk: 0.03, down: 0.2, night: 0.05 }
+/** On his second bank, across the rails, the afterglow lights him paler yet, and off it he loses it: his banks are three pictures (#3177). How much of `STONE_DUSK_DOWN`, and how fast. */
+const AFTERGLOW = { amount: 1.4, tau: 0.15 }
 const TURN_TAU = 0.4
 /** How fast it sinks to its eyes' height once its chest breaks. */
 const SINK_TAU = 0.35
@@ -157,6 +159,7 @@ export default function TempleGuardian(props: BossProps) {
     let placed = false
     let yaw = 0
     let lean = 0
+    let afterglow = 0
     let throws = 0
     let broke = false
     let dusted = false
@@ -230,8 +233,10 @@ export default function TempleGuardian(props: BossProps) {
       const down = lunge >= 0.5
       // Under the night's own dark he keeps the day's stone, lit by his glow
       const dusk = night ? 0 : DUSK.value
-      GUARDIAN_STONE_MAT.color.lerpColors(STONE_DUSK, STONE_DUSK_DOWN, bow).lerp(STONE_DAY, 1 - dusk)
-      GUARDIAN_STONE_MAT.emissiveIntensity = night ? STONE_GLOW.night : (STONE_GLOW.dusk + (STONE_GLOW.down - STONE_GLOW.dusk) * bow) * dusk
+      afterglow = damp(afterglow, fighting && place === 'second' ? AFTERGLOW.amount : 0, 1 / AFTERGLOW.tau, dt)
+      const pale = Math.max(bow, afterglow)
+      GUARDIAN_STONE_MAT.color.lerpColors(STONE_DUSK, STONE_DUSK_DOWN, pale).lerp(STONE_DAY, 1 - dusk)
+      GUARDIAN_STONE_MAT.emissiveIntensity = night ? STONE_GLOW.night : (STONE_GLOW.dusk + (STONE_GLOW.down - STONE_GLOW.dusk) * pale) * dusk
       GUARDIAN_GLYPH_MAT.emissiveIntensity = GUARDIAN_GLOW.day + (GUARDIAN_GLOW.dusk - GUARDIAN_GLOW.day) * dusk
       const slamming = fighting && bank && !wading
 
@@ -363,7 +368,7 @@ export default function TempleGuardian(props: BossProps) {
   const body = (
     <>
       <mesh geometry={GUARDIAN_BODY_GEO} material={GUARDIAN_STONE_MAT} />
-      <mesh ref={mouthRef} geometry={GUARDIAN_MOUTH_GEO} material={GUARDIAN_STONE_MAT} />
+      <mesh ref={mouthRef} geometry={GUARDIAN_MOUTH_GEO} material={GUARDIAN_THROAT_MAT} />
       <mesh ref={throatRef} geometry={GUARDIAN_THROAT_GEO} material={GUARDIAN_THROAT_MAT} visible={false} />
       <group ref={lipRef} position={LIP} />
       <group ref={jawRef} position={GUARDIAN_JAW_AT}>

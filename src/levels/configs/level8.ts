@@ -19,10 +19,18 @@ const HELIX_TOUCANS = { ...FIGHT_TOUCANS, ...over(600, -200, 100, 2) } as const
 const HELIX_LEAD = onLook('toucan', 'v', 2, 4, 260, -120, 60)
 /** Nearer and dead ahead, before the giants that wall the helix's left (#3049). */
 const NEAR_TOUCANS = onLook('toucan', 'v', 1.2, 4, 180, 0, 45)
+/** Where the rider's look comes round to as it leaves the temple's wall, sky behind them (#3177). */
+const PAST_WALL_TOUCANS = onLook('toucan', 'v', 2, 4, 400, 60, 50)
+/** And as it comes round to him, his tell up. */
+const TELL_TOUCANS = onLook('toucan', 'v', 2, 4, 350, -60, 50)
 /** Beside the rails as the car passes under the guardian, whose body hides anything in the air behind it (#3019). */
 const HELIX_SNAPJAWS = { type: 'snapjaw', count: 4, within: [600, 1150] } as const
+/** Nearer, for the second its wall fills the view (#3177). */
+const WALL_SNAPJAWS = { type: 'snapjaw', count: 4, within: [600, 1000] } as const
 /** Ahead of The Flock: the birds of 2 and 3 s can all be behind the giants by 6 s (#3019). */
 const FLOCK_LEAD = onLook('toucan', 'v', 2, 4, 450, 0, 60)
+/** Down in the drop, below the crest they fly in at: the ring of 12 s is over the rider's head while the car dives (#3177). */
+const DROP_TOUCANS = onLook('toucan', 'v', 0.4, 4, 200, 0, -380)
 
 export const level8: LevelConfig = {
   id: 'level8',
@@ -68,9 +76,9 @@ export const level8: LevelConfig = {
       { ...toucans(8, 800, -450, -20, 1.3), waveLabel: 'Over the Canopy!' },
       { ...toucans(8, 300, 0, 0, 1.1), weight: 2 },
       { ...toucans(12, 900, 150, 0, 1.5), waveLabel: 'The Flock!', weight: 3, carriers: 2 },
-      { ...toucans(9, 900, 300, 200, 1.2), weight: 3 },
+      { ...toucans(7, 900, 300, 200, 1.2), weight: 3 },
       { ...toucans(9, 900, 0, 350, 2), waveLabel: 'Temple Run!' },
-      { ...toucans(13, 900, 150, 200, 3), weight: 4 },
+      { ...toucans(9, 900, 150, 200, 3), weight: 4 },
       { type: 'snapjaw', count: 5, waveLabel: 'Snapjaws!', within: [200, 900], weight: 2 },
       { type: 'snapjaw', count: 5, waveLabel: 'In the Undergrowth!', within: [400, 1200], weight: 2 },
       // Unlabelled: they come into view as the next wave's card goes up (#2690).
@@ -84,12 +92,12 @@ export const level8: LevelConfig = {
       { ...PASSAGE_SPIDERS, count: 4 },
       { type: 'toucan', count: 9, formation: 'v', ...over(900, 0, 100, 3) },
       { type: 'templeSpider', count: 6, bridge: true },
-      { ...toucans(11, 700, 0, 350, 1.6), waveLabel: 'The Whole Jungle!', weight: 3 },
+      { ...toucans(9, 700, 0, 350, 1.6), waveLabel: 'The Whole Jungle!', weight: 3 },
       { ...toucans(10, 900, -150, 250, 1.2), weight: 2 },
       { type: 'toucan', count: 7, formation: 'v', ...over(500, -300, 150, 1.6), weight: 12 },
     ],
     boss: 'templeGuardian',
-  }), [[19], LATE_SNAPJAWS], [[20, 22], { ...PASSAGE_SPIDERS, count: 1 }], [[34, 35], HELIX_LEAD], [[36], NEAR_TOUCANS], [[37, 38, 39], HELIX_TOUCANS], [[41, 50], FIGHT_RIGHT], [[42, 45, 47, 53], FIGHT_LEFT], [[4], FLOCK_LEAD], [[35], HELIX_SNAPJAWS]),
+  }), [[19], LATE_SNAPJAWS], [[20, 22], { ...PASSAGE_SPIDERS, count: 1 }], [[34, 35], HELIX_LEAD], [[36], NEAR_TOUCANS], [[37], PAST_WALL_TOUCANS], [[38], TELL_TOUCANS], [[39], HELIX_TOUCANS], [[41, 50], FIGHT_RIGHT], [[42, 45, 47, 53], FIGHT_LEFT], [[4], FLOCK_LEAD], [[12], DROP_TOUCANS], [[35], HELIX_SNAPJAWS], [[36], WALL_SNAPJAWS]),
   starThresholds: STAR_SHARES,
   // Fewer far trees than before #1193, #1418, #2771 and #3019: the triangles went to the undergrowth, the giants by the rails, the Bloom's nave and The Flock's lead.
   environment: { treeCount: 260 },
