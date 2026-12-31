@@ -39,8 +39,8 @@ const TAIL_IDS = Array.from({ length: T.segments }, (_, i) => `tail-${i}`)
 /** Following a perch beside the ride (`STAND.followTau` on the rider's look). */
 const FOLLOW_TAU = 1
 const TURN_TAU = 0.6
-/** The light its broken tail (`tailGlow`) throws on the night sky until it dives (#3154): lit sand instead left an upright phone one long still picture. */
-const VENOM = { beyond: 1500, up: 700, radius: 2600, tau: 0.3 } as const
+/** The light its broken tail (`tailGlow`) throws on the night sky until `lingerS` into its furrow, and again from the sinkhole (#3154, #3246): lit sand instead left an upright phone one long still picture. */
+const VENOM = { beyond: 1500, up: 700, radius: 2600, tau: 0.3, lingerS: 1.5 } as const
 /** Turned this much from the rider towards its heading: a three-quarter view of claws and tail. */
 const FACE_BLEND = 0.35
 const MOUND_RADIUS = 300
@@ -480,7 +480,7 @@ export default function GiantScorpion(props: BossProps) {
       }
       PLOUGHING.x = x
       PLOUGHING.z = z
-      const lit = night && fighting && burrowFrom < 0 ? tailGlow(state.spec.weakPoints, state.hp) : 0
+      const lit = night && fighting && (burrowFrom < 0 || inFunnel || age < burrowFrom + VENOM.lingerS) ? tailGlow(state.spec.weakPoints, state.hp) : 0
       venom = lit + (venom - lit) * Math.exp(-dt / VENOM.tau)
       sky.visible = venom > 0.01
       if (sky.visible) {

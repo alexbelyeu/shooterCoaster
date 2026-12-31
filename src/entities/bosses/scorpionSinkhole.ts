@@ -34,8 +34,7 @@ export const SINKHOLE = {
 /**
  * Where it opens, world XZ, and the ride's track fraction (`rideProgress`) from which its dive may start, the second
  * for an upright phone, whose narrower view the turn brings a funnel into later (#2286).
- * The first is on the final lift, where the stinger comes out of the throat (`diveS` later) in the rider's frame, past the old
- * town's first jetty, which hides the throat from a wide view until 46.8 s (#2973). Before it the funnel is beside or behind the rider (40–45 s): a scorpion that burrowed sooner ploughs on ahead, its stinger open
+ * The first is on the final lift, where the stinger comes out of the throat (`diveS` later) in the rider's frame. Before it the funnel is beside or behind the rider (40–45 s): a scorpion that burrowed sooner ploughs on ahead, its stinger open
  * to a steady gun (`ploughSpare`) and the crows with it (#2322, #2424). The second is a slow player's second chance (#2335): as the first leaves the view with the stinger
  * alive, it closes, and the one funnel opens again where the ride's last straight heads, in the frame to the run's end, an upright phone's too (#3032):
  * near enough to stand large there, and left of the station, which hides the stinger of one nearer the look (#3093).
@@ -65,7 +64,7 @@ export function offSinkhole(p: XZ): boolean {
 export const PLOUGH = { depth: 60, height: 55, radius: 150 } as const
 
 /** What a shot takes off the stinger there: the sand soaks up the rest, so it stays open to a steady gun all the way to the sinkhole (#2910). */
-export const PLOUGH_HARM = 0.4375
+export const PLOUGH_HARM = 0.4
 
 /** The stinger's hits kept back `t` s into the furrow (#2424): a gun faster than three hits a second finds it shut in between, so it lasts a phone's long wait and still falls in the sinkhole. */
 export const ploughSpare = (t: number) => Math.max(2.5, 9 - 1.5 * t)
