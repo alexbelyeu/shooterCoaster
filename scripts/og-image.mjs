@@ -16,13 +16,16 @@
  * favicon.ico (16/32/48), apple-touch-icon.png (180) and the web app manifest's
  * icons/icon-192.png, icon-512.png and icon-maskable-512.png.
  *
- * public/poster/title-{landscape,portrait}.webp (#376): the title scene with no UI, its camera held at the
+ * public/poster/title-{landscape,portrait}.avif (#376): the title scene with no UI, its camera held at the
  * first moments of the fly-by, which index.html's #poster shows before any JS runs and crossfades into the live scene.
+ * Re-render them when the title's park changes. The .webp beside each is for browsers without AVIF; ffmpeg encodes the AVIF.
  *
  * Options: --icons, --poster (only the posters), --card (only the share card), --level level1 --seconds 8 --url http://localhost:4173 (skip vite preview)
  */
 import { arg, launchBrowser, startPreview, stopPreview, waitFrames, webpUnder } from './headless.mjs'
+import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 
 const LEVEL = arg('level', 'level1')
@@ -30,11 +33,13 @@ const RIDE_SECONDS = Number(arg('seconds', 8))
 const ICONS_ONLY = process.argv.includes('--icons')
 const POSTER_ONLY = process.argv.includes('--poster')
 const CARD_ONLY = process.argv.includes('--card')
-/** Phones get the portrait still, everything else the landscape one (index.html's media queries). Small: under the startup JS. */
+/** Phones get the portrait still, everything else the landscape one (index.html's media queries).
+ *  Small: on a slow phone the AVIF shares the line with the startup JS (#3247). */
 const POSTERS = [
-  { file: 'public/poster/title-landscape.webp', width: 960, height: 540, maxBytes: 60 * 1024 },
-  { file: 'public/poster/title-portrait.webp', width: 540, height: 1080, maxBytes: 60 * 1024 },
+  { name: 'title-landscape', width: 960, height: 540, maxBytes: 60 * 1024, avifMaxBytes: 48 * 1024 },
+  { name: 'title-portrait', width: 540, height: 1080, maxBytes: 60 * 1024, avifMaxBytes: 30 * 1024 },
 ]
+const POSTER_DIR = 'public/poster'
 /** The title camera's time in the still: where the live fly-by is as the poster fades into it. */
 const POSTER_TITLE_TIME_S = 0.3
 const OG_FILE = path.resolve('public/social/og-1200x630.jpg')
@@ -89,8 +94,32 @@ async function addLogo(page) {
   })
 }
 
-/** The title scene alone (no UI, no poster) at the poster's size, as WebP under its byte cap. */
-async function shootPoster(browser, url, { width, height, maxBytes }) {
+/** A PNG as AVIF at the best quality that fits `maxBytes`. */
+function avifUnder(png, maxBytes) {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'sc-poster-')), 'poster.avif')
+  try {
+    for (const crf of [26, 30, 34, 38]) {
+      execFileSync(
+        'ffmpeg',
+        [
+          '-v', 'error', '-y', '-f', 'png_pipe', '-i', '-', '-frames:v', '1',
+          '-vf', 'scale=out_color_matrix=bt709:out_range=full,format=yuv420p',
+          '-color_range', 'pc', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'iec61966-2-1',
+          '-c:v', 'libaom-av1', '-still-picture', '1', '-crf', String(crf), '-b:v', '0', '-cpu-used', '3', file,
+        ],
+        { input: png },
+      )
+      const avif = fs.readFileSync(file)
+      if (avif.length <= maxBytes) return { avif, crf }
+    }
+  } finally {
+    fs.rmSync(path.dirname(file), { recursive: true })
+  }
+  throw new Error(`an AVIF poster is over ${maxBytes / 1024} KB even at crf 38`)
+}
+
+/** The title scene alone (no UI, no poster) at the poster's size, as WebP and AVIF under their byte caps. */
+async function shootPoster(browser, url, { width, height, maxBytes, avifMaxBytes }) {
   const page = await browser.newPage({ viewport: { width, height } })
   await page.goto(`${url}/?e2e=1`)
   await page.waitForFunction(() => !!window.__SC_TEST__, null, { timeout: TIMEOUT })
@@ -99,17 +128,20 @@ async function shootPoster(browser, url, { width, height, maxBytes }) {
   await page.waitForFunction(() => window.__SC_TEST__.initTimings().titleFrame !== undefined, null, { timeout: TIMEOUT })
   await waitFrames(page, 6, 1000)
   const png = await page.locator('canvas').screenshot({ timeout: TIMEOUT })
-  const shot = await webpUnder(page, png, { width, height, maxBytes })
+  const webp = await webpUnder(page, png, { width, height, maxBytes })
   await page.close()
-  return shot
+  return { ...webp, ...avifUnder(png, avifMaxBytes) }
 }
 
 async function writePosters(browser, url) {
+  fs.mkdirSync(POSTER_DIR, { recursive: true })
   for (const poster of POSTERS) {
-    const { webp, quality } = await shootPoster(browser, url, poster)
-    fs.mkdirSync(path.dirname(poster.file), { recursive: true })
-    fs.writeFileSync(poster.file, webp)
-    console.log(`og: ${poster.file} ${poster.width}x${poster.height} q${quality} ${Math.round(webp.length / 1024)} KB`)
+    const { webp, quality, avif, crf } = await shootPoster(browser, url, poster)
+    for (const [ext, bytes, setting] of [['webp', webp, `q${quality}`], ['avif', avif, `crf ${crf}`]]) {
+      const file = `${POSTER_DIR}/${poster.name}.${ext}`
+      fs.writeFileSync(file, bytes)
+      console.log(`og: ${file} ${poster.width}x${poster.height} ${setting} ${Math.round(bytes.length / 1024)} KB`)
+    }
   }
 }
 

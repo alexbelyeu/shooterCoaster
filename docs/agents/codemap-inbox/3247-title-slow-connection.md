@@ -1,0 +1,2 @@
+- `index.html`: the poster's still is preloaded first and at high priority, as AVIF (`--still`, `image-set()` with the WebP as fallback); only the AVIFs are precached (`scripts/swPrecache.mjs`, #3247).
+- `public/fonts/`: Lobster holds only the letters of `ShooterCoaster` / `SHOOTER COASTER` (`lobster-wordmark.woff2`); Big Shoulders is `big-shoulders-basic.woff2` (preloaded) and `big-shoulders-accents.woff2`, fetched when an accent or rarer sign is drawn. `unicode-range` in `global.css` says which holds what; `indexHtml.test.ts` checks the wordmark's letters (#3247).

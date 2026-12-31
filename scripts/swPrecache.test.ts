@@ -15,7 +15,8 @@ const build = [
   '/apple-touch-icon.png',
   '/icons/icon-192.png',
   '/icons/icon-maskable-512.png',
-  '/poster/title-landscape.webp',
+  '/poster/title-landscape.avif',
+  '/poster/title-portrait.avif',
   '/poster/title-portrait.webp',
   '/fonts/ultra-latin-400.woff2',
   '/fonts/OFL-Lobster.txt',
@@ -33,13 +34,13 @@ describe('precacheList', () => {
   })
 
   it('takes the page and what its first paint loads: poster, fonts, icons, manifest', () => {
-    for (const f of ['/index.html', '/site.webmanifest', '/favicon.svg', '/favicon.ico', '/apple-touch-icon.png', '/icons/icon-192.png', '/icons/icon-maskable-512.png', '/poster/title-landscape.webp', '/poster/title-portrait.webp', '/fonts/ultra-latin-400.woff2']) {
+    for (const f of ['/index.html', '/site.webmanifest', '/favicon.svg', '/favicon.ico', '/apple-touch-icon.png', '/icons/icon-192.png', '/icons/icon-maskable-512.png', '/poster/title-landscape.avif', '/poster/title-portrait.avif', '/fonts/ultra-latin-400.woff2']) {
       expect(list).toContain(f)
     }
   })
 
-  it('never the 404 page, the worker, crawl files, the share card, licences or the level select pictures', () => {
-    for (const f of ['/404.html', '/sw.js', '/robots.txt', '/sitemap.xml', '/social/og-1200x630.jpg', '/fonts/OFL-Lobster.txt', '/worlds/level1.webp']) expect(list).not.toContain(f)
+  it('never the 404 page, the worker, crawl files, the share card, licences or the level select or fallback pictures', () => {
+    for (const f of ['/404.html', '/sw.js', '/robots.txt', '/sitemap.xml', '/social/og-1200x630.jpg', '/fonts/OFL-Lobster.txt', '/worlds/level1.webp', '/poster/title-portrait.webp']) expect(list).not.toContain(f)
   })
 
   it('is sorted whatever order the build lists its files in', () => {

@@ -23,9 +23,9 @@ describe('asset names', () => {
   it('finds the chunk, stylesheet and font paths a page or chunk references', () => {
     const html = '<script type="module" src="/assets/index--u4UeygU.js"></script><link href="/assets/index-CN52d6WT.css">'
     const js = 'const m=["assets/synth-BAgUArOt.js","assets/engine-D6aK86_v.js"];import("./x.js");const u="https://scoaster.com/social/og.jpg"'
-    const css = '@font-face{src:url(/fonts/lobster-latin-400.woff2)}'
+    const css = '@font-face{src:url(/fonts/lobster-wordmark.woff2)}'
     expect([...assetRefs(html), ...assetRefs(js), ...assetRefs(css)]).toEqual([
-      '/assets/index--u4UeygU.js', '/assets/index-CN52d6WT.css', '/assets/synth-BAgUArOt.js', '/assets/engine-D6aK86_v.js', '/fonts/lobster-latin-400.woff2',
+      '/assets/index--u4UeygU.js', '/assets/index-CN52d6WT.css', '/assets/synth-BAgUArOt.js', '/assets/engine-D6aK86_v.js', '/fonts/lobster-wordmark.woff2',
     ])
   })
 
