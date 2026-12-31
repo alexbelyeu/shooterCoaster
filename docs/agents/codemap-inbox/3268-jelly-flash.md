@@ -1,0 +1,1 @@
+- `src/entities/enemies/Jellyfish.tsx`: its hit flash is `JELLY_FLASH_MATS` (`oceanEnemyAssets.ts`), the jelly's own shader paled and `uJellyGlow` brighter, so a popped bell beside the car keeps its folds instead of blanking the screen (#3268).
