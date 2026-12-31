@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
 import { shippedLevel } from '@/levels/shippedLevels'
 import { RUN_SECONDS } from '@/levels/pacing'
-import { MAX_VERTICAL_FOV, BASE_VERTICAL_FOV } from '@/track/cameraFov.hot'
+import { fovForAspect, BASE_VERTICAL_FOV } from '@/track/cameraFov.hot'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { buildArcTable } from '@/track/arcLength'
 import { tAtDistance } from '@/track/arcLength.hot'
@@ -143,7 +143,7 @@ function longestOutOfTheEnding(hp: readonly number[], aspect: number, night = fa
   const dt = 1 / 30
   const pose: BlimpPose = { x: 0, z: 0, rx: 1, rz: 0, pitch: 0, roll: 0, squash: 1, hp }
   const heading = { x: 0, z: 0, rate: 0, lastX: 0, lastZ: 0 }
-  const camera = new THREE.PerspectiveCamera(aspect < 1 ? MAX_VERTICAL_FOV : BASE_VERTICAL_FOV, aspect, 1, 5000)
+  const camera = new THREE.PerspectiveCamera(fovForAspect(BASE_VERTICAL_FOV, aspect), aspect, 1, 5000)
   const look = new THREE.Vector3()
   const place = new THREE.Vector3()
   const part = new THREE.Vector3()
@@ -171,7 +171,7 @@ function longestOutOfTheEnding(hp: readonly number[], aspect: number, night = fa
     const settling = share > tow.to - BLIMP_HANDOFF.lowers / table.length
     const towShare = (share - tow.from) / (tow.to - tow.from)
     lamp = towShare > BLIMP_NIGHT.homeFrom ? lampHome(lamp, dt, balloons.length) : lampAt(s - at, balloons.length)
-    const wanted = towCentre(!towing ? null : night && aspect < 1 && !settling ? litX(lamp, hp, balloons) : aspect < 1 || settling ? lineEndX(hp, settling) : balloonsLeftX(hp), aspect < 1, settling, hp)
+    const wanted = towCentre(!towing ? null : night && aspect < 1 && !settling ? litX(lamp, hp, balloons) : aspect < 1 || settling ? lineEndX(hp, settling) : balloonsLeftX(hp), aspect < 1, settling, hp, aspect > 0.6 && aspect < 1)
     centre = first ? wanted : centre + (wanted - centre) * k
     towAnchor(place, camera.position, heading.x, heading.z, look, centre)
     const turn = flyBeat(place, towShare, 1, heading.x, heading.z, centre)
@@ -207,7 +207,7 @@ describe('an unbeaten Golden Blimp leads the car home (#3024)', () => {
     ['its right cell alone', [0, 0, 0, 0, 0, 0, 7, 0]],
     ['its gondola', [0, 0, 0, 0, 0, 0, 0, 6]],
   ]
-  for (const [view, aspect] of [['an upright phone', 390 / 844], ['a desktop', 16 / 9]] as const) {
+  for (const [view, aspect] of [['an upright phone', 390 / 844], ['an upright tablet', 820 / 1180], ['a desktop', 16 / 9]] as const) {
     it.each(left)(`keeps %s in the view of ${view} for the last 8 s`, (_, hp) => {
       expect(longestOutOfTheEnding(hp, aspect)).toBeLessThan(1)
     })
