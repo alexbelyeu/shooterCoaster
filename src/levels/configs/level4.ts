@@ -95,14 +95,15 @@ export const level4: LevelConfig = {
       // than ~200 units ahead, so everything off the rails' line leaves the top of it (#937, #2568).
       skuaFile(5, 300, 0, 20, 1.9, 0.05),
       // Beside the rails and under them where the car is still pitched at the floor (#2568): two at the foot of the drop, close enough together to be shot before the cave's lintel hides them (#3201), four close together over its crest (#2618).
-      skuaFile(2, 560, 60, -10, 0.8, 0.05),
+      skuaFile(2, 560, 115, -10, 0.8, 0.05),
       skuaFile(4, 380, 26, -10, 0.8, 1.8),
-      // Strung out down the cave behind `CAVE_MOUTH_SKUAS` (#2727, #3201).
-      skuaFile(3, 760, 0, 20, 3.5, 1),
+      // A V down the cave behind `CAVE_MOUTH_SKUAS`, wide of them or they bunch (#2727, #3201).
+      skuas({ count: 3, formation: 'v', ...over(760, 0, 20, 1.5), weight: 1 }),
       // The Thaw (#1382): the cave's snowmen are frozen in its walls and break out onto its floor as the car comes.
       { type: 'snowman', count: 6, breakOut: true, weight: 2.6 },
       { ...CAVE_EXIT_SNOWMEN, weight: 0.05 },
-      skuas({ count: 4, weight: 1.95 }),
+      // In towards the rails, or they bunch with the snowmen (#3201).
+      skuas({ count: 4, ...over(600, 140, 120, 1.25), weight: 1.95 }),
       // The blizzard builds from its wave up the ridge for 7 s to its height over the top, holds through the airtime
       // crest and blows out as the shelf breaks under it (#1384, `biomes/arctic/shelfBreak.ts`).
       snowmen({ waveLabel: 'Snowmen Incoming!', weather: 'blizzard', weatherPulse: { riseS: 7, holdS: 2, fadeS: 1.5 }, weight: 0.5 }),
@@ -113,8 +114,8 @@ export const level4: LevelConfig = {
       skuas({ count: 5 }),
       // Five each: eight of the snowmen come with the brutes instead, for them to throw (#1609).
       snowmen({ count: 5, weight: 0.2 }),
-      // Straight ahead off the ridge's dip (25-26 s, #2564): it hid everything for over a second, a hair short of a lost chain.
-      skuas({ count: 4, formationOrigin: { ahead: 300, side: 0, up: 40, onLook: true }, weight: 0.8 }),
+      // Straight ahead off the ridge's dip (25-26 s, #2564): it hid everything for over a second, a hair short of a lost chain; to the left, or it bunches with the snowmen (#3201).
+      skuas({ count: 4, formationOrigin: { ahead: 300, side: -55, up: 40, onLook: true }, weight: 0.8 }),
       // The skuas after them come two seconds sooner: the snowmen sank before they flew in, 1.4 s with nothing to shoot (#2122, #2564).
       snowmen({ count: 5, weight: 1.2 }),
       // Straight ahead as they fly in, or an upright phone has nothing until the helix turns to them (#2564); wide, or they bunch with the snowmen still up (#2772).

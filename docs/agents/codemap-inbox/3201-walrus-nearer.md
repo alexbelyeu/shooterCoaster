@@ -1,2 +1,2 @@
 - `src/levels/environments/biomes/arctic/champion.ts`: level 4's walrus is drawn at `SCALE` (0.6) and as much nearer (156 units), so he looks as big as before but stands in front of the skuas and snowmen that took his shots (#3201).
-- `src/levels/configs/level4.ts`: skuas in the ice cave are at least ~250 units off when its lintel lifts (13.8 s) and a shot apart, so none fills the picture; `DIP_SKUA` (23 s) keeps the ridge's dip from having nothing to shoot (#3201).
+- `src/levels/configs/level4.ts`: skuas in the ice cave are at least ~250 units off when its lintel lifts (13.8 s) and a shot apart, so none fills the picture; `DIP_SKUA` (23 s), the two helix skuas (33, 34 s) and `VALLEY_LOOK_SKUA` (38 s) fill seconds a phone or an iPad had nothing to shoot (#3201).
