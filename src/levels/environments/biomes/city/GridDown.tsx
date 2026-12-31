@@ -6,13 +6,13 @@ import { eventBus } from '@/core/EventBus'
 import { levelTime } from '@/store/useGameStore'
 import { e2eGrid, isE2E } from '@/testing/e2eState'
 import type { BossDefeatedEvent, BossHitEvent } from '@/entities/bosses/BossBase'
-import type { ArcTable } from '@/track/arcLength'
+import type { MechanicProps } from '@/levels/levelMechanics'
 import { DUSK } from '../../shared/dusk'
 import { trackExtent } from '../../shared/trackScatter'
 import { CITY_REACH } from './cityLayout'
 import { quadVertex } from '../../shared/quadVertex'
 import { STREET_GRID } from './config'
-import { arcFlash, clearDistricts, duskAt, GRID_DOWN, layoutDistricts, LOCKDOWN_AT, RELIGHT, relightDistrict, stepGrid, strikeLampSurge } from './grid'
+import { arcFlash, clearDistricts, duskAt, GRID_DOWN, layoutDistricts, LOCKDOWN_AT, RELIGHT, relightDistrict, smokeAt, stepGrid, strikeLampSurge } from './grid'
 import { GRID_UNIFORMS, LIVE_GRID, liveLitAt, LOCKDOWN_AGE, resetGrid, writeGridUniforms } from './gridLights'
 import { useDispose } from '../../shared/useDispose'
 
@@ -41,17 +41,18 @@ void main() {
 /**
  * Grid Down (#1406, pure in `grid.ts`): steps the blackout's fronts on level time (`levelTime()`, so a
  * restart starts lit and a Boss Rush stage starts dark) into `LIVE_GRID` and the city materials' uniforms, darkens the
- * run's light by the car's block (`DUSK`, the city's `AtmosphereConfig.dusk`), strikes the substation's arc and
+ * run's light by the car's block (`DUSK`, the city's `AtmosphereConfig.dusk`) and, at sunrise, by its smoke (`SMOKE`), strikes the substation's arc and
  * the surges' (#2461) with the same quad, calls it,
  * relights the dark district nearest the Helicopter at each hit on its hub (#1408, #2099) and brings the rest back from where it
  * falls, "Lights On!". Its searchlight's loss sets off one more surge (#3139). Times the highway's lockdown signals too (#2291). Puts the city back on when it unmounts.
  */
-export default function GridDown({ track }: { track: ArcTable }) {
+export default function GridDown({ track, atmosphere }: Pick<MechanicProps<true>, 'track' | 'atmosphere'>) {
   const reach = useMemo(() => trackExtent(track) * CITY_REACH, [track])
   useEffect(() => {
     layoutDistricts(LIVE_GRID, reach)
     if (isE2E) e2eGrid.city = { litAt: liveLitAt, pitch: STREET_GRID.pitch, reach }
   }, [reach])
+  const { sunlit } = atmosphere
   const fell = useRef<{ at: number; x: number; z: number } | null>(null)
   const lastT = useRef<number | null>(null)
   const material = useMemo(
@@ -100,7 +101,8 @@ export default function GridDown({ track }: { track: ArcTable }) {
     stepGrid(LIVE_GRID, t, f ? f.at : null, f?.x, f?.z)
     writeGridUniforms()
     LOCKDOWN_AGE.value = t - LOCKDOWN_AT
-    DUSK.value = duskAt(LIVE_GRID, camera.position.x, camera.position.z)
+    const blackout = duskAt(LIVE_GRID, camera.position.x, camera.position.z)
+    DUSK.value = sunlit ? Math.max(blackout, smokeAt(t)) : blackout
 
     const flash = arcFlash(t)
     const { surge, surgeLevel } = LIVE_GRID

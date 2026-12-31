@@ -85,3 +85,15 @@ describe("level 2's haboob (#1363)", () => {
     }
   })
 })
+
+describe('the sheet lightning by night (#3180)', () => {
+  const { from, life } = haboob.LIGHTNING
+  const lightning = (age: number) => haboob.lightningLevel(INSIDE_AT, INSIDE_AT + age)
+
+  it('comes once the rider is out of the Pyramid, swells and dies, never a blink', () => {
+    expect(INSIDE_AT + from).toBeGreaterThan(passageSeconds()[1])
+    expect([lightning(0), lightning(from + life + 0.01), lightning(30)]).toEqual([0, 0, 0])
+    expect(lightning(from + life / 2)).toBe(1)
+    for (let age = from; age < from + life; age += 0.1) expect(Math.abs(lightning(age + 0.1) - lightning(age))).toBeLessThan(0.2)
+  })
+})

@@ -12,7 +12,7 @@
  * - After (`duskBlend`): 0 before the storm, 1 from its passing to the end of the run: the low red sun and ochre sky the
  *   desert's `AtmosphereConfig.dusk` holds, blended in under the storm's fog so the swap is never seen.
  */
-import { smoothstep } from '@/utils/ease'
+import { clamp01, smoothstep } from '@/utils/ease'
 import { boostStrength } from '../../shared/particlePresets'
 import { WEATHER_LOOKS } from '../../shared/weatherPulse'
 import { RIDE_FRAME } from './landmarks'
@@ -27,6 +27,9 @@ const HEIGHT_AT_PYRAMID = 2200
 const WALL_GONE = [0.2, 1.2] as const
 /** The dusk blends in over these seconds after `insideAt`, inside the storm's held fog (it fades from 5.5 s). */
 const DUSK_IN = [4, 6.4] as const
+
+/** Sheet lightning over the old town by night, `from` s after `insideAt`: an upright phone had one picture for five seconds there (#3180). */
+export const LIGHTNING = { x: 0, y: 900, z: 2700, radius: 4000, from: 5.6, life: 2.8, rise: 0.6, fall: 0.8 } as const
 
 const smooth = (a: number, b: number, x: number) => smoothstep((x - a) / (b - a))
 
@@ -53,6 +56,11 @@ export function insideEnvelope(insideAt: number, t: number): number {
 /** The storm's dusk at level second `t`: 0 before it passes, 1 for the rest of the run. */
 export function duskBlend(insideAt: number, t: number): number {
   return smooth(insideAt + DUSK_IN[0], insideAt + DUSK_IN[1], t)
+}
+
+export function lightningLevel(insideAt: number, t: number): number {
+  const age = t - insideAt - LIGHTNING.from
+  return clamp01(Math.min(age / LIGHTNING.rise, (LIGHTNING.life - age) / LIGHTNING.fall))
 }
 
 /** How much of the sun's flare the storm hides at level second `t`: the wall while it stands, its dust inside, half in the dusk. */
