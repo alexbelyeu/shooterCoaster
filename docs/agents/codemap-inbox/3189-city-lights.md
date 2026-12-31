@@ -1,0 +1,2 @@
+- `src/levels/environments/biomes/ocean/CityLights.tsx`: on a Night Ride the Sunken City wakes as the Rogue Wave breaks (#3189): a shaft of gold light up from each of its `TOWERS` (`SunkenCity.tsx`), one additive draw mounted by Ocean's Features only with the atmosphere's `lampGlow`, so an upright phone's sky isn't empty from 21 to 26 s.
+- `src/levels/environments/biomes/ocean/cityLights.ts`: `cityLit`, how far the city's lights are up by the Rogue Wave's seconds (`rogueWaveNow.shape.tau`); held by `cityLights.test.ts`.
