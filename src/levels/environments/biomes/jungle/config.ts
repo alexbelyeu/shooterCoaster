@@ -130,11 +130,11 @@ export const GUARDIAN_BANKS = {
 
 /**
  * The dark ride's passage through the bottom tier (#1238), model frame: straight along x from the west face to the east,
- * centred on `z` (behind the stair, which stands from `z` = 82 forward), `halfWidth` either side, its floor the terrace's
+ * centred on its middle (behind the stair, which stands from z = 82 forward), `halfWidth` either side, its floor the terrace's
  * ground and its roof `height` over it (the tier is `TEMPLE.tierHeight`): wide enough that a spider on a side wall
  * (`walls.ts`) is well clear of the car. Level 8's ride runs its rails `rail` over the floor (`jungleTrack.ts`).
  */
-export const TEMPLE_PASSAGE = { z: 0, halfWidth: 45, height: 44, rail: 12 } as const
+export const TEMPLE_PASSAGE = { halfWidth: 45, height: 44, rail: 12 } as const
 
 /** The fallen giant over the cut to the temple (`fallenGiant.ts`, #3004): the arc distances of its roots and its broken end (16.1 to 17.1 s); longer, it hides the first snapjaws. */
 export const FALLEN_GIANT = {

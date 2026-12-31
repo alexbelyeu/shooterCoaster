@@ -22,7 +22,7 @@ import {
 } from './bloom'
 import { bloomGeometry } from './bloomGeometry'
 import { BLOOM_FRONT } from './jungleShaders'
-import { CLIFF, RIDE_EYE, TEMPLE_PASSAGE, templeToWorld } from './config'
+import { CLIFF, RIDE_EYE, templeToWorld } from './config'
 import { fireflies, godRays, onTemple } from './jungleLayout'
 import { tierHalfWidth } from './templeGeometry'
 
@@ -53,7 +53,7 @@ describe("the Guardian's dusk (#2621)", () => {
 describe("level 8's Bloom (#1418)", () => {
   it('wakes as the car leaves the passage by its east door', () => {
     const f = trackFrameAt(table, span.wake)
-    const door = templeToWorld(tierHalfWidth(0), TEMPLE_PASSAGE.z)
+    const door = templeToWorld(tierHalfWidth(0), 0)
     expect(Math.hypot(f.x - door.x, f.z - door.z)).toBeLessThan(150)
     expect(span.wake).toBeLessThan(span.from)
     expect(span.from).toBeLessThan(span.grown)

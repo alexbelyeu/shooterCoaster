@@ -20,7 +20,7 @@ export const MOSS = '#3f6a24'
 const SHADOW = '#2a2a20'
 /** The rope bridge's planks and posts (#1417). */
 export const BRIDGE_WOOD = '#7a5432'
-const BARK = '#5c4a34'
+export const BARK = '#5c4a34'
 const BARK_DARK = '#4e3f2c'
 const BARK_PALE = '#b08c60'
 const VINE = '#3a4a1e'
