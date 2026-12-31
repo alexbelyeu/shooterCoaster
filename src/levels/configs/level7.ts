@@ -59,7 +59,7 @@ const STRAGGLERS = [
   ring(20, 2, over(230, 0, 10, 1.3)),
   lookRing(31, 2, 330, 160, 50, 1),
   ring(31, 2, over(230, -120, 10, 1)),
-  ring(36, 1, over(330, -160, 20, 1.3)),
+  lookRing(33, 1, 230, 160, 160, 0.3),
   lookRing(37, 2, 600, 240, 180, 1),
   lookRing(34, 1, 700, -60, 200, 1),
   lookRing(35, 3, 700, 0, 160, 1),
@@ -133,7 +133,7 @@ export const level7: LevelConfig = {
       { type: 'hoverDrone', count: 6, formation: 'ring', weight: 2.5, ...over(400, -60, 130, 2), spotter: true },
       { ...FILL_RING, ...over(280, -60, 90, 0.9), weight: 1.5 },
       // `within`: further down the street the bots stood in one aim-assist circle (#2736)
-      { type: 'billboardBot', count: 8, waveLabel: 'Street March!', weight: 2, formationSpread: 2, within: [60, 1000], repairCrew: 1 },
+      { type: 'billboardBot', count: 8, waveLabel: 'Street March!', weight: 2, formationSpread: 2, within: [60, 1030], repairCrew: 1 },
       { ...NEAR_RING, ...over(180, 0, 60, 2.4), waveLabel: 'Street Sweep!', weight: 2, count: 4 },
       { ...DROP_RING, ...over(330, 120, 10, 2), weight: 1, count: 7 },
       { ...FILL_RING, ...over(450, 0, 90, 1.3), weight: 1 },
