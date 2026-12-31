@@ -1,6 +1,6 @@
 /** What the service worker (#999, `src/sw/sw.ts`) precaches, and the first line of `sw.js` that carries it (`vite.config.ts` writes it, `e2e/prod-check.mjs` reads it). */
 
-const PRECACHED_PUBLIC = /^\/(?:index\.html|site\.webmanifest|favicon\.(?:svg|ico)|apple-touch-icon\.png|poster\/[\w-]+\.webp|fonts\/[\w-]+\.woff2|icons\/[\w-]+\.png)$/
+const PRECACHED_PUBLIC = /^\/(?:index\.html|site\.webmanifest|favicon\.(?:svg|ico)|apple-touch-icon\.png|poster\/[\w-]+\.avif|fonts\/[\w-]+\.woff2|icons\/[\w-]+\.png)$/
 
 /** @param {Iterable<string>} files every output path, root-relative (`/assets/index-Ab12.js`); sorted, so the list depends only on the build */
 export function precacheList(files) {

@@ -30,11 +30,11 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
-    <!-- The poster's fonts and still (#376), fetched alongside the JS rather than after it. -->
-    <link rel="preload" href="/fonts/lobster-latin-400.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/big-shoulders-latin-opsz.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/poster/title-portrait.webp" as="image" type="image/webp" media="(orientation: portrait)" />
-    <link rel="preload" href="/poster/title-landscape.webp" as="image" type="image/webp" media="(orientation: landscape)" />
+    <!-- The poster's still and fonts (#376), fetched alongside the JS rather than after it; the still first, at high priority (#3247). -->
+    <link rel="preload" href="/poster/title-portrait.avif" as="image" type="image/avif" fetchpriority="high" media="(orientation: portrait)" />
+    <link rel="preload" href="/poster/title-landscape.avif" as="image" type="image/avif" fetchpriority="high" media="(orientation: landscape)" />
+    <link rel="preload" href="/fonts/lobster-wordmark.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/big-shoulders-basic.woff2" as="font" type="font/woff2" crossorigin />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -83,11 +83,19 @@
         position: fixed;
         inset: 0;
         z-index: 5;
-        background: url('/poster/title-landscape.webp') center / cover no-repeat, linear-gradient(#4a5596, #e0a07a 46%, #3f4a1e 46%, #2a3214);
+        --still: url('/poster/title-landscape.webp');
+        background: var(--still) center / cover no-repeat, linear-gradient(#4a5596, #e0a07a 46%, #3f4a1e 46%, #2a3214);
         transition: opacity 0.6s ease-out;
       }
       @media (orientation: portrait) {
-        #poster { background-image: url('/poster/title-portrait.webp'), linear-gradient(#4a5596, #e0a07a 46%, #3f4a1e 46%, #2a3214); }
+        #poster { --still: url('/poster/title-portrait.webp'); }
+      }
+      /* The same picture in fewer bytes (#3247); a browser without image types in image-set() keeps the WebP. */
+      @supports (background-image: image-set(url('') type('image/avif'))) {
+        #poster { --still: image-set(url('/poster/title-landscape.avif') type('image/avif'), url('/poster/title-landscape.webp') type('image/webp')); }
+        @media (orientation: portrait) {
+          #poster { --still: image-set(url('/poster/title-portrait.avif') type('image/avif'), url('/poster/title-portrait.webp') type('image/webp')); }
+        }
       }
       #poster.is-leaving { opacity: 0; pointer-events: none; }
       .poster-title {

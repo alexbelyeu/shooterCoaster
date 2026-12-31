@@ -3,7 +3,9 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import TitleLogo from '../ui/screens/TitleLogo'
 import { getAllLevels } from '../levels/LevelRegistry'
+import { LOGO_TEXT } from '../ui/logoArt'
 import html from '../../index.html?raw'
+import fs from 'node:fs'
 
 // index.html is what a crawler sees before any JS runs: the share meta, the VideoGame
 // JSON-LD and the visually hidden #about text.
@@ -76,5 +78,22 @@ describe('index.html poster', () => {
   it("paints the logo's wordmark before any JS: the SVG the title's build-in starts from, so the car rides on first load with no jump", () => {
     const poster = html.match(/<div class="poster-logo">([\s\S]*?)<\/div>/)?.[1].trim()
     expect(poster).toBe(renderToStaticMarkup(createElement(TitleLogo, { still: true, bare: true })))
+  })
+
+  it('preloads files that exist, the still first', () => {
+    const files = [...html.matchAll(/<link rel="preload" href="([^"]+)"/g)].map((m) => m[1])
+    expect(files[0]).toMatch(/^\/poster\//)
+    for (const file of files) expect(fs.existsSync(`public${file}`), file).toBe(true)
+  })
+
+  it("finds the logo's and the entrance arch's letters in the cut Lobster file (#3247)", () => {
+    const css = fs.readFileSync('src/app/global.css', 'utf8')
+    const range = css.match(/lobster-wordmark[\s\S]*?unicode-range: ([^;]+);/)?.[1] ?? ''
+    const held = range.split(', ').map((part) => part.slice(2).split('-').map((hex) => parseInt(hex, 16)))
+    const missing = [...LOGO_TEXT, ...LOGO_TEXT.toUpperCase()].filter((letter) => {
+      const code = letter.charCodeAt(0)
+      return !held.some(([from, to = from]) => code >= from && code <= to)
+    })
+    expect(missing).toEqual([])
   })
 })

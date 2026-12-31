@@ -16,42 +16,37 @@ export const MINARET: readonly StoneBlock[] = [
   { pos: [0, 376, 0], size: [58, 24, 58] },
 ]
 
-/** Each: share of the ride, distance right of the rails, width and height. The last three stand behind the sinkhole, for the final lift to look at. */
+/** Each: share of the ride, distance right of the rails, width and height. The last three stand behind the sinkhole, for the final lift to look at; the last any taller crosses the boss's bar on a phone (#3246). */
 const PLAN: readonly (readonly [at: number, side: number, wide: number, high: number])[] = [
   [0.82, -500, 1, 1],
   [0.87, 800, 2, 1],
   [0.88, -600, 2, 1],
   [0.92, -700, 2, 1],
   [0.93, -1000, 2, 1.5],
-  [0.95, -900, 2, 1.5],
+  [0.95, -900, 2, 0.85],
 ]
 
 /**
- * A tower beside the final lift whose upper storeys lean out over the rails (#2946), in the rails' frame at the car's height: the rails run
- * along z, +x to their left. It stands on the right, the inside of the lift's turn, over the bare sand: its foot is out of the way to the Giant Scorpion, and
- * what leans out is above it. One leg under the corner the rider sees first (#3176): a second stood in front of the Giant Scorpion at the sinkhole.
+ * A tower beside the final lift (#2946), in the rails' frame at the car's height: the rails run along z, +x to their left. It stands
+ * on the left, the outside of the lift's turn, where the rider sees it pass, its foot in the sand and nothing over the rails: storeys that
+ * leaned out over them hung across the boss's bar and over his fall (#3246). Its upper storeys lean away from the car, on joists.
  */
 export const JETTY: readonly StoneBlock[] = [
-  { pos: [-140, -40, 0], size: [96, 480, 110] },
-  { pos: [-80, 84, 0], size: [40, 30, 96] },
-  { pos: [-40, 133, 0], size: [320, 40, 130] },
-  { pos: [-80, 186, 0], size: [240, 66, 110] },
-  { pos: [-130, 247, 0], size: [140, 56, 100] },
-  { pos: [-48, 106, -57], size: [304, 14, 16] },
-  { pos: [-48, 106, -19], size: [304, 14, 16] },
-  { pos: [-48, 106, 19], size: [304, 14, 16] },
-  { pos: [-48, 106, 57], size: [304, 14, 16] },
-  { pos: [112, 106, 0], size: [16, 14, 130] },
-  { pos: [104, -91, -56], size: [16, 380, 16] },
+  { pos: [105, -295, 0], size: [90, 470, 110] },
+  { pos: [131, -46, 0], size: [140, 40, 130] },
+  { pos: [121, -13, 0], size: [104, 26, 104] },
+  { pos: [160, -74, -40], size: [60, 16, 16] },
+  { pos: [160, -74, 0], size: [60, 16, 16] },
+  { pos: [160, -74, 40], size: [60, 16, 16] },
 ]
 /** A jetty's circle in plan, and its top over the car. */
 const JETTY_RADIUS = 200
-const JETTY_TOP = 275
+const JETTY_TOP = 0
 
-/** Where the ride goes under one: shares of it. */
-const JETTIES: readonly number[] = [0.902, 0.93]
+/** Where the ride passes one: shares of it. From 0.925 on one hides the first sinkhole. */
+const JETTIES: readonly number[] = [0.902, 0.92]
 
-/** The towers that lean out over the rails, upright and square on to them. */
+/** The towers beside the rails, upright and square on to them. */
 export function layoutJetties(track: ArcTable): Matrix4[] {
   return JETTIES.map((at) => {
     const f = trackFrameAt(track, at * track.length)
@@ -67,7 +62,7 @@ export function jettyScreens(jetties: readonly Matrix4[]): Matrix4[] {
 /** A flat roof of the old town the rails cross up the final lift (#2946), at the car's height: dark stone where the last seconds were one pale slope. */
 export const ROOF: readonly StoneBlock[] = [{ pos: [0, -195, 0], size: [112, 300, 112] }]
 
-/** The stretch of the ride over the roofs (begun at the first jetty, its overhang over bare sand was one still picture on a phone, #3105), their distances from the rails, and how much lower than its neighbour one may lie. */
+/** The stretch of the ride over the roofs (begun at the first jetty, the bare sand before it was one still picture on a phone, #3105), their distances from the rails, and how much lower than its neighbour one may lie. */
 const ROOFS = { from: 0.881, to: 0.964, rows: 11, sides: [-200, -70, 70, 200], step: 14 } as const
 
 /** The roofs under the rails, clear of the sinkholes. */

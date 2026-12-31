@@ -84,7 +84,11 @@ describe('the old town the final lift climbs through (level 2, #2946)', () => {
       return blocks.filter(({ pos, size }) => [p.x, p.y, p.z].every((v, i) => Math.abs(v - pos[i]) < size[i] / 2 + gap))
     })
 
-  it('leaves the car its room: nothing within 50 of its line under the jetties, nor within 35 of it over the roofs', () => {
+  it('keeps every storey at the car\'s height or lower, so none hangs across the boss\'s bar or his fall (#3246)', () => {
+    for (const { pos, size } of JETTY) expect(pos[1] + size[1] / 2).toBeLessThanOrEqual(0)
+  })
+
+  it('leaves the car its room: nothing within 50 of its line beside the jetties, nor within 35 of it over the roofs', () => {
     for (let i = 0; i < track.count; i++) {
       const at = [track.x[i], track.y[i], track.z[i]]
       expect(holding(jetties, JETTY, at, 50)).toEqual([])
@@ -106,22 +110,21 @@ describe('the old town the final lift climbs through (level 2, #2946)', () => {
     }
   })
 
-  it('hides what stands behind it from the rider, not what is in front of it, beside it or under its storeys (#2973)', () => {
+  it('hides what stands behind it from the rider, not what is in front of it, beside it or over it (#2973)', () => {
     const screens = jettyScreens(jetties)
     const [jetty] = jetties
     const world = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z).applyMatrix4(jetty)
     const eye = world(0, 15, -300)
-    expect(jettyHides(screens, JETTY, eye, world(-140, 0, 200), 0)).toBe(true)
-    expect(jettyHides(screens, JETTY, eye, world(0, 250, 200), 0)).toBe(true)
-    expect(jettyHides(screens, JETTY, eye, world(-60, 0, -100), 0)).toBe(false)
-    expect(jettyHides(screens, JETTY, eye, world(100, 0, 100), 0)).toBe(false)
-    expect(jettyHides(screens, JETTY, eye, world(0, 80, 60), 0)).toBe(false)
-    expect(jettyHides(screens, JETTY, eye, world(0, 80, 60), 20)).toBe(true)
+    expect(jettyHides(screens, JETTY, eye, world(105, -200, 200), 0)).toBe(true)
+    expect(jettyHides(screens, JETTY, eye, world(105, -60, -100), 0)).toBe(false)
+    expect(jettyHides(screens, JETTY, eye, world(-60, -100, 200), 0)).toBe(false)
+    expect(jettyHides(screens, JETTY, eye, world(105, 40, 200), 0)).toBe(false)
+    expect(jettyHides(screens, JETTY, eye, world(105, 40, 200), 40)).toBe(true)
   })
 
   it('stands on the ground, clear of the sinkholes', () => {
     const standing = JETTY.filter(({ size }) => size[1] > 300)
-    expect(standing).toHaveLength(2)
+    expect(standing).toHaveLength(1)
     for (const [matrices, blocks] of [[jetties, standing], [roofs, ROOF]] as const) {
       for (const matrix of matrices) {
         for (const { pos, size } of blocks) {
