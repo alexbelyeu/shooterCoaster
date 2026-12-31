@@ -31,6 +31,19 @@ describe('tickWaves', () => {
     expect(nextWaveDue([0, 17], progress)).toBeNull()
   })
 
+  it("hands a tell its own wave's second, with an unlabelled wave still to come a second before it (#3238)", () => {
+    const delays = [0, 14, 13]
+    const progress = newWaveProgress(3)
+    const tells: { wave: number; due: number; at: number; next: number | null }[] = []
+    for (const at of [11, 12, 13]) {
+      tickWaves(delays, at, progress, (wave, due) => tells.push({ wave, due, at, next: nextWaveDue(delays, progress) }), () => {})
+    }
+    expect(tells).toEqual([
+      { wave: 2, due: 13, at: 12, next: 13 },
+      { wave: 1, due: 14, at: 13, next: 13 },
+    ])
+  })
+
   it('gives waves live from the start no tell and no arrival', () => {
     expect(run([0, 0], [0, 10, 100])).toEqual([])
   })
