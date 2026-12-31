@@ -2,7 +2,7 @@ import { ADDITIVE } from '@/levels/environments/shared/lampGlow'
 import * as THREE from 'three'
 import { GHOST_GLOW } from '@/entities/enemies/enemyPalette'
 import { CART_LOOP, FLOOR_Y, LAKE, LAKE_SURFACE, ORE_STAMP, STATION_Z, STOPE } from './config'
-import { FLOOR_MAP_SIZE, HEART_LIGHT, VEIN_LIGHT } from './caveShell'
+import { FLOOR_MAP_SIZE, HEART_LIGHT, WAKER_LIGHT } from './caveShell'
 import { GEODE_SONG } from './singingGeode'
 import { valueNoiseGlsl } from '@/levels/environments/shared/noiseGlsl'
 import type { ChainLight } from '../../shared/chainLight.hot'
@@ -147,15 +147,15 @@ varying float vShift;`,
  * The cave shell's rock (its mesh sits at the origin, so `transformed` is the world position): far rock sinks into a cold
  * haze, paler low down than under the roof, so it never reads as near, and broken crystal seams ~180 units apart (`s`)
  * glint, gold in the workings and blue past them, until a long chain lights them (#2731).
- * The Mine Wyrm's bare heart lights it violet (`HEART_LIGHT`), the drift's waking vein ice blue about itself (`VEIN_LIGHT`). `day`: the haze is pale dust in the lamps.
+ * The Mine Wyrm's bare heart lights it violet (`HEART_LIGHT`), a waking crystal ice blue about itself (`WAKER_LIGHT`). `day`: the haze is pale dust in the lamps.
  */
 export function rockMaterial(day: boolean): THREE.MeshBasicMaterial {
   const material = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })
-  patchShader(material, day ? 'mine-rock-day' : 'mine-rock', { uGem: chainLight.lit, uHeart: HEART_LIGHT, uVein: VEIN_LIGHT }, {
+  patchShader(material, day ? 'mine-rock-day' : 'mine-rock', { uGem: chainLight.lit, uHeart: HEART_LIGHT, uWaker: WAKER_LIGHT }, {
     common: 'varying vec3 vRock;',
     begin_vertex: 'vRock = transformed;',
   }, {
-    common: `uniform float uGem;\nuniform float uHeart;\nuniform vec4 uVein;\nvarying vec3 vRock;\n${valueNoiseGlsl}`,
+    common: `uniform float uGem;\nuniform float uHeart;\nuniform vec4 uWaker;\nvarying vec3 vRock;\n${valueNoiseGlsl}`,
     color_fragment: /* glsl */ `{
 vec2 q = vRock.xz + vRock.y * vec2(0.7, -0.6);
 diffuseColor.rgb *= 0.75 + 0.3 * (vnoise(q * 0.05) + 0.6 * vnoise(q.yx * 0.17));
@@ -164,7 +164,7 @@ vec3 heart = uHeart * (diffuseColor.rgb * vec3(2.5, 1.2, 3.0) + vec3(0.13, 0.025
 float away = smoothstep(700.0, 3000.0, distance(vRock, cameraPosition));
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${day ? '0.07, 0.075, 0.1' : '0.02, 0.05, 0.13'}) * (1.0 - ${day ? '0.4' : '0.9'} * smoothstep(0.0, 650.0, vRock.y)), 0.7 * away);
 diffuseColor.rgb += heart * (1.0 - 0.4 * away);
-diffuseColor.rgb += uVein.w * (1.0 - smoothstep(300.0, 1900.0, distance(vRock, uVein.xyz))) * (rock * vec3(1.0, 4.0, 5.0) + vec3(0.01, 0.12, 0.16));
+diffuseColor.rgb += uWaker.w * (1.0 - smoothstep(300.0, 1900.0, distance(vRock, uWaker.xyz))) * (rock * vec3(1.0, 4.0, 5.0) + vec3(0.01, 0.12, 0.16));
 float s = dot(q, vec2(0.003, 0.0045)) + 1.2 * vnoise(q * 0.004) + 0.1 * vnoise(q * 0.02);
 float seam = floor(s);
 float off = abs(s - seam - 0.5);
@@ -273,13 +273,13 @@ diffuseColor.rgb *= 1.0 + vSing * (1.8 * uHum + 2.5 * uSingGlow);`
 /** The real crystals and (`aMirror` = 1) their mirrored copies: over white, so the bloom takes them. */
 export function crystalMaterial(glow: GeodeGlow): THREE.MeshBasicMaterial {
   const material = new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(1.5, 1.5, 1.5) })
-  patchShader(material, 'mine-crystal', { ...lakeUniforms(), ...glow, uGem: chainLight.lit, uVein: VEIN_LIGHT }, {
+  patchShader(material, 'mine-crystal', { ...lakeUniforms(), ...glow, uGem: chainLight.lit, uWaker: WAKER_LIGHT }, {
     common: `${MIRRORED_VERTEX.common}\nattribute float aSing;\nvarying float vSing;`,
     project_vertex: `${MIRRORED_VERTEX.project_vertex}\nvSing = aSing;`,
   }, {
-    common: /* glsl */ `${MIRRORED_FRAGMENT.common}\nuniform float uGem;\nuniform vec4 uSing;\nuniform float uSingGlow;\nuniform float uHum;\nuniform vec4 uVein;\nvarying float vSing;`,
+    common: /* glsl */ `${MIRRORED_FRAGMENT.common}\nuniform float uGem;\nuniform vec4 uSing;\nuniform float uSingGlow;\nuniform float uHum;\nuniform vec4 uWaker;\nvarying float vSing;`,
     clipping_planes_fragment: MIRRORED_FRAGMENT.clipping_planes_fragment(CRYSTAL_MIRROR),
-    color_fragment: /* glsl */ `${SING_GLSL}\ndiffuseColor.rgb *= mirrorShow * (1.0 + 0.2 * uGem + 1.2 * uVein.w * step(distance(vMirrorWorld, uVein.xyz), 250.0));`,
+    color_fragment: /* glsl */ `${SING_GLSL}\ndiffuseColor.rgb *= mirrorShow * (1.0 + 0.2 * uGem + 1.2 * uWaker.w * step(distance(vMirrorWorld, uWaker.xyz), 250.0));`,
   })
   return material
 }

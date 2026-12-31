@@ -19,9 +19,9 @@ import { yawScaleMatrix } from '@/levels/environments/shared/yawScaleMatrix'
 import { buildDotTexture } from '@/levels/environments/shared/lampGlow'
 import { createRng } from '@/utils/rng'
 import { CART_LOOP, FLOOR_Y, GEODE_CENTRE, HALL_COLORS, HEADFRAME, LAKE, LAKE_SURFACE, ORE_STAMP, PULLEY_SCALE, lakeDepthShare, wakeStrength } from './config'
-import { type BakedLight, VEIN_LIGHT, buildCaveShell, buildFloorLight, buildGeode } from './caveShell'
+import { type BakedLight, WAKER_LIGHT, buildCaveShell, buildFloorLight, buildGeode } from './caveShell'
 import { type MineLayout, mineLayout, mirrorY, mirrored, mirroredBeam, shiftBell, showsInLake, workLamps } from './mineLayout'
-import { veinHeart, veinLight } from './lakeCrossing'
+import { WAKERS, wakerLight, wakerPlace } from './lakeCrossing'
 import { SHIFT_METER, machineStart } from './ghostShift'
 import { STAMP_CLOCK, type StampClock, cartPlaces, stampLifts, tickStampClock } from './ghostShift.hot'
 import {
@@ -163,7 +163,7 @@ export default function MineFeatures({ track, mechanics, atmosphere }: BiomeFeat
   const layout = useMemo(() => mineLayout(track), [track])
   const shift = useMemo(() => {
     const bell = shiftBell(track)
-    return { bell, carts: machineStart(track, bell, CART_LOOP.x, CART_LOOP.z), stamp: machineStart(track, bell, ORE_STAMP.x, ORE_STAMP.z) }
+    return { bell, wakers: WAKERS.map((w) => wakerPlace(track, bell, w)), carts: machineStart(track, bell, CART_LOOP.x, CART_LOOP.z), stamp: machineStart(track, bell, ORE_STAMP.x, ORE_STAMP.z) }
   }, [track])
 
   const assets = useMemo(() => {
@@ -265,10 +265,6 @@ export default function MineFeatures({ track, mechanics, atmosphere }: BiomeFeat
   useDispose(assets)
 
   useEffect(() => {
-    VEIN_LIGHT.value.set(...veinHeart(track, shift.bell), 0)
-  }, [track, shift])
-
-  useEffect(() => {
     DARK_LIT.value = +day
     return () => {
       DARK_LIT.value = 0
@@ -280,7 +276,9 @@ export default function MineFeatures({ track, mechanics, atmosphere }: BiomeFeat
   useFrame(({ clock: frame, camera }) => {
     assets.uTime.value = sceneSeconds(frame.elapsedTime)
     const along = distanceAtT(track, rideProgress())
-    VEIN_LIGHT.value.w = veinLight(along - shift.bell)
+    const near = along < shift.bell ? 0 : 1
+    const [x, y, z] = shift.wakers[near]
+    WAKER_LIGHT.value.set(x, y, z, wakerLight(WAKERS[near], along - shift.bell))
     const ridden = ghostShift ? along : -1
     assets.uShift.value = ridden
     const i = indexAtT(track, rideProgress())

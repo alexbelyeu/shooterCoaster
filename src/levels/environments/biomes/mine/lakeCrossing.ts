@@ -14,22 +14,27 @@ export const CROSSING = {
   gate: { past: 1530, ribs: 2, every: 110, foot: 84, apex: 170 },
 } as const
 
-/**
- * The crystal that has broken into the drift, leaning over the car from both sides at 18 s (#2906), in arc distance past the
- * bell: where it starts, its ribs, and where the car wakes it (`veinLight`, #3200).
- */
-export const VEIN = { past: -564, ribs: 4, every: 36, apex: 218, wakes: -1330 } as const
-/** The arc distance its light takes to come up and to die away: under a second each, so it is no flash. */
-const VEIN_EASE = 120
+/** The crystal that has broken into the drift, leaning over the car from both sides at 18 s (#2906), in arc distance past the bell: where it starts, and its ribs. */
+export const VEIN = { past: -564, ribs: 4, every: 36, apex: 218 } as const
 
-/** How lit the vein is, 0..1, with the car `past` the shift bell: it wakes as the car comes out over the pit and sleeps again behind it. */
-export function veinLight(past: number): number {
-  const behind = VEIN.past + VEIN.ribs * VEIN.every
-  return Math.min(clamp01((past - VEIN.wakes) / VEIN_EASE), clamp01(1 - (past - behind) / VEIN_EASE))
+/**
+ * The crystals that wake as the car comes near and light the roof until it is past them (#3200), in arc distance past the bell:
+ * the drift's vein, as the car comes out over the pit, and the lake's gate, once it is through the hoist.
+ */
+export const WAKERS = [
+  { from: -1330, to: VEIN.past + VEIN.ribs * VEIN.every, middle: VEIN.past + ((VEIN.ribs - 1) * VEIN.every) / 2, apex: VEIN.apex },
+  { from: 1180, to: CROSSING.gate.past + CROSSING.gate.ribs * CROSSING.gate.every, middle: CROSSING.gate.past + CROSSING.gate.every / 2, apex: CROSSING.gate.apex },
+] as const
+/** The arc distance their light takes to come up and to die away: over half a second each, so it is no flash. */
+export const WAKE_EASE = 120
+
+/** How lit waker `w` is, 0..1, with the car `past` the shift bell. */
+export function wakerLight(w: (typeof WAKERS)[number], past: number): number {
+  return Math.min(clamp01((past - w.from) / WAKE_EASE), clamp01(1 - (past - w.to) / WAKE_EASE))
 }
 
-/** The middle of the vein, under its ribs' tips: where its light comes from. */
-export const veinHeart = (t: ArcTable, bellS: number): V3 => beside(t, bellS + VEIN.past + ((VEIN.ribs - 1) * VEIN.every) / 2, 0, 0, VEIN.apex)
+/** Where a waker's light comes from: its middle, at its ribs' tips. */
+export const wakerPlace = (t: ArcTable, bellS: number, w: (typeof WAKERS)[number]): V3 => beside(t, bellS + w.middle, 0, 0, w.apex)
 
 type Into = Pick<MineLayout, 'beams' | 'lanterns' | 'crystals' | 'pulleys' | 'drips'>
 
