@@ -16,7 +16,7 @@ export const level2: LevelConfig = {
   nightDescription: 'Hit a falling star, if you can',
   order: 2,
   biome: 'desert',
-  maxScore: 34 * 20 + 155 * 15 + 7 * 15 + 4 * 20 + 2 * 60 + 4 * 40 + 400 + 16 * 35 + ENCORE_POINTS + CHAMPION.score, // 3190 (7 sand wakes unearthed, 4 scorpions buried) + the Giant Scorpion's claws, tail segments and reward (bossSpecs.ts) = 3870, + tricks = 4430, + the encore's prizes (#2686) = 4550, + the champion = 4670
+  maxScore: 34 * 20 + 159 * 15 + 7 * 15 + 4 * 20 + 2 * 60 + 4 * 40 + 400 + 16 * 35 + ENCORE_POINTS + CHAMPION.score, // 3250 (7 sand wakes unearthed, 4 scorpions buried) + the Giant Scorpion's claws, tail segments and reward (bossSpecs.ts) = 3930, + tricks = 4490, + the encore's prizes (#2686) = 4610, + the champion = 4730
   message: 'Ready for this one?',
   nextLevel: 'level3',
   // The ride kit's dark ride (#864, `desertTrack.ts`): a lift hill, the drop into the Pyramid, a jump gap between mesas.
@@ -35,15 +35,16 @@ export const level2: LevelConfig = {
     // then small trackside scorpion packs (23, 26 and 29 s) between wide crow Vs (25 and 28 s). The Giant Scorpion comes
     // at 34 s: its claws and tail across the flats' slalom, then it ploughs on under the sand, its stinger up to be shot at (#2354, #2424, #2910), and that falls only in the sinkhole
     // that opens beside the final lift (#1365, `scorpionSinkhole.ts`), or, missed there, opens again ahead (#2335), the run ending 2 s after the kill (`endsRun`, #2012); a
-    // small V of crows, 2 s from sight, fills the drop out of the esses (27 s) and the boss's tell (31 and 32 s, #2509), then small rows on the rider's look at 38, 40, 42 and 45 s and
+    // small V of crows, 2 s from sight, fills the drop out of the esses (27 s) and the boss's tell (30 and 31 s, #2509, #3208), then small rows on the rider's look at 37, 38, 42 and 45 s and
     // close Vs at 44 and 47 s carry the fight (#2322, #2424; in sight from 45.5 s, as its claw leaves an upright phone's frame, #3105), and pairs at 49, 51, 54 and 56 s fly for a rider who hasn't beaten it by then (#3093).
-    // At 36, 39 and 40 s pairs come in from beyond the scorpion (#3139), its shut moments: the nearest thing is what the rider shoots, so more of them hold its fall back (#3141).
+    // From 38 s threes come in from beyond the scorpion (#3139): the nearest thing is what the rider shoots, so more of them hold its fall back (#3141).
+    // None is due between 36 and 38 s: by night the rider needs every shot then for its tail, or the sky stays dark and one picture holds for 5 s (#3208).
     // #1059 (skill): more come than a player can shoot, and they don't wait. Crows fly off (`CROW_FLEE`) and scorpions
     // burrow (`SAND_BURROW`) unscored soon after the rider sees them, so a missed one is a lost score, and every wave
     // stands wide (`formationSpread`) so a shot takes aim, not a sweep down one clump.
     // #2862: an upright phone sees few of the wide Vs, so 28 of their crows fly in on the
     // rider's look instead (`crowsAhead`), a second or two before the ride would run dry (one is shootable 1.4 to 2 s after its second).
-    // #3151: 19 more of the Vs' crows fly there at 3, 4 and 5 s (in the gap of sky right of the bowed king), 7, 12 and 13 s (down the
+    // #3151: 18 more of the Vs' crows fly there at 3, 4 and 5 s (in the gap of sky right of the bowed king), 7, 12 and 13 s (down the
     // passage; the pair at 12 starts far off, so it is shot last), and 17, 19 and 21 s. The last V keeps 10: with 12 the crows left over delay the boss's fall
     // on a desktop, and with 8 a phone runs dry as he comes.
     // #1361: the two packs on the open sand, at the station and before the door, send some of theirs as sand wakes
@@ -83,7 +84,7 @@ export const level2: LevelConfig = {
     ],
     boss: 'giantScorpion',
     bossAt: 34,
-  }), [[3, 4, 5], crowsAhead(2, 190, 500, 130)], [[7, 17, 19], crowsAhead(2)], [[21], crowsAhead(3, 150, 900)], [[12], crowsAhead(2, 0, 800)], [[13], crowsAhead(2, 0, 500)], [[27], crowsAhead(5, -75, 900, 300)], [[38, 40], crowsAhead(2)], [[42], crowsAhead(3)], [[44], crowV(3, 3)], [[45], crowsAhead(2)], [[47], crowV(5, 3)], [[49, 51, 54, 56], crowsAhead(2)], [[31], crowV(3, 5)], [[32], crowV(2, 5)], [[36, 39, 40], crowsAhead(2, 250, 1300)]),
+  }), [[3, 4, 5], crowsAhead(2, 190, 500, 130)], [[7, 17, 19], crowsAhead(2)], [[21], crowsAhead(2, 150, 900)], [[12], crowsAhead(2, 0, 800)], [[13], crowsAhead(2, 0, 500)], [[27], crowsAhead(3, -75, 900, 300)], [[38], crowsAhead(2)], [[42], crowsAhead(3)], [[44], crowV(3, 3)], [[45], crowsAhead(2)], [[47], crowV(2, 3)], [[49, 51, 54, 56], crowsAhead(2)], [[30], crowsAhead(3, 400, 1300)], [[30], crowV(2, 5)], [[31], crowV(3, 5)], [[31], crowsAhead(2, 400, 1000)], [[38, 39], crowsAhead(3, 250, 1300)], [[37], crowsAhead(5, 450, 700, 300)], [[46], crowsAhead(2, 250, 1300)]),
   champion: true,
   starThresholds: STAR_SHARES,
   environment: {},

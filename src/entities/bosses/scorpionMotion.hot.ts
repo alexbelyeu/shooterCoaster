@@ -286,12 +286,13 @@ function pickFrom(out: Perch, input: PerchInput, config: PerchConfig, mustSee: b
   return false
 }
 
-/** Where it may stand on the rider's look in one view: `far` ahead for choice, `side` apart across it, its open parts at most `off` from it (shares of the distance); `whole`: it bursts out where all of it shows if it can. */
+/** Where it may stand on the rider's look in one view: `far` ahead for choice, `side` apart across it, its open parts at most `off` from it (shares of the distance); `whole`: it bursts out where all of it shows if it can; `every`: it moves to where every open part shows if it can. */
 export interface StandView {
   far: number
   side: number
   off: number
   whole: boolean
+  every?: boolean
 }
 
 /** Where it stands on the rider's look (#2286, #2354), `nearest` to `farthest` ahead: the near sand is all a rider low in a valley sees. */
@@ -312,13 +313,13 @@ export const STAND = {
   stationSide: 0.12,
   wide: { far: 800, side: 0.14, off: 0.3, whole: true },
   /** An upright phone's: any further off, the slalom's tower stands before it at 39 s (#3139). */
-  narrow: { far: 600, side: 0.08, off: 0.12, whole: false },
+  narrow: { far: 600, side: 0.08, off: 0.12, whole: false, every: true },
   /** Under the sand (`PLOUGH`), only its stinger showing; a wide view leaves it room to step out from behind the old town (#2973). */
   plough: { far: 500, side: 0.08, off: 0.12, whole: false },
   ploughWide: { far: 500, side: 0.14, off: 0.3, whole: false },
 } as const
 
-const OPEN_UP = 80
+export const OPEN_UP = 80
 
 /** How high its open parts stand over sand at `ground`, its body's at `bodyGround`: the claws keep the body's level, so up a dune a crest hides them sooner (#2973). */
 export function openPartY(ground: number, bodyGround: number): number {
@@ -334,10 +335,12 @@ export function standOnLook(stand: Stand, perch: Perch, input: PerchInput, openX
   const { camera, forwardX, forwardZ } = input
   const lean = openZ * forwardX - openX * forwardZ
   if (stand.on && Math.abs(stand.side + lean) <= view.off * stand.ahead && standsAt(input, stand, openX, openZ, false)) {
-    const crowded = view.whole && stand.ahead < STAND.crowds
-    stand.backS = crowded && findSpot(stand, input, openX, openZ, lean, view, view.far, false) ? stand.backS + dt : 0
+    const better = view.every
+      ? !standsAt(input, stand, openX, openZ, true) && findSpot(stand, input, openX, openZ, lean, view, STAND.nearest, true)
+      : view.whole && stand.ahead < STAND.crowds && findSpot(stand, input, openX, openZ, lean, view, view.far, false)
+    stand.backS = better ? stand.backS + dt : 0
     if (stand.backS > STAND.backAfterS) take(stand)
-  } else if ((view.whole && !stand.on && findSpot(stand, input, openX, openZ, lean, view, STAND.nearest, true)) || findSpot(stand, input, openX, openZ, lean, view, STAND.nearest, false)) {
+  } else if (((view.every || (view.whole && !stand.on)) && findSpot(stand, input, openX, openZ, lean, view, STAND.nearest, true)) || findSpot(stand, input, openX, openZ, lean, view, STAND.nearest, false)) {
     take(stand)
   } else return false
   standAt(perch, stand, camera.x, camera.z, forwardX, forwardZ)

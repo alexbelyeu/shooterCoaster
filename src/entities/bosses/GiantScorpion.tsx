@@ -23,7 +23,7 @@ import {
 } from './giantScorpionAssets'
 import {
   SCORPION_BODY, SCORPION_RISE, firstSlot, lungeAmount, lungeImpactBetween, scorpionPartShut, pickPerch, riseOffset, firstRiseHeld,
-  ACROSS_YAW, pivotOnLook, roomAcross, carryWithLook, easeTurn, strikeClock, SCORPION_NIGHT, tailBroken, STRIKE_HOLD, STRIKE_WINDOW, windupDue, STAND, standOnLook, openPartY, type Stand, type Perch, type PerchInput, type RiderView,
+  ACROSS_YAW, pivotOnLook, roomAcross, carryWithLook, easeTurn, strikeClock, SCORPION_NIGHT, tailBroken, STRIKE_HOLD, STRIKE_WINDOW, windupDue, STAND, standOnLook, OPEN_UP, openPartY, type Stand, type Perch, type PerchInput, type RiderView,
 } from './scorpionMotion.hot'
 import { advanceGait, createTailPose, faceYaw, footStep, layTail, standGround, type FootStep } from './scorpionGait.hot'
 import { SCORPION_TAIL } from './bossBodies'
@@ -190,7 +190,22 @@ export default function GiantScorpion(props: BossProps) {
     }
     /** For `standOnLook`: only spots in the frame, seen over the dunes. */
     const jetties = jettyScreens(layoutJetties(track))
-    const seenInput: PerchInput = { ...input, seen: (x, z, whole = false) => inFrame(camera, groundFn, behindTown ? null : jetties, x, z, openX, openZ, whole) }
+    const seenInput: PerchInput = { ...input, seen: (x, z, whole = false) => (
+      whole && isNarrow(camera) ? everyPartInFrame(x - openX, z - openZ) : inFrame(camera, groundFn, behindTown ? null : jetties, x, z, openX, openZ, whole)
+    ) }
+    /** The open weak points off its body and over its sand (`openSeen`), so an upright phone gets both claws or the whole tail where there is room (#3208). */
+    const openParts = GIANT_SCORPION.weakPoints.map(() => ({ x: 0, y: 0, z: 0 }))
+    let openCount = 0
+    const everyPartInFrame = (x: number, z: number): boolean => {
+      const ground = groundFn(x, z)
+      for (let i = 0; i < openCount; i++) {
+        const p = openParts[i]
+        _spot.set(x + p.x, ground + p.y, z + p.z)
+        if (!pointInFrame(camera, _cam, groundFn, _spot.x, _spot.y, _spot.z, WEAK_POINT_NDC)) return false
+        if (jettyHides(jetties, JETTY, _cam, _spot, 0)) return false
+      }
+      return true
+    }
     const look = { heading: new THREE.Vector3(), headed: false }
     const perch: Perch = { x: 0, z: 0, slot: 0, sign: 1 }
     /** An upright phone has little room to step round the old town and the station: behind them will do there when no other spot does. */
@@ -256,6 +271,7 @@ export default function GiantScorpion(props: BossProps) {
       // By index, not `for…of parts`: that allocates an iterator and an entry array per weak point every frame (hard rule 8).
       const wps = state.spec.weakPoints
       const phase = currentPhase(state)
+      const ground = groundFn(lastX, lastZ)
       let seen = false
       let n = 0
       let dx = 0
@@ -264,14 +280,18 @@ export default function GiantScorpion(props: BossProps) {
       for (let i = 0; i < wps.length; i++) {
         if (state.hp[i] <= 0 || wps[i].phase !== phase || !partAt(frame, i)) continue
         if (!scorpionPartShut(wps, state.hp, i, next, night)) {
-          dx += _wp.x - lastX
-          dz += _wp.z - lastZ
-          n++
+          const part = openParts[n++]
+          part.x = _wp.x - lastX
+          part.y = Math.max(OPEN_UP, _wp.y - ground)
+          part.z = _wp.z - lastZ
+          dx += part.x
+          dz += part.z
         }
         if (scorpionPartShut(wps, state.hp, i, strike, night)) continue
         // The top of its hit sphere: a stinger half in the sand is still a target, not a reason to burrow again.
         seen ||= pointInFrame(camera, _cam, groundFn, _wp.x, _wp.y + wps[i].radius, _wp.z, WEAK_POINT_NDC)
       }
+      openCount = n
       if (n > 0) {
         openX = dx / n
         openZ = dz / n
