@@ -94,6 +94,13 @@ vec2 slope = sw.xy * (1. - smoothstep(6., 24., waterPx) * 0.85);
 slope += noiseSlope(waterXZ * 0.05 + uTime * vec2(0.12, 0.05)) * 0.2 * (1. - smoothstep(2.5, 9., waterPx));
 slope += noiseSlope(mat2(0.8, 0.6, -0.6, 0.8) * waterXZ * 0.13 - uTime * vec2(0.07, 0.17)) * 0.12
        * (1. - smoothstep(1., 3.5, waterPx));
+// Close up the swell alone mirrors the sun in smears wider than the car (#3207): fine ripples break them into glints.
+vec2 swellSlope = slope;
+float nearWater = 1. - smoothstep(.5, 1.6, waterPx);
+if (nearWater > 0.) {
+  slope += noiseSlope(waterXZ * .45 + uTime * vec2(.5, -.3)) * .16 * nearWater;
+  slope += noiseSlope(mat2(.6, .8, -.8, .6) * waterXZ * 1.4 - uTime * vec2(.6, .9)) * .14 * (1. - smoothstep(.1, .35, waterPx));
+}
 vec3 waterNormal = normalize(vec3(-slope.x, 1., -slope.y));
 normal = normalize((viewMatrix * vec4(waterNormal, 0.)).xyz);
 // Whitecaps where the swells stack into a crest, broken up by the lace, gone before they'd shimmer.
@@ -112,12 +119,14 @@ const fragmentGlitter = /* glsl */ `
 #endif
 float sunNH = max(dot(waterNormal, normalize(uSunDir + waterView)), 0.);
 // Bright enough for bloom, not so bright the sun path out-shines a target in front of it.
-float glint = pow(sunNH, 1500.) * 3.5 + pow(sunNH, 140.) * 0.15;
-outgoingLight += uSunColor * glint;
+// The wide lobe and the sun lamp's own highlight are soft white patches up close, so there the glints stand alone.
+float softSun = 1. - smoothstep(.6, 3., waterPx);
+float glint = pow(sunNH, 1500.) * 3.5 + pow(sunNH, 140.) * 0.15 * (1. - softSun);
+outgoingLight += uSunColor * glint - reflectedLight.directSpecular * softSun;
 // Plankton lit by the chain (#2619), out to uGlow from the rider: bright threads on a darker sea, so what swims there still stands out.
 float lit = 1. - smoothstep(.6, 1., waterDist / max(uGlow, 1.));
 outgoingLight *= 1. - .4 * lit;
-lit *= (.2 + uGlow / 5200.) * pow(1. - abs(2. * vnoise(waterXZ * .035 + slope * 2. + uTime * .06) - 1.), 7.);
+lit *= (.2 + uGlow / 5200.) * pow(1. - abs(2. * vnoise(waterXZ * .035 + swellSlope * 2. + uTime * .06) - 1.), 7.);
 outgoingLight += vec3(.05, .7, .35) * lit;
 diffuseColor.a = min(1., diffuseColor.a + glint + lit);
 diffuseColor.a = max(diffuseColor.a, 1. - smoothstep(${HOLE_FADE}, ${HOLE_FADE} * 1.6, holeR)) * smoothstep(1., ${HOLE_FADE}, holeR);

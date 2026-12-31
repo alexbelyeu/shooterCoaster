@@ -6,7 +6,7 @@ import { sfx } from '@/audio/sfx'
 import { registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
 import { eventBus } from '@/core/EventBus'
 import { levelSeconds } from '@/core/gameClock'
-import { DEATH_STYLES } from '@/effects/deathStyles'
+import { KITE_RAIDER_DEATH_STYLE, STORM_PUFF_DEATH_STYLE } from '@/effects/worldDeathStyles/sky'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { joinEnemy } from '@/entities/spawning/joinEnemy'
 import { SLIP_THE_MOORINGS } from '@/levels/scoring'
@@ -93,7 +93,7 @@ function createRun(drawnBy: () => THREE.Object3D | null) {
       const released = cutLine(state, i, t)
       cutAt[i] = t
       unregisterCollisionTarget(id)
-      getExplosionPool()?.explode(at, DEATH_STYLES.stormPuff)
+      getExplosionPool()?.explode(at, STORM_PUFF_DEATH_STYLE)
       if (released) {
         sfx().trackSwitch()
         sfx().starChime(1)
@@ -101,7 +101,7 @@ function createRun(drawnBy: () => THREE.Object3D | null) {
       return true
     })
   })
-  const crates = Array.from({ length: CRATE_COUNT }, (_, i) => prizeTarget(crateId(i), CRATE_HIT_RADIUS, SLIP_THE_MOORINGS.crateScore, DEATH_STYLES.kiteRaider, drawnBy))
+  const crates = Array.from({ length: CRATE_COUNT }, (_, i) => prizeTarget(crateId(i), CRATE_HIT_RADIUS, SLIP_THE_MOORINGS.crateScore, KITE_RAIDER_DEATH_STYLE, drawnBy))
   const live = crates.map(() => false)
 
   let rope: THREE.BufferAttribute

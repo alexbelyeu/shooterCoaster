@@ -6,6 +6,7 @@ import type { KillBonus } from './killPop'
 import { useEnemyRandom } from './enemyRandom'
 import { flyBack } from './leftBehind.hot'
 import { useGameStore } from '@/store/useGameStore'
+import type { DeathStyle } from '@/effects/deathStyles'
 import { setFlashMaterial } from './hitFlash'
 import { useMarch } from './useMarch'
 import { useSlipAway } from './useSlipAway'
@@ -31,6 +32,7 @@ const tagFlinch = (mesh: THREE.Mesh | null) => {
 }
 
 type FlapBirdProps = EnemyProps & {
+  deathStyle?: DeathStyle
   /** Climbs out of the frame, unscored, once seen this long (the crow, #1059); without it, it stays. */
   flee?: SlipAway
   /** Answers a scorpion's kill nearby (the crow, #1366, `carrion.hot.ts`): spirals down to it, stands, lifts off. */

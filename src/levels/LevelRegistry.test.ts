@@ -147,8 +147,8 @@ describe('LevelRegistry', () => {
       // of the lull before it (#2259) by the boss.
       const delays = level.enemies.filter((w) => spreadsAlongRide(w) && !inFight(level, w) && !inLull(level, w)).map((w) => w.spawnDelay ?? 0)
       expect(delays[0]).toBe(0)
-      // Level 1's rings over the rails (#2466), level 2's crows to the boss (#2509), level 4's cave skuas (#2727, #3149), level 5's embers on an upright phone's look (#3175), level 7's lead of Street Sweep (#2736) and its four rings before the lull (#3095), level 8's temple extras (#2690) and the four ahead of The Flock (#3019) and level 10's five over the first turn (#2776) and six over the lift (#2906) come after the paced waves in the list, between them in time.
-      const paced = delays.slice(0, delays.length - ({ level1: 5, level2: 2, level4: 3, level5: 12, level7: 6, level8: 4, level10: 2 }[level.id] ?? 0))
+      // Level 1's rings over the rails (#2466), level 2's crows to the boss (#2509), level 4's cave skuas (#2727, #3149) and the one in the ridge's dip (#3201), level 5's embers on an upright phone's look (#3175), level 7's lead of Street Sweep (#2736) and its four rings before the lull (#3095), level 8's temple extras (#2690) and the four ahead of The Flock (#3019) and level 10's five over the first turn (#2776) and six over the lift (#2906) come after the paced waves in the list, between them in time.
+      const paced = delays.slice(0, delays.length - ({ level1: 5, level2: 2, level4: 5, level5: 12, level7: 6, level8: 4, level10: 2 }[level.id] ?? 0))
       expect([...paced].sort((a, b) => a - b)).toEqual(paced)
       const finaleAt = level.boss ? level.boss.at : delays[delays.length - 1]
       const waves = level.boss ? delays : delays.slice(0, -1)
@@ -503,13 +503,13 @@ describe('computeStars', () => {
   // the second and not the third. Re-measure and update the row when a level's roster or scoring moves.
   // Measured 24 Dec 2026 on main at 54d39c30, trick shots in (#2498); level 2 with #2509's crows; level 5 at #2511 on top of 1d9e38e3's
   // moved embers, whose Titan throws two more drakes and an ember and has a hit less on each vent; level 8 at #2562, its toucans out of the trees after #2507's Guardian
-  // throwing more blocks; level 6 at #2541, its helix's dust moved; level 4 at #2512, snowmen off the Yeti's cliffs, again at #3149, two skuas fewer in two of its ridge's rings and four more in its cave; level 3 at
+  // throwing more blocks; level 6 at #2541, its helix's dust moved; level 4 at #2512, snowmen off the Yeti's cliffs, again at #3149, two skuas fewer in two of its ridge's rings and four more in its cave, and at #3201, its skuas moved for the walrus and the cave; level 3 at
   // #2514, its Kraken's eye down to 5 shots with jellies in his grip; levels 2, 3 and 10 with the encore (#2686); levels 4, 5 and 6 likewise, and the champions of 4 and 5 (#2695); level 9 at #2694, its sky kept busy into the Fortress; level 7 at #2736, its phone sky likewise; level 3 again at #2655, its anglerfish, level 6, its chalk bag rat, and level 7, its street sweeper; level 9 again with its champion and encore (#2695); levels 7 and 8 with their encores (#2695), level 8 with its champion too; levels 2, 6 and 9 at #2862, waves moved into a phone's view; level 8 at #3019, snapjaws by its rails under the Guardian; level 3 at #3142, its last seconds before the Kraken kept busy on a phone; no other level's config moved.
   const REVIEWED: Record<string, { weak: number; default: number }> = {
     level1: { weak: 0.97, default: 3.1 },
     level2: { weak: 1.1, default: 3.25 },
     level3: { weak: 0.71, default: 2.85 },
-    level4: { weak: 1.03, default: 3.16 },
+    level4: { weak: 1.04, default: 3.24 },
     level5: { weak: 0.7, default: 3.48 },
     level6: { weak: 1.1, default: 3.55 },
     level7: { weak: 0.54, default: 3.01 },
@@ -604,14 +604,14 @@ describe('nextStar', () => {
 })
 
 /**
- * Few enemies at the end of the last wave's window, up to the boss's arrival: level 2's crows over the city (#2509), level 3's fish out of the corkscrew (#2465), level 4's skuas up the valley (#2564), level 5's
+ * Few enemies at the end of the last wave's window, up to the boss's arrival: level 2's crows over the city (#2509), level 3's fish out of the corkscrew (#2465), level 4's skuas round the helix and up the valley (#2564, #3201), level 5's
  * embers from the heaving lake (#2470), level 7's stragglers (#2259, #2736), level 8's small Vs
  * and snapjaws round the helix (#2289, from 34 s since #2328, #3019), level 10's rings onto the geode straight (#2469) and its fleeing bats (#2290).
  */
 const LULL: Record<string, { from: number; count: number }> = {
   level3: { from: 35, count: 3 },
   level5: { from: 37, count: 8 },
-  level4: { from: 36, count: 4 },
+  level4: { from: 34, count: 4 },
   level7: { from: 34, count: 4 },
   level1: { from: 34, count: 5 },
   level2: { from: 32, count: 3 },

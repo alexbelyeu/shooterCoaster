@@ -3,14 +3,14 @@ import type { BiomeType } from '@/types/level'
 import {
   ARCADE_SOUNDS, keyNote, WHISTLE_LENGTHS_S, FIREWORK_SFX, type ArcadeSoundId, type KillSound, type MusicKey,
 } from '../sfxDesign'
-import { SFX_COLOUR, type GunVoice, type HitVoice, type KillAccent } from '../sfxColour'
+import { SFX_COLOUR } from '../sfxColour'
 import { createRng } from '@/utils/rng'
 import { hitDrum, playInstrument, toolbox, type SynthCore } from '../scrim/synth'
 import { FANFARE, bandFor, chord, run, type CueSet } from './cues'
-import { AMBIENCE_RECIPES, pour, type WorldAmbience } from './ambience'
-import { flecks, glide, hiss, layers, puff, ring, strike, thump, tone, type Layer, type Voice } from './layers'
+import { AMBIENCE_RECIPES, pour, type WorldAmbience, type WorldVoice } from './ambience'
+import { fall, flecks, glide, hiss, layers, puff, ring, strike, sweep, thump, tone, zap, type Voice } from './layers'
 
-const { G, F, O, perc, partial, noise, noiseSrc } = toolbox
+const { G, F, O, partial, noise, noiseSrc } = toolbox
 
 export interface BakeSpec {
   key: MusicKey
@@ -49,19 +49,6 @@ export interface Recipe {
   when?: (b: BakeSpec) => boolean
 }
 
-function zap(S: SynthCore, out: AudioNode, t: number, type: OscillatorType, fromHz: number, toHz: number, sweepS: number, tau: number, peak: number) {
-  const g = G(S)
-  const lp = F(S, 'lowpass', 6000, 0.8)
-  lp.connect(g).connect(out)
-  const end = perc(g.gain, t, { a: 0.001, tau, peak })
-  const o = O(S, type, fromHz, t, end)
-  o.frequency.setValueAtTime(fromHz, t)
-  o.frequency.exponentialRampToValueAtTime(toHz, t + sweepS)
-  lp.frequency.setValueAtTime(7000, t)
-  lp.frequency.exponentialRampToValueAtTime(900, t + sweepS * 1.2)
-  o.connect(lp)
-}
-
 /** Not the menus' bank: only a level hands out a prize gun. */
 const inLevel = (b: BakeSpec) => !!b.ambience
 const onTow = (b: BakeSpec) => b.biome === 'themePark'
@@ -78,19 +65,6 @@ function saw(S: SynthCore, out: AudioNode, t: number, len: number, from: number,
   for (const [hz, q] of bands) o.connect(F(S, 'bandpass', hz, q)).connect(g)
 }
 
-function sweep(S: SynthCore, out: AudioNode, t: number, s: number, fromHz: number, toHz: number, q: number, peak: number) {
-  const src = noiseSrc(S, t, t + s + 0.1)
-  const bp = F(S, 'bandpass', fromHz, q)
-  bp.frequency.setValueAtTime(fromHz, t)
-  bp.frequency.exponentialRampToValueAtTime(toHz, t + s)
-  const g = G(S)
-  g.gain.setValueAtTime(0, t)
-  g.gain.linearRampToValueAtTime(peak, t + Math.min(0.05, s / 4))
-  g.gain.setValueAtTime(peak, t + s - 0.04)
-  g.gain.linearRampToValueAtTime(0, t + s + 0.04)
-  src.connect(bp).connect(g).connect(out)
-}
-
 const fixed = (s: number) => () => s
 /** The world's set, or level 1's `FANFARE` for a bank baked without its ambience (the title, the results, a world not loaded yet). */
 const cues = (b: BakeSpec): CueSet => b.ambience?.cues ?? FANFARE
@@ -98,273 +72,96 @@ const cues = (b: BakeSpec): CueSet => b.ambience?.cues ?? FANFARE
 const cue = (id: Exclude<keyof CueSet, 'star'>): Recipe['render'] => (S, out, t, b) => cues(b)[id](bandFor(S, out, t, b), b)
 const hz = (midi: number) => 440 * Math.pow(2, (midi - 69) / 12)
 
-/** A falling zap, the other shape a gun is built from (`layers.ts`). */
-const fall = (type: OscillatorType, from: number, to: number, sweepS: number, tau: number, peak: number): Layer =>
-  (S, out, t, k) => zap(S, out, t, type, from * k, to * k, sweepS, tau, peak)
-
-/** Each world's gun (#1445): a transient (`click`, which the pickup guns take too), then a body and a short tail; `prize`, its prize gun's body (#2426). All gone in 150 ms; guns stay dry. */
-const GUN_VOICES: Record<GunVoice, { click: Voice; body: Voice; prize: Voice }> = {
-  // The blaster: a click, a square zap falling 1.1 kHz → 170 Hz, a sub punch and a breath of air.
-  blaster: {
-    click: [hiss('highpass', 3500, 0.7, 0.0005, 0.003, 0.9)],
-    body: [
-      fall('square', 1100, 170, 0.06, 0.02, 0.55),
-      tone('sine', 58, 0.001, 0.026, 0.8, 3, 0.012),
-      hiss('bandpass', 2200, 1.2, 0.001, 0.016, 0.35, 0.004),
+/**
+ * The gun, hit and kill of the worlds without one of their own in their chunk (`WorldAmbience.voice`): level 1's, which a world
+ * not drawn yet plays too, and the gym's and jungle's, whose chunks have no room for them (#3215).
+ */
+const VOICES: Partial<Record<BiomeType, WorldVoice>> & { themePark: WorldVoice } = {
+  themePark: {
+    // The blaster: a click, a square zap falling 1.1 kHz → 170 Hz, a sub punch and a breath of air.
+    gun: {
+      click: [hiss('highpass', 3500, 0.7, 0.0005, 0.003, 0.9)],
+      body: [
+        fall('square', 1100, 170, 0.06, 0.02, 0.55),
+        tone('sine', 58, 0.001, 0.026, 0.8, 3, 0.012),
+        hiss('bandpass', 2200, 1.2, 0.001, 0.016, 0.35, 0.004),
+      ],
+      // Confetti: a party popper's cork, then paper streamers fluttering out.
+      prize: [thump(185), ...flecks('bandpass', 5200, 3)],
+    },
+    // A bright metallic tink.
+    hit: [
+      tone('sine', 2900, 0.0005, 0.014, 0.6),
+      tone('sine', 4350, 0.0005, 0.008, 0.35),
+      tone('triangle', 1450, 0.0005, 0.01, 0.3),
+      hiss('bandpass', 6000, 1.5, 0.0005, 0.004, 0.5),
     ],
-    // Confetti: a party popper's cork, then paper streamers fluttering out.
-    prize: [thump(185), ...flecks('bandpass', 5200, 3)],
+    // The prize counter's ding: a bell on the fifth.
+    kill(S, out, t, b) {
+      playInstrument(S, out, 'bell', t + 0.02, 0.15, keyNote(b.key, 4, 1), 0.6)
+      partial(S, out, t + 0.02, hz(keyNote(b.key, 4, 3)), { a: 0.0005, tau: 0.03, peak: 0.2 })
+    },
   },
-  // A six-gun: a hard crack, a wooden bark, a thin ricochet whine falling off it.
-  sixgun: {
-    click: [hiss('highpass', 2400, 0.9, 0.0003, 0.004, 1)],
-    body: [
-      hiss('bandpass', 950, 2.2, 0.0008, 0.012, 0.85, 0.002),
-      tone('sine', 72, 0.001, 0.02, 0.75, 2.6, 0.01),
-      tone('triangle', 2300, 0.002, 0.018, 0.22, 1.45, 0.03, 0.012),
+  gym: {
+    // A rubber band's thwip: a clap's three slaps, a fast-falling sine snap and a snare's crack.
+    gun: {
+      click: [
+        hiss('bandpass', 1250, 1.1, 0.0005, 0.003, 0.85),
+        hiss('bandpass', 1250, 1.1, 0.0005, 0.003, 0.7, 0.006),
+        hiss('bandpass', 1250, 1.1, 0.0005, 0.003, 0.55, 0.012),
+      ],
+      body: [
+        tone('sine', 210, 0.001, 0.02, 0.85, 3.2, 0.008),
+        hiss('highpass', 2200, 0.6, 0.001, 0.012, 0.45, 0.002),
+        tone('triangle', 330, 0.001, 0.012, 0.3),
+      ],
+      // The Chalk Line: the taut string snapped, a puff of chalk off it.
+      prize: [glide('sawtooth', 294, 1.5, 0.5), ring('triangle', 882), puff('highpass', 4800, 0.004, 0.4)],
+    },
+    // A rubber smack: a slap of noise and a short square bump.
+    hit: [
+      hiss('bandpass', 1500, 1.4, 0.0005, 0.007, 0.9),
+      tone('square', 620, 0.0005, 0.01, 0.25, 1.7, 0.006),
     ],
-    // The Sidewinder: a rattlesnake's rattle over a slither down.
-    prize: [glide('triangle', 420, 3, 0.7), ...flecks('bandpass', 3400, 3)],
+    // A rep counted: a gated-snare thwack and a cowbell ping.
+    kill(S, out, t) {
+      hitDrum(S, out, 'gatesnare', t, 0.8)
+      hitDrum(S, out, 'cowbell', t + 0.04, 0.8)
+    },
   },
-  // A wet bloop: a rising sine bubble over a soft square drop.
-  bubble: {
-    click: [hiss('highpass', 4200, 0.6, 0.0005, 0.002, 0.7)],
-    body: [
-      tone('sine', 420, 0.001, 0.02, 0.85, 0.4, 0.012),
-      fall('square', 760, 210, 0.05, 0.016, 0.3),
-      tone('sine', 62, 0.001, 0.022, 0.7, 2.4, 0.01),
-      hiss('bandpass', 1300, 1.6, 0.002, 0.012, 0.25, 0.006),
+  jungle: {
+    // A blowpipe: a breathy puff, a hollow wooden knock and a soft thud.
+    gun: {
+      click: [hiss('bandpass', 1700, 0.7, 0.003, 0.008, 0.9)],
+      body: [
+        tone('triangle', 540, 0.001, 0.016, 0.75, 0, 0, 0.002),
+        tone('sine', 1490, 0.0005, 0.008, 0.3, 0, 0, 0.002),
+        tone('sine', 85, 0.001, 0.02, 0.6, 1.8, 0.01),
+      ],
+      // The Twin Fang: two darts a hair apart, the second a fourth lower.
+      prize: [ring('triangle', 880, 0.9), ring('triangle', 660, 0.9, 0.03), ...flecks('bandpass', 2600, 2), thump(110)],
+    },
+    // A wood block, high.
+    hit: [
+      tone('sine', 1180, 0.0005, 0.014, 0.7),
+      tone('sine', 3200, 0.0005, 0.006, 0.25),
+      hiss('bandpass', 1200, 5, 0.0005, 0.008, 0.3),
     ],
-    // The Harpoon: the launcher's thunk, the bolt's steel ring, the rope zipping out after it.
-    prize: [thump(88), ring('sine', 1175), ring('sine', 1890), glide('sawtooth', 1500, 0.3, 0.25)],
-  },
-  // Glassy and light: a very high snap, a bright triangle zap, inharmonic glass partials and only a breath of low end.
-  icicle: {
-    click: [hiss('highpass', 6500, 0.8, 0.0003, 0.003, 1)],
-    body: [
-      fall('triangle', 3400, 950, 0.05, 0.016, 0.6),
-      tone('sine', 5300, 0.0005, 0.014, 0.3),
-      tone('sine', 7450, 0.0005, 0.009, 0.2),
-      tone('sine', 110, 0.001, 0.014, 0.4, 2, 0.008),
-    ],
-    // The Snowball: a soft heavy whump and the snow's crunch, nothing that rings.
-    prize: [thump(96), puff('lowpass', 520, 0.002, 1), ...flecks('bandpass', 1900, 2)],
-  },
-  // Heavy and gritty: a grinding transient, a low sawtooth fall, a deep sub and a hammer's metal ring.
-  forge: {
-    click: [hiss('bandpass', 1800, 0.7, 0.0005, 0.005, 1)],
-    body: [
-      fall('sawtooth', 620, 95, 0.07, 0.02, 0.7),
-      tone('sine', 46, 0.001, 0.024, 0.95, 3, 0.012),
-      tone('sine', 1260, 0.0005, 0.012, 0.22),
-      tone('sine', 1830, 0.0005, 0.009, 0.16),
-    ],
-    // Wildfire: a gout of flame that swells after the strike, a low growl, embers cracking.
-    prize: [puff('bandpass', 620, 0.014, 3), glide('sawtooth', 72, 3, 1), ...flecks('bandpass', 4200, 3)],
-  },
-  // A rubber band's thwip: a clap's three slaps, a fast-falling sine snap and a snare's crack.
-  rubber: {
-    click: [
-      hiss('bandpass', 1250, 1.1, 0.0005, 0.003, 0.85),
-      hiss('bandpass', 1250, 1.1, 0.0005, 0.003, 0.7, 0.006),
-      hiss('bandpass', 1250, 1.1, 0.0005, 0.003, 0.55, 0.012),
-    ],
-    body: [
-      tone('sine', 210, 0.001, 0.02, 0.85, 3.2, 0.008),
-      hiss('highpass', 2200, 0.6, 0.001, 0.012, 0.45, 0.002),
-      tone('triangle', 330, 0.001, 0.012, 0.3),
-    ],
-    // The Chalk Line: the taut string snapped, a puff of chalk off it.
-    prize: [glide('sawtooth', 294, 1.5, 0.5), ring('triangle', 882), puff('highpass', 4800, 0.004, 0.4)],
-  },
-  // Crushed and filtered: a band-limited tick, a muffled square zap and a narrow telephone-band crackle.
-  lofi: {
-    click: [hiss('bandpass', 2800, 2.4, 0.0005, 0.003, 1)],
-    body: [
-      fall('square', 820, 150, 0.06, 0.018, 0.45),
-      hiss('bandpass', 1500, 3, 0.001, 0.014, 0.45, 0.003),
-      tone('sine', 55, 0.001, 0.022, 0.75, 2.5, 0.012),
-    ],
-    // The Live Wire: a spark jumping up, two close tones buzzing against each other, crackle.
-    prize: [glide('sawtooth', 2600, 0.15, 0.4), ring('square', 1976, 0.2), ring('square', 2093, 0.2), ring('sawtooth', 100, 0.6), ...flecks('highpass', 6000, 2)],
-  },
-  // A blowpipe: a breathy puff, a hollow wooden knock and a soft thud.
-  blowpipe: {
-    click: [hiss('bandpass', 1700, 0.7, 0.003, 0.008, 0.9)],
-    body: [
-      tone('triangle', 540, 0.001, 0.016, 0.75, 0, 0, 0.002),
-      tone('sine', 1490, 0.0005, 0.008, 0.3, 0, 0, 0.002),
-      tone('sine', 85, 0.001, 0.02, 0.6, 1.8, 0.01),
-    ],
-    // The Twin Fang: two darts a hair apart, the second a fourth lower.
-    prize: [ring('triangle', 880, 0.9), ring('triangle', 660, 0.9, 0.03), ...flecks('bandpass', 2600, 2), thump(110)],
-  },
-  // A flintlock: the flint's snap, a powder whoomph and a low boom.
-  flintlock: {
-    click: [hiss('highpass', 5200, 0.7, 0.0003, 0.002, 0.9)],
-    body: [
-      hiss('lowpass', 1300, 0.6, 0.002, 0.018, 0.95, 0.004),
-      tone('sine', 50, 0.002, 0.022, 0.85, 2.6, 0.012, 0.004),
-      hiss('bandpass', 3000, 1, 0.001, 0.01, 0.35, 0.004),
-    ],
-    // The Skyrocket: the fuse's fizz and a whistle climbing off a small thump.
-    prize: [thump(150), glide('triangle', 3200, 0.4, 1), puff('bandpass', 3800, 0.004, 2)],
-  },
-  // A pickaxe on ore: a hard metallic clink, a puff of rock dust and a dull thud.
-  pickaxe: {
-    click: [
-      tone('sine', 3150, 0.0003, 0.012, 0.6),
-      tone('sine', 4870, 0.0003, 0.007, 0.4),
-    ],
-    body: [
-      hiss('lowpass', 900, 0.7, 0.001, 0.016, 0.8, 0.002),
-      tone('sine', 66, 0.001, 0.02, 0.75, 2, 0.012),
-      hiss('bandpass', 2600, 1.5, 0.002, 0.01, 0.25, 0.01),
-    ],
-    // The Canary: two quick chirps, the second higher, over a hollow knock.
-    prize: [glide('sine', 2100, 0.7, 0.7), glide('sine', 2800, 0.7, 0.6, 0.03), ring('triangle', 330, 0.7)],
+    // A slit log drum on the tonic, a block answering on the fifth.
+    kill(S, out, t, b) {
+      const f = hz(keyNote(b.key, 0, -1))
+      partial(S, out, t, f, { a: 0.001, tau: 0.08, peak: 0.7, bend: 1.15, bendTau: 0.01 })
+      partial(S, out, t, f * 2.94, { a: 0.001, tau: 0.025, peak: 0.25 })
+      partial(S, out, t + 0.07, hz(keyNote(b.key, 4, 1)), { a: 0.001, tau: 0.03, peak: 0.4 })
+    },
   },
 }
 
-const gunOf = (b: BakeSpec) => GUN_VOICES[SFX_COLOUR[b.biome].gun]
-
-/** Each world's hit tick (#1445): short, high and dry, under the kills. */
-const HIT_VOICES: Record<HitVoice, Voice> = {
-  // A bright metallic tink.
-  tink: [
-    tone('sine', 2900, 0.0005, 0.014, 0.6),
-    tone('sine', 4350, 0.0005, 0.008, 0.35),
-    tone('triangle', 1450, 0.0005, 0.01, 0.3),
-    hiss('bandpass', 6000, 1.5, 0.0005, 0.004, 0.5),
-  ],
-  // A ricochet's falling ping.
-  ricochet: [
-    hiss('highpass', 4500, 0.7, 0.0003, 0.003, 0.6),
-    tone('triangle', 2500, 0.001, 0.018, 0.6, 1.6, 0.02),
-  ],
-  // A drop into water: a sine rising fast.
-  plip: [
-    tone('sine', 1900, 0.0008, 0.016, 0.7, 0.45, 0.008),
-    hiss('highpass', 6000, 0.5, 0.0005, 0.003, 0.3),
-  ],
-  // Struck glass: high inharmonic partials.
-  glass: [
-    tone('sine', 4100, 0.0004, 0.02, 0.55),
-    tone('sine', 6150, 0.0004, 0.012, 0.35),
-    tone('sine', 8900, 0.0004, 0.008, 0.25),
-  ],
-  // Iron on iron, lower and denser than the tink.
-  clank: [
-    tone('triangle', 1240, 0.0005, 0.014, 0.55),
-    tone('sine', 1770, 0.0005, 0.011, 0.4),
-    tone('sine', 2950, 0.0005, 0.008, 0.3),
-    hiss('bandpass', 3000, 1.2, 0.0005, 0.005, 0.5),
-  ],
-  // A rubber smack: a slap of noise and a short square bump.
-  smack: [
-    hiss('bandpass', 1500, 1.4, 0.0005, 0.007, 0.9),
-    tone('square', 620, 0.0005, 0.01, 0.25, 1.7, 0.006),
-  ],
-  // A filtered rim tick.
-  rimtick: [
-    tone('triangle', 1700, 0.0005, 0.008, 0.6),
-    hiss('bandpass', 2400, 4, 0.0005, 0.007, 0.8),
-  ],
-  // A wood block, high.
-  woodblock: [
-    tone('sine', 1180, 0.0005, 0.014, 0.7),
-    tone('sine', 3200, 0.0005, 0.006, 0.25),
-    hiss('bandpass', 1200, 5, 0.0005, 0.008, 0.3),
-  ],
-  // A taut stay plucked by the round: a short twang and a timber knock.
-  rope: [
-    tone('sawtooth', 690, 0.0005, 0.014, 0.3, 1.08, 0.01),
-    tone('sine', 1660, 0.0005, 0.01, 0.4),
-    hiss('bandpass', 2600, 1.5, 0.0005, 0.005, 0.55),
-  ],
-  // A chip off rock: a dull tick and grit.
-  stone: [
-    hiss('lowpass', 2600, 0.8, 0.0005, 0.007, 0.9),
-    tone('sine', 940, 0.0005, 0.009, 0.45),
-    tone('sine', 2750, 0.0005, 0.005, 0.3),
-  ],
-}
+const voiceOf = (b: BakeSpec) => b.ambience?.voice ?? VOICES[b.biome] ?? VOICES.themePark
+const gunOf = (b: BakeSpec) => voiceOf(b).gun
 
 /** How loud a world's accent sits against a kill family's body. */
 const ACCENT_GAIN = 0.7
-const ICE_CRACKS_S = [0, 0.009, 0.021, 0.028, 0.047] as const
-const BONE_RATTLE_S = [0, 0.018, 0.041, 0.06, 0.083] as const
-/** A worn record's crackle after the rimshot: [delay s, high-pass Hz], uneven. */
-const CRACKLE = [[0.034, 4100], [0.061, 5600], [0.097, 3300], [0.13, 4900], [0.171, 3800], [0.214, 5900]] as const
-
-/** Each world's colour on a kill (#1445), over the family's body; it rings out in ~0.3 s, inside every family's length. */
-const KILL_ACCENTS: Record<KillAccent, (S: SynthCore, out: AudioNode, t: number, b: BakeSpec) => void> = {
-  // The prize counter's ding: a bell on the fifth.
-  prize(S, out, t, b) {
-    playInstrument(S, out, 'bell', t + 0.02, 0.15, keyNote(b.key, 4, 1), 0.6)
-    partial(S, out, t + 0.02, hz(keyNote(b.key, 4, 3)), { a: 0.0005, tau: 0.03, peak: 0.2 })
-  },
-  // A wood crack, a twang pluck on the tonic and a ricochet ping off a rock.
-  twang(S, out, t, b) {
-    hitDrum(S, out, 'block', t, 1)
-    playInstrument(S, out, 'guitar', t + 0.015, 0.2, keyNote(b.key, 0, 0), 0.6)
-    partial(S, out, t + 0.03, 3300, { type: 'triangle', a: 0.001, tau: 0.04, peak: 0.4, bend: 1.5, bendTau: 0.05 })
-  },
-  // A rim click thrown into the echo on the sixteenth, twice, each throw darker.
-  dubThrow(S, out, t, b) {
-    for (let i = 0; i < 3; i++) {
-      const lp = F(S, 'lowpass', 5000 / (i + 1), 0.7)
-      lp.connect(out)
-      hitDrum(S, lp, 'rim', t + (i * b.beatS) / 4, 0.9 * Math.pow(0.5, i))
-    }
-  },
-  // Ice cracking (uneven crackles) and a celesta note on the third.
-  iceCrack(S, out, t, b) {
-    ICE_CRACKS_S.forEach((dt, i) => noise(S, out, t + dt, { type: 'highpass', f: 2600 + i * 500, q: 0.9, a: 0.0002, tau: 0.004, peak: 0.9 - i * 0.12 }))
-    playInstrument(S, out, 'celesta', t + 0.03, 0.15, keyNote(b.key, 2, 2), 0.6)
-  },
-  // An anvil's clang and a burst of steam.
-  anvil(S, out, t) {
-    strike([
-      tone('sine', 940, 0.0005, 0.09, 0.45),
-      tone('sine', 2590, 0.0005, 0.05, 0.3),
-      tone('sine', 4120, 0.0005, 0.03, 0.2),
-      hiss('highpass', 4800, 0.5, 0.025, 0.07, 0.5, 0.03),
-    ], S, out, t)
-  },
-  // A rep counted: a gated-snare thwack and a cowbell ping.
-  rep(S, out, t) {
-    hitDrum(S, out, 'gatesnare', t, 0.8)
-    hitDrum(S, out, 'cowbell', t + 0.04, 0.8)
-  },
-  // A filtered rimshot snap and a vinyl-crackle glitch.
-  vinyl(S, out, t) {
-    const bp = F(S, 'bandpass', 2000, 1.2)
-    bp.connect(out)
-    hitDrum(S, bp, 'rim', t, 1)
-    CRACKLE.forEach(([dt, f]) => noise(S, out, t + dt, { type: 'highpass', f, q: 0.7, a: 0.0002, tau: 0.0012, peak: 0.6 }))
-    hitDrum(S, out, 'glitch', t + 0.05, 0.4)
-  },
-  // A slit log drum on the tonic, a block answering on the fifth.
-  logDrum(S, out, t, b) {
-    const f = hz(keyNote(b.key, 0, -1))
-    partial(S, out, t, f, { a: 0.001, tau: 0.08, peak: 0.7, bend: 1.15, bendTau: 0.01 })
-    partial(S, out, t, f * 2.94, { a: 0.001, tau: 0.025, peak: 0.25 })
-    partial(S, out, t + 0.07, hz(keyNote(b.key, 4, 1)), { a: 0.001, tau: 0.03, peak: 0.4 })
-  },
-  // A ship's bell on the tonic and a sail snapping in the wind.
-  shipBell(S, out, t, b) {
-    playInstrument(S, out, 'bell', t + 0.02, 0.2, keyNote(b.key, 0, 1), 0.6)
-    for (let i = 0; i < 2; i++) noise(S, out, t + i * 0.03, { type: 'bandpass', f: 1000 - i * 250, q: 0.8, a: 0.001, tau: 0.012, peak: 0.6 - i * 0.2 })
-  },
-  // A pickaxe's clink, a bone rattle and a ghostly whoosh.
-  clink(S, out, t) {
-    partial(S, out, t, 3120, { a: 0.0003, tau: 0.04, peak: 0.35 })
-    partial(S, out, t, 4870, { a: 0.0003, tau: 0.025, peak: 0.2 })
-    BONE_RATTLE_S.forEach((dt, i) => noise(S, out, t + 0.02 + dt, { type: 'bandpass', f: 1900 - i * 120, q: 3, a: 0.0005, tau: 0.006, peak: 0.6 - i * 0.08 }))
-    sweep(S, out, t + 0.06, 0.22, 500, 2200, 3, 0.35)
-  },
-}
 
 /** By death style (`effects/deathStyles.ts`): what the enemy is made of. */
 const KILL_BODIES: Record<KillSound, { lengthS: number; voice: Voice }> = {
@@ -450,13 +247,13 @@ function killBody(sound: KillSound): Recipe {
       strike(body.voice, S, out, t)
       const accent = G(S, ACCENT_GAIN)
       accent.connect(out)
-      KILL_ACCENTS[SFX_COLOUR[b.biome].kill](S, accent, t, b)
+      voiceOf(b).kill(S, accent, t, b)
     },
   }
 }
 
 export const RECIPES: readonly Recipe[] = [
-  // The world's gun (`SFX_COLOUR`), the second variant a shade lower. Dry and short.
+  // The world's gun (`voiceOf`), the second variant a shade lower. Dry and short.
   { id: 'fire', variants: 2, lengthS: fixed(0.16), render(S, out, t, b, variant) {
     const gun = gunOf(b)
     strike(gun.click, S, out, t)
@@ -488,7 +285,7 @@ export const RECIPES: readonly Recipe[] = [
   { id: 'pickup', lengthS: fixed(1.2), render: cue('pickup') },
   // The world's hit tick.
   { id: 'hit', lengthS: fixed(0.08), render(S, out, t, b) {
-    strike(HIT_VOICES[SFX_COLOUR[b.biome].hit], S, out, t)
+    strike(voiceOf(b).hit, S, out, t)
   } },
   killBody('pop'),
   killBody('flutter'),

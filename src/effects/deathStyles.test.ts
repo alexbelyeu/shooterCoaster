@@ -1,6 +1,8 @@
 import { BASE_VERTICAL_FOV } from '@/track/cameraFov.hot'
 import { describe, it, expect } from 'vitest'
 import { getAllLevels } from '@/levels/LevelRegistry'
+import type { EnemyType } from '@/types/level'
+import { SCORE_VALUES } from '@/levels/scoring'
 import {
   BOSS_DEFEAT_BURST_OFFSETS,
   BOSS_PART_DEATH_STYLE,
@@ -15,9 +17,9 @@ import {
   CHUNKS_PER_SLOT,
   DUST_PER_SLOT,
   DEATH_STYLES,
-  JELLY_CHARGED_DEATH_STYLE,
   GLOW_PER_SLOT,
   HOLD_LIFE,
+  JELLY_CHARGED_DEATH_STYLE,
   KRAKEN_SPLASH_DEATH_STYLE,
   GUARDIAN_BREAK_DEATH_STYLE,
   GUARDIAN_DUST_CLOUD_DEATH_STYLE,
@@ -54,8 +56,15 @@ import { WYRM_COIL_DUST_DEATH_STYLE, WYRM_CRYSTAL_DEATH_STYLE, WYRM_DUST_DEATH_S
 import { WYRM_DEFEAT } from '@/entities/bosses/wyrmMotion.hot'
 import { ROC_DEFEAT_BURSTS } from '@/entities/bosses/stormRocMotion.hot'
 
+/** Each enemy type's burst: the shared table's, and the ones its world's chunk ships, by their `name`. */
+const WORLD_STYLES = Object.values(import.meta.glob<Record<string, unknown>>('./worldDeathStyles/*.ts', { eager: true }))
+  .flatMap((mod) => Object.entries(mod))
+  .filter((entry): entry is [string, DeathStyle] => ((entry[1] as DeathStyle).name ?? '') in SCORE_VALUES)
+const STYLES = Object.fromEntries([...Object.entries(DEATH_STYLES), ...WORLD_STYLES.map(([, style]) => [style.name, style])]) as Record<EnemyType, DeathStyle>
+
 const ALL: [string, DeathStyle][] = [
-  ...Object.entries(DEATH_STYLES),
+  ...Object.entries(STYLES),
+  ['jellyCharged', JELLY_CHARGED_DEATH_STYLE],
   ['bossPart', BOSS_PART_DEATH_STYLE],
   ['bossDefeat', fallOf(PAPER)],
   ['goldenBalloon', GOLDEN_BALLOON_DEATH_STYLE],
@@ -142,10 +151,19 @@ describe('death styles', () => {
     }
   })
 
+  it('every enemy type has one style, and one its world ships is on that enemy (#3215)', () => {
+    expect([...Object.keys(DEATH_STYLES), ...WORLD_STYLES.map(([, style]) => style.name)].sort()).toEqual(Object.keys(SCORE_VALUES).sort())
+    const enemies = import.meta.glob<string>('../entities/enemies/*.tsx', { eager: true, query: '?raw', import: 'default' })
+    for (const [name, style] of WORLD_STYLES) {
+      const type = style.name!
+      expect(enemies[`../entities/enemies/${type[0].toUpperCase()}${type.slice(1)}.tsx`], type).toMatch(new RegExp(`deathStyle=\\{[^}]*\\b${name}\\}`))
+    }
+  })
+
   it('the enemy types of each level all look different', () => {
     for (const level of getAllLevels()) {
       const types = [...new Set(level.enemies.map((w) => w.type))]
-      const shapes = types.map((t) => DEATH_STYLES[t].layers.map((l) => `${l.shape}:${l.colors.join()}`).join('|'))
+      const shapes = types.map((t) => STYLES[t].layers.map((l) => `${l.shape}:${l.colors.join()}`).join('|'))
       expect(new Set(shapes).size, level.id).toBe(types.length)
     }
   })
@@ -173,10 +191,10 @@ describe('death styles', () => {
 
   it('golems and drakes throw 3–5 tumbling chunks', () => {
     for (const t of ['lavaGolem', 'infernalDrake'] as const) {
-      const { chunks } = styleCounts(DEATH_STYLES[t])
+      const { chunks } = styleCounts(STYLES[t])
       expect(chunks).toBeGreaterThanOrEqual(3)
       expect(chunks).toBeLessThanOrEqual(5)
-      expect(DEATH_STYLES[t].layers.find((l) => l.shape === 'chunk')!.gravity).toBeGreaterThan(0)
+      expect(STYLES[t].layers.find((l) => l.shape === 'chunk')!.gravity).toBeGreaterThan(0)
     }
   })
 })
@@ -285,7 +303,7 @@ describe('drawnSlots', () => {
 describe('scaleDeathStyle', () => {
   it('keeps a scaled copy traceable to its type style', async () => {
     const { scaleDeathStyle, unscaledDeathStyle, DEATH_STYLES } = await import('./deathStyles')
-    const base = DEATH_STYLES.crow
+    const base = DEATH_STYLES.balloon
     const big = scaleDeathStyle(base, 1.5)
     expect(scaleDeathStyle(base, 1)).toBe(base)
     expect([big.scale, unscaledDeathStyle(big) === base]).toEqual([base.scale * 1.5, true])

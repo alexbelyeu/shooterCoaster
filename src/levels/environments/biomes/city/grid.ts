@@ -81,8 +81,11 @@ export const SURGE = { life: 2.4, rise: 0.6, fall: 0.7, radius: 300 } as const
 /** How dark the sky and lights go (`DUSK`) trails the car's block by this many seconds' fade either way. */
 const DUSK_FADE = 1.6
 
-/** The substation's smoke over the Sunrise Ride's sun on the lift (#3180): against the bright sky the amber surge left an upright phone's picture still. */
-export const SMOKE = { from: 10.1, to: 13.2, fade: 0.8 } as const
+/**
+ * The substation's smoke over the Sunrise Ride's sun: on the lift (#3180) and as its arc strikes (#3205). Against the bright sky the surge
+ * behind each alone left the picture still.
+ */
+export const SMOKE = { puffs: [{ from: 10.1, to: 13.2 }, { from: GRID_DOWN.at, to: 29.4 }], fade: 0.8 } as const
 
 /** The Helicopter's searchlight, shot out, sets off a last surge `beyond` units behind it (#3139): else an upright phone has one picture for its whole fight. */
 export const LAMP_SURGE = { beyond: 2400, color: [0.25, 1, 0.4] } as const
@@ -263,7 +266,8 @@ export function duskAt(state: GridState, x: number, z: number): number {
 }
 
 export function smokeAt(t: number): number {
-  return smoothstep(Math.min((t - SMOKE.from) / SMOKE.fade, (SMOKE.to - t) / SMOKE.fade))
+  const { from, to } = SMOKE.puffs[t < SMOKE.puffs[1].from ? 0 : 1]
+  return smoothstep(Math.min(t - from, to - t) / SMOKE.fade)
 }
 
 /** Writes level second `t`'s fronts into `state`; `fellAt` the second the boss fell and (`x`, `z`) where, or null. */
