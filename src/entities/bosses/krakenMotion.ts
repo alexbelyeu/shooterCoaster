@@ -164,18 +164,17 @@ export interface LimpArm {
 }
 
 /**
- * The beaten Kraken (#3207): it rolls `roll` radians onto its back over `rollS`, so its crossed-out eye rides on top and
- * goes under last. Its `wide` arms come up either side of it over `riseS` and droop from `bendFrom` to `bendTo` over
- * `droopS`; a narrow view cuts off its left, so there both come up on its right, one drooping back over the rails. To a rider still under the sea
- * the surface hides all that: the head stays tipped `sunkTilt` down, its eye under water, and the arms hang `wetEmerge` up,
- * until the rider comes up through it, from `dryFrom` to `dryTo` over the sea.
+ * The beaten Kraken (#3207): it rolls onto its back, so its crossed-out eye rides on top and goes under last, between limp
+ * arms that droop from `bendFrom` to `bendTo`. The third `wide` one is for a rider so close that the left one is out of view;
+ * a `narrow` view has no room on the left at all. The surface hides all that from a rider still under it, so until they are
+ * out (`dryFrom` to `dryTo`) the head stays tipped `sunkTilt` down, its eye under water.
  */
 export const BEATEN: {
   roll: number, rollS: number, sunkTilt: number, dryFrom: number, dryTo: number, wetEmerge: number, riseS: number, bendFrom: number, bendTo: number, droopS: number
   wide: readonly LimpArm[], narrow: readonly LimpArm[]
 } = {
-  roll: 0.9, rollS: 0.7, sunkTilt: 0.5, dryFrom: -8, dryTo: 4, wetEmerge: 0.5, riseS: 0.45, bendFrom: -0.4, bendTo: 1.9, droopS: 1.8,
-  wide: [{ side: 200, front: 60, lean: 1 }, { side: -200, front: 60, lean: -1 }],
+  roll: 0.7, rollS: 0.7, sunkTilt: 0.5, dryFrom: -8, dryTo: 4, wetEmerge: 0.5, riseS: 0.45, bendFrom: -0.4, bendTo: 1.9, droopS: 1.8,
+  wide: [{ side: 200, front: 60, lean: 1 }, { side: -200, front: 60, lean: -1 }, { side: 340, front: 60, lean: -1 }],
   narrow: [{ side: 105, front: 110, lean: 1 }, { side: 190, front: 0, lean: -1 }],
 }
 

@@ -450,22 +450,19 @@ describe('Dragged Under (#1376)', () => {
     expect(fallAlong(FALL.along + 40, 1)).toBe(FALL.along + 40)
   })
 
-  it('beaten, its eye rides on top as it rolls back, and its limp arms are up until it is under (#3207)', () => {
+  it('beaten, its eye rides on top over the sea and stays under it for a rider under it, its limp arms up as long and clear of it (#3207)', () => {
     const { depth, eyeUp, eyeRadius } = KRAKEN_HEAD
     const eye = tippedEye({ y: 0, out: 0 }, beatenTilt(0, BEATEN.rollS, riderDry(BEATEN.dryTo)))
-    // To a rider still under the sea the eye stays under it too.
     expect(tippedEye({ y: 0, out: 0 }, beatenTilt(0, BEATEN.rollS, riderDry(BEATEN.dryFrom))).y).toBeLessThan(0)
     expect(eye.y).toBeGreaterThan(eyeUp * 2)
     const chain = createChain()
     const tip = (t: number, sunk: number) => Math.max(...layChain(chain, limpArm({ emerge: 0, bend: 0, yaw: 0 }, t, sunk, 1).emerge, BEATEN.bendTo).y)
-    // Half the eye still over the sea: so is the arch of each arm.
-    const sunk = eye.y / depth
+    const eyeHalfUnder = eye.y / depth
     expect(tip(BEATEN.riseS, 0)).toBeGreaterThan(150)
-    expect(tip(BEATEN.droopS, sunk)).toBeGreaterThan(0)
+    expect(tip(BEATEN.droopS, eyeHalfUnder)).toBeGreaterThan(0)
     expect(tip(BEATEN.droopS, 1)).toBeLessThan(0)
     for (const arms of [BEATEN.wide, BEATEN.narrow]) {
       expect(arms.length).toBeGreaterThanOrEqual(2)
-      // None in front of the eye.
       for (const a of arms) if (a.front > 0) expect(Math.abs(a.side)).toBeGreaterThan(eyeRadius + KRAKEN_TENTACLE.baseRadius)
     }
   })
