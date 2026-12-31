@@ -1,0 +1,1 @@
+- `src/entities/enemies/huntTint.hot.ts`: a pest hunting a climber turns magenta, brighter on the chevron's amber beat (`combat/belay.ts` `dangerBlink`, the one clock for both): the rat and dust bunny swap to a shared `*_HUNT_MAT`, the lanternfly recolours its own material (`gymEnemyAssets.ts` `HUNT_PAINT`; `huntTint.test.ts`, `enemyColourVision.test.ts`, #3210).

@@ -4,11 +4,12 @@ import EnemyBase, { type EnemyProps } from './EnemyBase'
 import { useEnemyRandom } from './enemyRandom'
 import { TerrainContext } from '@/levels/environments/TerrainContext'
 import { footprintGround } from './footprintGround.hot'
-import { DUST_BUNNY_GEO, DUST_BUNNY_MAT, DUST_BUNNY_RADIUS, DUST_BUNNY_REACH, dustBunnyRoll } from './gymEnemyAssets'
+import { DUST_BUNNY_GEO, DUST_BUNNY_HUNT_MAT, DUST_BUNNY_MAT, DUST_BUNNY_RADIUS, DUST_BUNNY_REACH, dustBunnyRoll } from './gymEnemyAssets'
 import { DUST_BUNNY, dustBunnyCirclePose, dustBunnyDrop, dustBunnyPose, newDustBunnyPose } from './dustBunnyMotion.hot'
 import type { SlipAway } from './slipAway.hot'
 import { useSlipAway } from './useSlipAway'
 import { useBelayHunt } from './useBelayHunt'
+import { tintHunter } from './huntTint.hot'
 
 const DUST_BUNNY_SCALE = 10
 /**
@@ -51,7 +52,7 @@ export default function DustBunny(props: EnemyProps) {
       else dustBunnyPose(base, DUST_BUNNY_RADIUS * DUST_BUNNY_SCALE, t, pose)
       mesh.position.x = spawnPos.x + pose.x
       mesh.position.z = spawnPos.z + pose.z
-      // On the floor, one near a climber rolls at them (#1391) instead of drifting off.
+      // On the floor, one near a climber rolls at them (#1391), magenta (#3210), instead of drifting off.
       const hunting = !floor && belay.step(mesh.position, time, true) === 'hunting'
       // The highest floor under its footprint, not just under its centre: on a slope or at the pit's edge.
       const { x, z } = mesh.position
@@ -67,6 +68,7 @@ export default function DustBunny(props: EnemyProps) {
         ball.current.position.y = pose.lift * DUST_BUNNY_SCALE
         ball.current.scale.set(1 + pose.squash / 2, 1 - pose.squash, 1 + pose.squash / 2).multiplyScalar(DUST_BUNNY_SCALE)
       }
+      if (fluff.current) tintHunter(fluff.current, DUST_BUNNY_MAT, DUST_BUNNY_HUNT_MAT, hunting, time)
       if (fluff.current?.morphTargetInfluences) dustBunnyRoll(fluff.current.morphTargetInfluences, pose.roll)
     },
     [base, phase, heightFn, pose, floor, draught, belay],

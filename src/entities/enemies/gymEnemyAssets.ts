@@ -95,6 +95,13 @@ export const CLIMBER_MARKER_DANGER_MAT = new THREE.MeshBasicMaterial({ color: '#
 export const CLIMBER_ROPE_GEO = new THREE.CylinderGeometry(0.09, 0.09, 1, 5, 1, true).translate(0, 0.5, 0)
 export const CLIMBER_ROPE_MAT = new THREE.MeshBasicMaterial({ color: '#e8503a', side: THREE.DoubleSide })
 
+/**
+ * A pest hunting a climber turns magenta (#3210, `huntTint.hot.ts`): amber and red are lost in the fur and the benches, and a pinker
+ * one is the rat's own colour to a deuteranope. Both are uniforms, so it draws with its own paint's program.
+ */
+export const HUNT_PAINT = new THREE.Color('#d840ff')
+const HUNT_HEAT = '#c820ff'
+
 // ── New York rat (#515), built to docs/art/ENEMIES.md ──
 // Faces +z; one material, three moving parts: the body, the snout (nose twitch) about RAT_SNOUT_PIVOT, the tail
 // (swish) about RAT_TAIL_PIVOT. 600-triangle cap.
@@ -143,12 +150,16 @@ export const RAT_TAIL_GEO = (() => {
   return sunShaded(mergePainted([painted(tail, RAT_PINK)]))
 })()
 
-export const RAT_MAT = withRim(new THREE.MeshStandardMaterial({
+const ratPaint = (hunting: boolean) => withRim(new THREE.MeshStandardMaterial({
   vertexColors: true,
   roughness: 0.6,
   metalness: 0,
   flatShading: true,
+  ...(hunting && { color: HUNT_PAINT, emissive: HUNT_HEAT }),
 }), { color: '#fff0e8', intensity: 0.1, power: 2.5, key: 1.4 })
+
+export const RAT_MAT = ratPaint(false)
+export const RAT_HUNT_MAT = ratPaint(true)
 
 // ── Dust bunny (#515), built to docs/art/ENEMIES.md ──
 // A ball centred on its origin, eyes on +z. Two draw calls: the fluff (rolls) and the eyes (stay facing forward).
@@ -258,15 +269,19 @@ function withEyeGloss<T extends THREE.Material>(material: T): T {
 }
 
 /** The fluff's matte paint, and the eyes' gloss where `aGloss` is 1. */
-export const DUST_BUNNY_MAT = withEyeGloss(withRim(new THREE.MeshStandardMaterial({
+const dustPaint = (hunting: boolean) => withEyeGloss(withRim(new THREE.MeshStandardMaterial({
   vertexColors: true,
   roughness: 0.95,
   metalness: 0,
   flatShading: true,
+  ...(hunting && { color: HUNT_PAINT, emissive: HUNT_HEAT }),
 }), { color: '#e8e4dc', intensity: 0.1, power: 2.2, key: 1.8 }))
 
+export const DUST_BUNNY_MAT = dustPaint(false)
+export const DUST_BUNNY_HUNT_MAT = dustPaint(true)
+
 /** Only for ShaderWarmup: the roll is a morph, so its paint, its hit flash and its stone compile a morph variant of their programs. */
-export const DUST_BUNNY_SPECIMENS = [DUST_BUNNY_MAT, ENEMY_HIT_FLASH_MAT, ENEMY_STONE_MAT].map((m) => new THREE.Mesh(DUST_BUNNY_GEO, m))
+export const DUST_BUNNY_SPECIMENS = [DUST_BUNNY_MAT, DUST_BUNNY_HUNT_MAT, ENEMY_HIT_FLASH_MAT, ENEMY_STONE_MAT].map((m) => new THREE.Mesh(DUST_BUNNY_GEO, m))
 
 // ── Spotted lanternfly (#516), built to docs/art/ENEMIES.md ──
 // Lies on a wall: head along +y, its back out of the wall along +z. One mesh, one draw call (#632): the body and each
@@ -414,10 +429,10 @@ export const LANTERNFLY_GEO = boundEveryWingPose(mergePainted([
 /** Share of its own paint each lanternfly lights on its own: on the gym's shaded walls its red read as maroon and its forewings as black (#665). */
 const LANTERNFLY_SELF_LIT = 0.8
 
-/** Adds `lift` × the vertex colour as emissive, so the paint reads in shade and the black spots stay black. */
+/** Adds `lift` × its paint as emissive, so the paint reads in shade and the black spots stay black. */
 function withSelfLit<T extends THREE.Material>(material: T, lift: number): T {
   return patchShader(material, `${material.customProgramCacheKey()}-self-lit`, {}, {}, {
-    emissivemap_fragment: `totalEmissiveRadiance += vColor.rgb * ${lift.toFixed(3)};`,
+    emissivemap_fragment: `totalEmissiveRadiance += diffuseColor.rgb * ${lift.toFixed(3)};`,
   })
 }
 
@@ -467,6 +482,8 @@ export function createLanternflyMaterial(wings: { value: number }): THREE.MeshSt
     metalness: 0,
     flatShading: true,
     side: THREE.DoubleSide,
+    emissive: HUNT_HEAT,
+    emissiveIntensity: 0,
   }), { color: '#fff2e0', intensity: 0.45, power: 2.5 }), LANTERNFLY_SELF_LIT), wings)
 }
 
@@ -485,7 +502,9 @@ export const GYM_ENEMY_WARMUP: readonly Warmable[] = [
   CLIMBER_MARKER_DANGER_MAT,
   CLIMBER_ROPE_MAT,
   RAT_MAT,
+  RAT_HUNT_MAT,
   DUST_BUNNY_MAT,
+  DUST_BUNNY_HUNT_MAT,
   ...DUST_BUNNY_SPECIMENS,
   LANTERNFLY_MAT,
   LANTERNFLY_FLASH_MAT,

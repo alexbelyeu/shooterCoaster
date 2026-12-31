@@ -260,7 +260,7 @@ describe('lanternfly model (#516)', () => {
     const { vertexShader: patched, fragmentShader, uniforms } = compiled(LANTERNFLY_MAT)
     expect(patched).toContain('uniform float uLanternflyWings;')
     expect(uniforms.uLanternflyWings).toEqual({ value: 0 })
-    expect(fragmentShader).toMatch(/#include <emissivemap_fragment>\ntotalEmissiveRadiance \+= vColor\.rgb \* 0\.800;/)
+    expect(fragmentShader).toMatch(/#include <emissivemap_fragment>\ntotalEmissiveRadiance \+= diffuseColor\.rgb \* 0\.800;/)
     expect(patched).toMatch(/#include <begin_vertex>\s+\{\s+float side = sign\(aWing\)/)
     const wings = { value: 0.5 }
     const material = createLanternflyMaterial(wings)

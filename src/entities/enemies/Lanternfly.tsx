@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { useThree } from '@react-three/fiber'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
 import { setFlashMaterial } from './hitFlash'
-import { LANTERNFLY_GEO, createLanternflyFlashMaterial, createLanternflyMaterial } from './gymEnemyAssets'
+import { HUNT_PAINT, LANTERNFLY_GEO, createLanternflyFlashMaterial, createLanternflyMaterial } from './gymEnemyAssets'
 import { HOP } from './hopGlideMotion'
 import { hopClock, hopRoute, newHopPose } from './hopRoute'
 import { hopPose, rainCrawl } from './hopGlideMotion.hot'
@@ -12,6 +12,7 @@ import { hashString } from '@/utils/rng'
 import { eventBus } from '@/core/EventBus'
 import type { EnemyHitEvent } from '@/combat/CollisionManager'
 import { useBelayHunt } from './useBelayHunt'
+import { huntGlow } from './huntTint.hot'
 import { useGameStore } from '@/store/useGameStore'
 import { FIRE_ALARM, GROUNDED_AFTER } from '@/levels/environments/biomes/gym/fireAlarm.hot'
 
@@ -20,13 +21,15 @@ import { FIRE_ALARM, GROUNDED_AFTER } from '@/levels/environments/biomes/gym/fir
 const LANTERNFLY_SCALE = 12
 /** One farther than `from` is drawn larger, up to `max`×, so the Alaska's first ones don't pass for holds from across the hall (#2775). */
 const FAR = { from: 850, max: 1.9 }
+/** Its paint as authored: nothing over its vertex colours. */
+const OWN_PAINT = new THREE.Color('#ffffff')
 
 /**
  * A spotted lanternfly (#516) in one draw call (#632): lands on its wall, sits, crawls, and hops and glides about it
  * (`hopGlideMotion.ts`), flashing its red hindwings, which open in its material's vertex shader. One shot beside it
  * startles it into its next hop at once (#928), so a group is tracked across the wall, not cleared in one burst. Once
  * level 6's sprinklers run (#1475, `FIRE_ALARM`) it hops no more and crawls a slow loop, wings shut (`rainCrawl`). One that
- * lands near a climber crawls at them (`useBelayHunt`, #1391).
+ * lands near a climber crawls at them (`useBelayHunt`, #1391), magenta (`huntTint.hot.ts`, #3210).
  */
 export default function Lanternfly(props: EnemyProps) {
   const { id, spawnPosition } = props
@@ -96,7 +99,10 @@ export default function Lanternfly(props: EnemyProps) {
       if (pose.phase !== 'sit') startled.current = false
       wallPoint(slot.wall, pose.u, pose.v, pose.off, mesh.position, normal)
       // Landed beside a climber, it crawls at them (#1391) instead of hopping about.
-      belay.step(mesh.position, time, pose.phase === 'sit')
+      // Its material is its own, so it turns magenta (#3210) without a swap.
+      const hunting = belay.step(mesh.position, time, pose.phase === 'sit') === 'hunting'
+      material.color.copy(hunting ? HUNT_PAINT : OWN_PAINT)
+      material.emissiveIntensity = hunting ? huntGlow(time) : 0
       if (heading.current) {
         heading.current.rotation.z = pose.heading
         const far = THREE.MathUtils.clamp(mesh.position.distanceTo(camera.position) / FAR.from, 1, FAR.max)
@@ -104,7 +110,7 @@ export default function Lanternfly(props: EnemyProps) {
       }
       wings.value = pose.wings
     },
-    [route, pose, slot, normal, wings, belay, grounded, seed, camera],
+    [route, pose, slot, normal, wings, material, belay, grounded, seed, camera],
   )
 
   return (

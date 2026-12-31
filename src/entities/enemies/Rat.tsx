@@ -6,11 +6,12 @@ import { useEnemyRandom } from './enemyRandom'
 import { TerrainContext } from '@/levels/environments/TerrainContext'
 import { flipAt } from '../spawning/padFlight.hot'
 import { FLIPPED } from '@/levels/scoring'
-import { RAT_BODY_GEO, RAT_FEET_Y, RAT_MAT, RAT_SNOUT_GEO, RAT_SNOUT_PIVOT, RAT_TAIL_GEO, RAT_TAIL_PIVOT } from './gymEnemyAssets'
+import { RAT_BODY_GEO, RAT_FEET_Y, RAT_HUNT_MAT, RAT_MAT, RAT_SNOUT_GEO, RAT_SNOUT_PIVOT, RAT_TAIL_GEO, RAT_TAIL_PIVOT } from './gymEnemyAssets'
 import { MAT_DIVE, newRatPose, RAT_CYCLE, ratPose } from './ratMotion.hot'
 import { useSlipAway } from './useSlipAway'
 import { footprintGround } from './footprintGround.hot'
 import { useBelayHunt } from './useBelayHunt'
+import { tintHunter } from './huntTint.hot'
 
 const RAT_SCALE = 12
 /** Lifts the rat's feet onto the ground, not into it (#1751). */
@@ -29,7 +30,7 @@ const [SIT, FLY, RUN] = [0, 1, 2]
 
 /**
  * A cartoon New York rat (#515): scurries over the ground in quick dashes (`ratMotion.hot.ts`), nose twitching, tail swishing,
- * and dives under the mats if not shot in time (`MAT_DIVE`). One that lands near a climber runs at them first (`useBelayHunt`, #1391).
+ * and dives under the mats if not shot in time (`MAT_DIVE`). One that lands near a climber runs at them first (`useBelayHunt`, #1391), magenta (`huntTint.hot.ts`, #3210).
  * One with a crash `pad` (#1394, `spawning/padFlight.hot.ts`) sits there until its pad is opened, flies off it tumbling, worth
  * `FLIPPED` more while in the air, and runs from where it lands.
  */
@@ -69,12 +70,13 @@ export default function Rat(props: EnemyProps) {
       }
       ratPose(base, time - startedAt.current + phase, pose)
       const run = flip.stage === RUN
+      let hunting = false
       if (run) {
         const from = pad ? flip.from : spawnPos
         mesh.position.x = from.x + pose.x
         mesh.position.z = from.z + pose.z
         // Hunting a climber (#1391), it runs at them instead of diving.
-        const hunting = belay.step(mesh.position, time, true) === 'hunting'
+        hunting = belay.step(mesh.position, time, true) === 'hunting'
         mesh.position.y = footprintGround(heightFn, mesh.position.x, mesh.position.z, RAT_REACH * size) + RAT_FEET * size
         const under = hunting ? 0 : dive(mesh.position, time)
         if (under < 0) return 'escaped'
@@ -89,6 +91,7 @@ export default function Rat(props: EnemyProps) {
       if (heading.current) heading.current.rotation.y = run ? pose.heading : base
       if (body.current) {
         body.current.position.y = run ? pose.hop * HOP : 0
+        tintHunter(body.current, RAT_MAT, RAT_HUNT_MAT, hunting, time)
         body.current.rotation.x = flip.stage === FLY ? (time - flip.at) * TUMBLE : 0
       }
       if (snout.current) snout.current.rotation.x = pose.nose * NOSE_TWITCH
