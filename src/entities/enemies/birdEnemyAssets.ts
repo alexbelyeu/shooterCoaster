@@ -198,11 +198,25 @@ export const CROW_RIM = { color: '#a8bce0', intensity: 0.4, power: 3.5 }
 /** Moonlit feathers (#3074): a flock flying in takes all of the light (from `far` units), a crow beside the car only `near` of it, or it would pass for a dove. */
 export const FEATHER_MOON = { colour: new THREE.Color('#bcc6ea'), wash: 0.2, own: 0.75, under: 0.55, near: 0.45, far: 1200 }
 
-const FEATHER_MOON_PARS = /* glsl */ `
+/** Bounced daylight on a dark bird's shaded feathers (#3271): `wash` over them all, and `own` of their own colour. */
+export interface FeatherShade { wash: THREE.Color; own: number }
+
+/** Blue-black: a crow's paint is too dark for any share of it to show, so the wash carries it. */
+export const CROW_SHADE: FeatherShade = { wash: new THREE.Color('#2a344e'), own: 0.4 }
+/** Brown under level 4's blue light, which leaves a brown feather black. */
+export const SKUA_SHADE: FeatherShade = { wash: new THREE.Color('#1c120b'), own: 1.7 }
+const NO_SHADE: FeatherShade = { wash: new THREE.Color(0), own: 0 }
+
+/** The shade lift is whole within `near` units and gone by `far`, where a dark bird stands out best; a plane turned from the bounce takes `under` of it. */
+export const FEATHER_DAY = { near: 250, far: 900, under: 0.3 }
+
+const FEATHER_LIGHT_PARS = /* glsl */ `
 uniform float uBirdMoon;
 uniform vec3 uMoonWash;
+uniform vec3 uShadeWash;
+uniform float uShadeOwn;
 `
-const FEATHER_MOON_APPLY = /* glsl */ `
+const FEATHER_LIGHT_APPLY = /* glsl */ `
 {
   float moonUp = 0.5 + 0.5 * dot(normal, viewMatrix[1].xyz);
   float moonFar = smoothstep(0.0, ${FEATHER_MOON.far.toFixed(1)}, length(vViewPosition));
@@ -210,11 +224,16 @@ const FEATHER_MOON_APPLY = /* glsl */ `
   vec3 feather = clamp(diffuseColor.rgb, 0.0, 1.0);
   vec3 moonlit = uMoonWash + ${FEATHER_MOON.own.toFixed(2)} * sqrt(feather) * (1.0 - 0.5 * feather);
   totalEmissiveRadiance += moonlit * (uBirdMoon * mix(${FEATHER_MOON.under.toFixed(2)}, 1.0, moonUp) * mix(${FEATHER_MOON.near.toFixed(2)}, 1.0, moonFar));
+  // By day only: the moon is 0.
+  float shade = step(uBirdMoon, 0.0) * (1.0 - smoothstep(${FEATHER_DAY.near.toFixed(1)}, ${FEATHER_DAY.far.toFixed(1)}, length(vViewPosition)));
+  // Off to one side, or a body seen from below is all one tone.
+  float bounce = smoothstep(0.1, 0.9, 0.5 + 0.5 * dot(normal, normalize(viewMatrix[1].xyz + vec3(0.9, 0.0, 0.3))));
+  totalEmissiveRadiance += (uShadeWash + uShadeOwn * feather * (1.0 - 0.8 * feather)) * (shade * mix(${FEATHER_DAY.under.toFixed(2)}, 1.0, bounce));
 }
 `
 
-/** One bird's feathers (crow, toucan or skua), flapping by `flap` (arm, hand radians); every instance shares one program. */
-export function createBirdFeatherMaterial(flap: { value: THREE.Vector2 }): THREE.MeshPhysicalMaterial {
+/** One bird's feathers (crow, toucan or skua), flapping by `flap` (arm, hand radians) and lifted by day by `shade`; every instance shares one program. */
+export function createBirdFeatherMaterial(flap: { value: THREE.Vector2 }, shade = NO_SHADE): THREE.MeshPhysicalMaterial {
   return withCrowWings(withEmissivePatch(withRim(new THREE.MeshPhysicalMaterial({
     vertexColors: true,
     metalness: 0.1,
@@ -223,13 +242,15 @@ export function createBirdFeatherMaterial(flap: { value: THREE.Vector2 }): THREE
     iridescenceIOR: 1.3,
     iridescenceThicknessRange: [200, 400],
     flatShading: true,
-  }), CROW_RIM), 'feather-moon', {
+  }), CROW_RIM), 'feather-light', {
     uBirdMoon: BIRD_MOON,
     uMoonWash: { value: FEATHER_MOON.colour.clone().multiplyScalar(FEATHER_MOON.wash) },
-  }, FEATHER_MOON_PARS, FEATHER_MOON_APPLY), flap)
+    uShadeWash: { value: shade.wash },
+    uShadeOwn: { value: shade.own },
+  }, FEATHER_LIGHT_PARS, FEATHER_LIGHT_APPLY), flap)
 }
 
-/** For ShaderWarmup, the birds that build their own, and the skuas' fleet, whose instances each carry their flap (`instanceFlap`). */
+/** For ShaderWarmup: the birds build their own. */
 export const BIRD_FEATHER_MAT = createBirdFeatherMaterial({ value: new THREE.Vector2() })
 
 export const BIRD_EYE_MAT = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })

@@ -12,7 +12,7 @@ import { useMarch } from './useMarch'
 import { useSlipAway } from './useSlipAway'
 import type { SlipAway } from './slipAway.hot'
 import { CARRION_STAGE, atSupper, carrionPose, createCarrion, joinFlock, leaveFlock, postCrow, type CarrionPose } from './carrion.hot'
-import { BIRD_EYE_MAT, CROW_FLINCH_MAT, createBirdFeatherMaterial, birdWingPose } from './birdEnemyAssets'
+import { BIRD_EYE_MAT, CROW_FLINCH_MAT, createBirdFeatherMaterial, birdWingPose, type FeatherShade } from './birdEnemyAssets'
 import { useDispose } from '../../levels/environments/shared/useDispose'
 
 /** Flap rates (radians of flap phase per game second) while hovering and in a dive. */
@@ -49,6 +49,8 @@ type FlapBirdProps = EnemyProps & {
       /** Its feathers, painted, with the crow's wings (`aWing`), and its unlit eyes. */
       body: THREE.BufferGeometry
       eyes: THREE.BufferGeometry
+      /** What daylight gives its shaded feathers up close; none for a bird bright enough without it. */
+      shade?: FeatherShade
     }
   | {
       /** A rigged model in their place (the Blender crow, `BlenderCrow.tsx`), posed by `pose` from the flap phase each frame. */
@@ -80,7 +82,8 @@ export default function FlapBird(props: FlapBirdProps) {
   const flap = useMemo(() => ({ value: new THREE.Vector2() }), [])
   // Only the painted-feather bird draws it; a rigged `model` brings its own materials.
   const isModel = 'model' in props
-  const featherMat = useMemo(() => (isModel ? null : createBirdFeatherMaterial(flap)), [flap, isModel])
+  const shade = 'model' in props ? undefined : props.shade
+  const featherMat = useMemo(() => (isModel ? null : createBirdFeatherMaterial(flap, shade)), [flap, isModel, shade])
   useDispose(featherMat)
   const rigRef = useRef<THREE.Group>(null)
   const phase = useRef(flapOffset)

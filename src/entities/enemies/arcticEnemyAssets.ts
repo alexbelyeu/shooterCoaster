@@ -7,7 +7,7 @@ import {
   SNOW_BEANIE, SNOW_CARROT, SNOW_COAL, SNOW_HAT, SNOW_HAT_BAND, SNOW_LIFT, SNOW_LIFT_INTENSITY, SNOW_SCARF, SNOW_TWIG, SNOW_WHITE,
 } from './enemyPalette'
 import type { Warmable } from './warmable'
-import { BIRD_EYE_MAT, BIRD_FEATHER_MAT, SKUA_EYES_GEO, SKUA_GEO } from './birdEnemyAssets'
+import { BIRD_EYE_MAT, SKUA_EYES_GEO, SKUA_GEO, SKUA_SHADE, createBirdFeatherMaterial } from './birdEnemyAssets'
 
 type Vec3 = [number, number, number]
 
@@ -138,7 +138,7 @@ export const SNOWMAN_LEFT_ARM_FLEET = arcticFleet(SNOWMAN_LEFT_ARM_GEO, SNOWMAN_
 export const SNOWMAN_RIGHT_ARM_FLEET = arcticFleet(SNOWMAN_ARM_GEO, SNOWMAN_MAT)
 
 /** The skuas' feathers, each flapping by its mesh's `userData.flap` (`Skua.tsx`), and their eyes. */
-export const SKUA_FLEET = arcticFleet(SKUA_GEO, BIRD_FEATHER_MAT, {
+export const SKUA_FLEET = arcticFleet(SKUA_GEO, createBirdFeatherMaterial({ value: new THREE.Vector2() }, SKUA_SHADE), {
   name: 'instanceFlap', itemSize: 2, write: (flap, i, { userData }) => flap.setXY(i, userData.flap.x, userData.flap.y),
 })
 export const SKUA_EYES_FLEET = arcticFleet(SKUA_EYES_GEO, BIRD_EYE_MAT)

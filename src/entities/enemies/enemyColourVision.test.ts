@@ -236,12 +236,19 @@ describe('the balloons by night (#3014)', () => {
   })
 })
 
-/** A feather after dark by the moon alone, as `FEATHER_MOON_APPLY` draws it; `share` is what its side and its distance leave of the light. */
+/** A feather after dark by the moon alone, as `FEATHER_LIGHT_APPLY` draws it; `share` is what its side and its distance leave of the light. */
 function moonlitFeather(paint: string, birdMoon: number, share: number): number {
   const { colour, wash, own } = birds.FEATHER_MOON
   const lit = (moon: number, feather: number) => (moon * wash + own * Math.sqrt(feather) * (1 - 0.5 * feather)) * birdMoon * share
   const [r, g, b] = hexToLinear(hex(paint))
   return linearToHex([lit(colour.r, r), lit(colour.g, g), lit(colour.b, b)])
+}
+
+/** A feather beside the car by day with no sun on it, as `FEATHER_LIGHT_APPLY` draws it; `share` is what its plane takes of the light. */
+function shadedFeather(paint: string, { wash, own }: birds.FeatherShade, share: number): number {
+  const lit = (w: number, feather: number) => (w + own * feather * (1 - 0.8 * feather)) * share
+  const [r, g, b] = hexToLinear(hex(paint))
+  return linearToHex([lit(wash.r, r), lit(wash.g, g), lit(wash.b, b)])
 }
 
 const lightness = (c: number) => linearToOklab(hexToLinear(c))[0]
@@ -269,6 +276,28 @@ describe.each([
 
   it('is no lamp: dimmer than the golden target', () => {
     for (const feather of at(1)) expect(lightness(feather)).toBeLessThan(lightness(hex(A.GOLDEN_BODY_MAT)))
+  })
+})
+
+describe.each([
+  ['crow', 'desert', P.CROW_BODY, birds.CROW_SHADE],
+  ['skua', 'arctic', P.SKUA_BODY, birds.SKUA_SHADE],
+] as const)('the %s in its own shade by day (#3271)', (id, biome, paint, shade) => {
+  const shaded = [1, birds.FEATHER_DAY.under].map((share) => shadedFeather(paint, shade, share))
+
+  it('is no black cut-out: lighter than black, its lit planes apart from those turned away', () => {
+    const [lit, away] = shaded.map(lightness)
+    expect(away).toBeGreaterThan(0.15)
+    expect(lit - away).toBeGreaterThan(0.04)
+  })
+
+  it.each([
+    ['normal', MIN_DELTA_E], ['deuteranopia', MIN_DELTA_E], ['protanopia', MIN_DELTA_E_PROTAN],
+  ] as const)('still stands out from its sky and ground (%s)', (vision, min) => {
+    for (const feather of shaded) {
+      const worst = worstAgainstBackdrop(enemy(id, id, biome, birds.BIRD_FEATHER_MAT, feather), vision)
+      expect(worst.d, `${fmt(feather)} vs ${worst.against}`).toBeGreaterThan(min)
+    }
   })
 })
 
