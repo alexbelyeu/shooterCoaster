@@ -2,9 +2,8 @@
    screens' sheets load with their chunks (`playScreens.ts`, `menuScreens.ts`), after this one, so at equal
    weight they win. A rule both chunks use stays here: a sheet belongs to one chunk. */
 
-/* Self-hosted (OFL, docs/ASSETS.md): web portals forbid requests to other origins. The title waits on
-   Lobster and Big Shoulders' basic file, so both are cut small (#3247): Lobster holds only the wordmark's letters, in either case;
-   Big Shoulders starts at weight 400, its accents and rarer signs in a file fetched when one is drawn. */
+/* Self-hosted (OFL, docs/ASSETS.md): web portals forbid requests to other origins. Cut small, since the title waits
+   on them (#3247): Lobster is the wordmark's letters alone, and Big Shoulders has no weight under 400. */
 @font-face {
   font-family: 'Lobster';
   font-style: normal;
