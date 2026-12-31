@@ -32,26 +32,28 @@ export const masonryGeometry = (): THREE.BufferGeometry =>
   mergePainted([buildTempleGeometry().rotateY(TEMPLE.yaw).translate(TEMPLE.x, TEMPLE.ground, TEMPLE.z), ...ruinWalls()])
 
 // Its blocks (#3202), painted where the vertex colour is `MASONRY` (its red, linear: 0.39), so the cliff, the carvings and the
-// leaves in the same mesh keep their own. `vStone` is (along the face, up from the temple's ground): blocks 30 long, courses a
+// leaves in the same mesh keep their own. `vStone` is (along the face, up from the temple's ground, how much paler): blocks 30 long, courses a
 // quarter of a tier high, every other one half a block along, as the passage's are inside.
-const STONE_PARS = 'varying vec2 vStone;'
+const STONE_PARS = 'varying vec3 vStone;'
 const STONE_VERTEX = /* glsl */ `
-  // The 7 keeps a ceiling, whose place along is 0, off the joint there
-  vStone = vec2(7.0 + position.x * normal.z - position.z * normal.x, position.y - float(${TEMPLE.ground}));
+  // A ceiling is as high all over, one course or one joint: its blocks lie on the plan, and it is
+  // painted paler, for no light but the ground's reaches it (#3239)
+  vStone = normal.y < -0.5 ? vec3(position.xz, 3.0) : vec3(position.x * normal.z - position.z * normal.x, position.y - float(${TEMPLE.ground}), 1.0);
 `
 
 const STONE_FRAGMENT = /* glsl */ `
   if (abs(diffuseColor.r - 0.39) < 0.05) {
     vec2 size = vec2(30.0, 13.0);
-    vec2 at = vStone / size;
+    vec2 at = vStone.xy / size;
     at.x += 0.5 * floor(at.y);
     vec2 gap = (0.5 - abs(fract(at) - 0.5)) * size;
-    float blur = length(fwidth(vStone));
+    float blur = length(fwidth(vStone.xy));
     vec3 c = diffuseColor.rgb * (0.7 + 0.45 * hash(floor(at))) * (1.0 - smoothstep(0.4 + blur, 0.4, min(gap.x, gap.y)) / (1.4 + blur));
     // Moss where water runs down from each ledge, and roots
-    c = mix(c, vec3(0.07, 0.13, 0.03), smoothstep(0.7, 1.4, 0.7 * fract(at.y / 4.0) + vnoise(vStone / vec2(11.0, 45.0))));
-    diffuseColor.rgb = mix(c, vec3(0.1, 0.06, 0.03), smoothstep(0.03, 0.02, abs(vnoise(vStone / vec2(40.0, 90.0)) - 0.5)));
+    c = mix(c, vec3(0.07, 0.13, 0.03), smoothstep(0.7, 1.4, 0.7 * fract(at.y / 4.0) + vnoise(vStone.xy / vec2(11.0, 45.0))));
+    diffuseColor.rgb = mix(c, vec3(0.1, 0.06, 0.03), smoothstep(0.03, 0.02, abs(vnoise(vStone.xy / vec2(40.0, 90.0)) - 0.5)));
   }
+  diffuseColor.rgb *= vStone.z;
 `
 
 /** `base` with its masonry in mossed blocks. */
