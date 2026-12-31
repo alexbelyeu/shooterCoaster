@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { BIOME_TYPES } from '../src/types/level'
-import { checkChunkBudgets, worldBudgets, worldOf } from './bundleBudgets.mjs'
+import { checkChunkBudgets, recorderFailures, worldBudgets, worldOf } from './bundleBudgets.mjs'
 
 const budgets = { worldChunkGzipKB: { _comment: 'x', gym: 40, themePark: 12 }, sharedJsGzipKB: 100 }
 const KB = 1024
@@ -81,5 +81,27 @@ describe('bundle budgets per chunk (#1509)', () => {
     expect(real.sharedJsGzipKB).toBeGreaterThan(0)
     const sum = Object.values(worlds).reduce((a: number, b) => a + (b as number), 0) + real.sharedJsGzipKB
     expect(real.jsTotalGzipKB).toBe(sum)
+  })
+})
+
+describe('the ?perf=1 recorder chunk (#3214)', () => {
+  const recorder = 'startPerfRecorder-DulXNlaF.js'
+  const lazy = {
+    file: 'index-BVG-bd8B.js',
+    text: `const d=["assets/${recorder}"];import{u}from"./r3f-DJZSnZoU.js";_(()=>import("./${recorder}").then(e=>e.vV),d([10]))`,
+  }
+
+  it('passes while players only reach it with import()', () => {
+    expect(recorderFailures([lazy.file], [lazy])).toEqual([])
+  })
+
+  it('fails when index.html loads it', () => {
+    expect(recorderFailures([lazy.file, recorder], [lazy])).toEqual([`index.html loads the ?perf=1 recorder: ${recorder}`])
+  })
+
+  it.each([`import{a as b}from"./${recorder}";`, `import"./${recorder}";`, `export{a}from"./${recorder}";`, `import { a } from './${recorder}'`])('fails when a chunk imports it statically: %s', (text) => {
+    expect(recorderFailures([lazy.file], [lazy, { file: 'LevelScene-B5wm7xth.js', text }])).toEqual([
+      expect.stringMatching(/^LevelScene-B5wm7xth\.js imports the \?perf=1 recorder statically/),
+    ])
   })
 })
