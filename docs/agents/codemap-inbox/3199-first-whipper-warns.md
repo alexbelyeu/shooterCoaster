@@ -1,1 +1,0 @@
-- `src/combat/belayBoard.ts`: a whipper goes through `hazardHit('whipper')`, so the run's first keeps the chain and each later one breaks it (#3199, `belayBoard.test.ts`).

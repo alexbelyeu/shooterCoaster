@@ -1,1 +1,0 @@
-- `e2e/showstopperHud.mjs`: `hudCallProblems` holds the crosshair mid-screen while it calls tricks: on a 360x640 phone one resting just above the middle leaves a trick call no clear place beside the Showstopper's how-to line, and `ScorePopups` drops it (#3130).
