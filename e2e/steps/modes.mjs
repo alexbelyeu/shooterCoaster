@@ -483,7 +483,7 @@ export async function calledRuleCheck(newPage, levels) {
 /**
  * Race your best (#2944, `race-*.png` at 960x540 and 390x844): level 1 ridden against a saved best and its timeline. The line
  * under the score reads behind, then the moment in front, then ahead, holds through points and a pause until the next
- * second, and moves nothing under reduced motion; a pause inside the moment doesn't drop it in again (#2958), a second
+ * second, and moves nothing under reduced motion, which the page's class must follow on and off (#3238); a pause inside the moment doesn't drop it in again (#2958), a second
  * lead does; the results name the stretch that decided it and save the new
  * timeline; a damaged one leaves the plain best.
  */
@@ -525,6 +525,23 @@ export async function raceCheck(newPage) {
     }
   }
 
+  // Waits for the page's own class too: it follows a render after the media query's change event (#3069).
+  const setReducedMotion = async (on) => {
+    const from = await page.evaluate(() => window.__SC_TEST__.frames)
+    await page.emulateMedia({ reducedMotion: on ? 'reduce' : 'no-preference' })
+    const followed = await page
+      .waitForFunction((want) => document.documentElement.classList.contains('reduce-motion') === want, on, { timeout: 30000, polling: 50 })
+      .then(() => true, () => false)
+    if (followed) return
+    const seen = await page.evaluate((f) => ({
+      mediaQuery: matchMedia('(prefers-reduced-motion: reduce)').matches,
+      setting: JSON.parse(localStorage.getItem('shootercoaster-settings'))?.state.reducedMotion ?? null,
+      class: document.documentElement.className,
+      framesSince: window.__SC_TEST__.frames - f,
+    }), from)
+    problems.push(`reduced motion never ${on ? 'went on' : 'came off'}: ${JSON.stringify(seen)}`)
+  }
+
   await page.setViewportSize({ width: 960, height: 540 })
   await page.evaluate(([lid, k, pace]) => {
     window.__SC_TEST__.setSavedScores({ [lid]: { level: lid, score: 3099, maxScore: 1, stars: 1, timestamp: 0 } })
@@ -541,16 +558,14 @@ export async function raceCheck(newPage) {
   await setScore(3120)
   await waitFrames(page, 3, { maxMs: 8000 })
   await says('2,000 behind your best', 'on points scored within the second')
-  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await setReducedMotion(true)
   await rideTo(6.5)
   await says("You're in front by 120!", 'on taking the lead')
   const style = (prop) => page.evaluate((p) => getComputedStyle(document.querySelector('.hud-best'))[p], prop)
   const motion = () => style('animationName')
   const still = await motion()
   if (still !== 'none') problems.push(`the lead plays ${still} under reduced motion`)
-  await page.emulateMedia({ reducedMotion: 'no-preference' })
-  // The page's own class goes in the render after the setting's change event, a frame or more behind the media query (#3069).
-  await page.waitForFunction(() => !document.documentElement.classList.contains('reduce-motion'), null, { timeout: 30000, polling: 50 }).catch(() => problems.push('reduced motion never came off'))
+  await setReducedMotion(false)
   const moving = await motion()
   if (moving !== 'fair-hook-drop') problems.push(`the lead plays "${moving}", expected fair-hook-drop`)
   await shots('front')
