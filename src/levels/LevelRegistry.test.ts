@@ -147,7 +147,7 @@ describe('LevelRegistry', () => {
       // of the lull before it (#2259) by the boss.
       const delays = level.enemies.filter((w) => spreadsAlongRide(w) && !inFight(level, w) && !inLull(level, w)).map((w) => w.spawnDelay ?? 0)
       expect(delays[0]).toBe(0)
-      // Level 1's rings over the rails (#2466), level 2's crows to the boss (#2509), level 4's cave skuas (#2727, #3149) and the two in the ridge's dip and round the helix (#3201), level 5's embers on an upright phone's look (#3175), level 7's lead of Street Sweep (#2736) and its four rings before the lull (#3095), level 8's temple extras (#2690) and the four ahead of The Flock (#3019) and level 10's five over the first turn (#2776) and six over the lift (#2906) come after the paced waves in the list, between them in time.
+      // Level 1's rings over the rails (#2466), level 2's crows to the boss (#2509), level 4's cave skuas (#2727, #3149) and the one in the ridge's dip (#3201), level 5's embers on an upright phone's look (#3175), level 7's lead of Street Sweep (#2736) and its four rings before the lull (#3095), level 8's temple extras (#2690) and the four ahead of The Flock (#3019) and level 10's five over the first turn (#2776) and six over the lift (#2906) come after the paced waves in the list, between them in time.
       const paced = delays.slice(0, delays.length - ({ level1: 5, level2: 2, level4: 5, level5: 12, level7: 6, level8: 4, level10: 2 }[level.id] ?? 0))
       expect([...paced].sort((a, b) => a - b)).toEqual(paced)
       const finaleAt = level.boss ? level.boss.at : delays[delays.length - 1]
@@ -604,14 +604,14 @@ describe('nextStar', () => {
 })
 
 /**
- * Few enemies at the end of the last wave's window, up to the boss's arrival: level 2's crows over the city (#2509), level 3's fish out of the corkscrew (#2465), level 4's skuas up the valley (#2564), level 5's
+ * Few enemies at the end of the last wave's window, up to the boss's arrival: level 2's crows over the city (#2509), level 3's fish out of the corkscrew (#2465), level 4's skuas round the helix and up the valley (#2564, #3201), level 5's
  * embers from the heaving lake (#2470), level 7's stragglers (#2259, #2736), level 8's small Vs
  * and snapjaws round the helix (#2289, from 34 s since #2328, #3019), level 10's rings onto the geode straight (#2469) and its fleeing bats (#2290).
  */
 const LULL: Record<string, { from: number; count: number }> = {
   level3: { from: 35, count: 3 },
   level5: { from: 37, count: 8 },
-  level4: { from: 36, count: 4 },
+  level4: { from: 34, count: 4 },
   level7: { from: 34, count: 4 },
   level1: { from: 34, count: 5 },
   level2: { from: 32, count: 3 },
