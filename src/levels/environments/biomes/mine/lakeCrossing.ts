@@ -1,4 +1,5 @@
 import type { ArcTable } from '@/track/arcLength'
+import { clamp01 } from '@/utils/ease'
 import { beam, beside } from './mineFloor'
 import type { MineLayout } from './mineLayout'
 
@@ -13,8 +14,22 @@ export const CROSSING = {
   gate: { past: 1530, ribs: 2, every: 110, foot: 84, apex: 170 },
 } as const
 
-/** The crystal that has broken into the drift, leaning over the car from both sides at 18 s (#2906): where it starts, past the bell. */
-const VEIN = -564
+/**
+ * The crystal that has broken into the drift, leaning over the car from both sides at 18 s (#2906), in arc distance past the
+ * bell: where it starts, its ribs, and where the car wakes it (`veinLight`, #3200).
+ */
+export const VEIN = { past: -564, ribs: 4, every: 36, apex: 218, wakes: -1330 } as const
+/** The arc distance its light takes to come up and to die away: under a second each, so it is no flash. */
+const VEIN_EASE = 120
+
+/** How lit the vein is, 0..1, with the car `past` the shift bell: it wakes as the car comes out over the pit and sleeps again behind it. */
+export function veinLight(past: number): number {
+  const behind = VEIN.past + VEIN.ribs * VEIN.every
+  return Math.min(clamp01((past - VEIN.wakes) / VEIN_EASE), clamp01(1 - (past - behind) / VEIN_EASE))
+}
+
+/** The middle of the vein, under its ribs' tips: where its light comes from. */
+export const veinHeart = (t: ArcTable, bellS: number): V3 => beside(t, bellS + VEIN.past + ((VEIN.ribs - 1) * VEIN.every) / 2, 0, 0, VEIN.apex)
 
 type Into = Pick<MineLayout, 'beams' | 'lanterns' | 'crystals' | 'pulleys' | 'drips'>
 
@@ -47,7 +62,10 @@ export function lakeCrossing(t: ArcTable, bellS: number, { beams, lanterns, crys
     grow(from, at(s, side * 6, side * -8, apex + k * 5), 11, violet)
     grow(from, at(s, side * 22, side * (foot + 34), 112 + k * 6), 10, !violet)
     drips.push({ at: at(s, 9, side * 20, apex - 22), fall: apex - 40 })
-    // The vein in the drift
-    grow(at(k * 36 + VEIN, 0, side * 72), at(k * 36 + VEIN, 0, side * -15, 218), 15, violet)
+  }
+  for (let k = 0; k < VEIN.ribs; k++) {
+    const side = k % 2 ? 1 : -1
+    const s = VEIN.past + k * VEIN.every
+    grow(at(s, 0, side * 72), at(s, 0, side * -15, VEIN.apex), 15, k % 3 === 0)
   }
 }

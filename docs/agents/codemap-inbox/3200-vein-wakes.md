@@ -1,0 +1,3 @@
+- `src/levels/environments/biomes/mine/lakeCrossing.ts`: `VEIN` is the crystal leaning over the drift at 18 s; `veinLight` wakes it as the car comes out over the stope (13 s) and lets it sleep once the car is past (#3200, `lakeCrossing.test.ts`).
+- `src/levels/environments/biomes/mine/caveShell.ts`: `VEIN_LIGHT` (place, and how lit in w) is written by `Features.tsx`; `rockMaterial` lights the roof ice blue about it, `crystalMaterial` its ribs (`mineMaterials.ts`, #3200).
+- `src/levels/environments/biomes/mine/Features.tsx`: `SHAFT_MOUTH`'s strength decides how soon the climb up the trestle is a new picture on a phone: at 72 the climb to the shaft's foot read as one for 4.6 s, at 130 for 4.2 s (#3200).

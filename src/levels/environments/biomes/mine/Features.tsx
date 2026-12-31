@@ -19,8 +19,9 @@ import { yawScaleMatrix } from '@/levels/environments/shared/yawScaleMatrix'
 import { buildDotTexture } from '@/levels/environments/shared/lampGlow'
 import { createRng } from '@/utils/rng'
 import { CART_LOOP, FLOOR_Y, GEODE_CENTRE, HALL_COLORS, HEADFRAME, LAKE, LAKE_SURFACE, ORE_STAMP, PULLEY_SCALE, lakeDepthShare, wakeStrength } from './config'
-import { type BakedLight, buildCaveShell, buildFloorLight, buildGeode } from './caveShell'
+import { type BakedLight, VEIN_LIGHT, buildCaveShell, buildFloorLight, buildGeode } from './caveShell'
 import { type MineLayout, mineLayout, mirrorY, mirrored, mirroredBeam, shiftBell, showsInLake, workLamps } from './mineLayout'
+import { veinHeart, veinLight } from './lakeCrossing'
 import { SHIFT_METER, machineStart } from './ghostShift'
 import { STAMP_CLOCK, type StampClock, cartPlaces, stampLifts, tickStampClock } from './ghostShift.hot'
 import {
@@ -44,8 +45,10 @@ const GEODE_LIGHT = { reach: 380, strength: 3 } as const
 const DAY_LANTERN_LIGHT = { reach: 750, strength: 5 } as const
 const WORK_LAMP = { light: { reach: 1000, strength: 2.6 }, size: 3 } as const
 /** The moonlight down the shaft's mouth, on the roof round it (#2776): what the climb up the trestle looks up at.
- * Past the shaft and wide, so the roof stays lit as the car tips over the top rather than blinking dark. */
-const SHAFT_MOUTH = { x: HEADFRAME.x, y: 500, z: -100, reach: 1300, strength: 72 } as const
+ * Past the shaft and wide, so the roof stays lit as the car tips over the top rather than blinking dark;
+ * strong, so the climb is a new picture from its foot (#3200). */
+const SHAFT_MOUTH = { x: HEADFRAME.x, y: 500, z: -100, reach: 1300, strength: 130 } as const
+
 /** The lanterns' glow sprites, world units across, and how bright; their mirror's share of that. */
 const GLOW_SIZE = 46
 const GLOW_BRIGHTNESS = 0.55
@@ -262,6 +265,10 @@ export default function MineFeatures({ track, mechanics, atmosphere }: BiomeFeat
   useDispose(assets)
 
   useEffect(() => {
+    VEIN_LIGHT.value.set(...veinHeart(track, shift.bell), 0)
+  }, [track, shift])
+
+  useEffect(() => {
     DARK_LIT.value = +day
     return () => {
       DARK_LIT.value = 0
@@ -272,7 +279,9 @@ export default function MineFeatures({ track, mechanics, atmosphere }: BiomeFeat
 
   useFrame(({ clock: frame, camera }) => {
     assets.uTime.value = sceneSeconds(frame.elapsedTime)
-    const ridden = ghostShift ? distanceAtT(track, rideProgress()) : -1
+    const along = distanceAtT(track, rideProgress())
+    VEIN_LIGHT.value.w = veinLight(along - shift.bell)
+    const ridden = ghostShift ? along : -1
     assets.uShift.value = ridden
     const i = indexAtT(track, rideProgress())
     assets.uWake.value = wakeStrength(track.x[i], track.z[i])

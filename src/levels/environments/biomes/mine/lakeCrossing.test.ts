@@ -3,7 +3,7 @@ import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { buildArcTable } from '@/track/arcLength'
 import { sampleAtOrAfter } from '@/track/setPieces'
 import { shippedLevel } from '@/levels/shippedLevels'
-import { CROSSING, lakeCrossing } from './lakeCrossing'
+import { CROSSING, VEIN, lakeCrossing, veinHeart, veinLight } from './lakeCrossing'
 import { mineLayout, mirrorY, mirroredBeam, shiftBell, type Beam, type Crystal, type Drip } from './mineLayout'
 import { stopeWorks } from './stopeWorks'
 import { FLOOR_Y, STOPE, hallFloor, lakeDepthShare, stopeShare, wakeStrength } from './config'
@@ -62,6 +62,20 @@ describe("what level 10's car passes (#2776)", () => {
     const layout = mineLayout(table)
     for (const c of layout.carts) expect(stopeShare(c.x, c.z)).toBeLessThan(0)
     for (const b of layout.beams.filter((l) => l.ore)) expect(stopeShare(b.a[0], b.a[2])).toBeLessThan(0)
+  })
+
+  it('wakes the drift’s vein over the stope and keeps it lit until the car is past it, easing over half a second or more (#3200)', () => {
+    const wake = sampleAtOrAfter(table, bell + VEIN.wakes)
+    expect(stopeShare(table.x[wake], table.z[wake])).toBeGreaterThan(0)
+    expect(veinLight(VEIN.wakes)).toBe(0)
+    for (let past = VEIN.wakes + 120; past <= VEIN.past + VEIN.ribs * VEIN.every; past += 10) expect(veinLight(past), `${past}`).toBe(1)
+    expect(veinLight(0)).toBe(0)
+    // The car does at most 200 a second.
+    for (let past = VEIN.wakes; past < 0; past++) expect(Math.abs(veinLight(past + 1) - veinLight(past))).toBeLessThan(1 / 100)
+    const [x, , z] = veinHeart(table, bell)
+    const ribs = into.crystals.filter((c) => c.radius === 15)
+    expect(ribs).toHaveLength(VEIN.ribs)
+    for (const c of ribs) expect(Math.hypot(c.at[0] - x, c.at[2] - z)).toBeLessThan(120)
   })
 
   it('stands the scaffolds and their lanterns down the stope, clear of the rails and the pit walls (#3179)', () => {
