@@ -10,7 +10,7 @@ import { feedbackSeconds } from '@/testing/e2eState'
 import { levelWeather } from '../../shared/weatherPulse'
 import { HABOOB, duskBlend, LIGHTNING, lightningLevel, wallDistance, wallHeight, wallOpacity } from './haboob.hot'
 import { PYRAMID, RIDE_FRAME } from './landmarks'
-import { ADDITIVE } from '../../shared/lampGlow'
+import SheetLightning from '../../shared/SheetLightning'
 import { skyGlowDisc } from '../../shared/skyGlow'
 import { useDispose } from '../../shared/useDispose'
 
@@ -121,10 +121,12 @@ export default function Haboob({ waves, atmosphere }: Pick<MechanicProps<true>, 
   return insideAt === undefined ? null : (
     <>
       <Storm insideAt={insideAt} horizon={atmosphere.sky.horizon} day={!atmosphere.lampGlow} />
-      {!!atmosphere.lampGlow && <SheetLightning insideAt={insideAt} />}
+      {!!atmosphere.lampGlow && <SheetLightning geometry={amberSheet} at={LIGHTNING} level={(t) => lightningLevel(insideAt, t)} />}
     </>
   )
 }
+
+const amberSheet = () => skyGlowDisc('#ff9a3c')
 
 /** How long the wall takes to come up once the intro's camera has landed. */
 const WALL_IN_SECONDS = 0.8
@@ -184,19 +186,4 @@ function Storm({ insideAt, horizon, day }: { insideAt: number; horizon: number; 
   })
 
   return <primitive object={group} />
-}
-
-function SheetLightning({ insideAt }: { insideAt: number }) {
-  const geometry = useMemo(() => skyGlowDisc('#ff9a3c'), [])
-  const material = useMemo(() => new THREE.MeshBasicMaterial({ ...ADDITIVE, vertexColors: true, fog: false }), [])
-  useDispose(geometry, material)
-  const glow = useRef<THREE.Mesh>(null)
-  useFrame(({ camera }) => {
-    if (!glow.current) return
-    const level = lightningLevel(insideAt, levelTime())
-    glow.current.visible = level > 0
-    material.color.setScalar(level)
-    glow.current.lookAt(camera.position)
-  })
-  return <mesh ref={glow} geometry={geometry} material={material} position={[LIGHTNING.x, LIGHTNING.y, LIGHTNING.z]} scale={LIGHTNING.radius} visible={false} />
 }
