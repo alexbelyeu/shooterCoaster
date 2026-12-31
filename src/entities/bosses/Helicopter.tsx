@@ -12,7 +12,7 @@ import { HELICOPTER, HELI_LAYOUT } from './bossSpecs'
 import {
   BEAM_SPREAD, HELI_BEAM_GEO, HELI_BEAM_MAT, HELI_BLADES_GEO, HELI_BODY_GEO, HELI_FIRE_GEO, HELI_FIRE_MAT,
   HELI_HUB_GEO, HELI_HUB_MAT, HELI_MAT,
-  HELI_ROTOR_AT, HELI_ROTOR_BLUR_GEO, HELI_ROTOR_BLUR_MAT, HELI_SEARCHLIGHT_GEO, HELI_SPOT_GEO, HELI_TAIL_ROTOR_GEO,
+  HELI_ROTOR_AT, HELI_ROTOR_BLUR_GEO, HELI_ROTOR_BLUR_MAT, HELI_SEARCHLIGHT_GEO, HELI_SPOT_GEO, HELI_SPOT_MAT, HELI_TAIL_ROTOR_GEO,
 } from './helicopterAssets'
 import { flatForward, lookSlope, leadHeading } from './bossAim.hot'
 import { smooth } from './bossCycle.hot'
@@ -104,7 +104,7 @@ export default function Helicopter(props: BossProps) {
       spotAt(_spot, _cam, heading, beamSpot(_beam, tellAge, k), groundFn)
       layBeam(beam.current, cone.current, pool.current, _lamp, _spot)
       // From 0 on the first frame (its step is 0), which also clears a previous fight's opacity off the shared material.
-      HELI_BEAM_MAT.opacity = BEAM_OPACITY * smooth(k)
+      HELI_BEAM_MAT.opacity = HELI_SPOT_MAT.opacity = BEAM_OPACITY * smooth(k)
     }
 
     const move = ({ root, parts, camera, state, retract, dt, age, sinceDefeat }: BossFrame) => {
@@ -202,7 +202,7 @@ export default function Helicopter(props: BossProps) {
       lamp.lookAt(_spot)
       lamp.getWorldPosition(_lamp)
       layBeam(beam.current, cone.current, pool.current, _lamp, _spot)
-      HELI_BEAM_MAT.opacity = BEAM_OPACITY
+      HELI_BEAM_MAT.opacity = HELI_SPOT_MAT.opacity = BEAM_OPACITY
     }
 
     return { move, tell }
@@ -236,7 +236,7 @@ export default function Helicopter(props: BossProps) {
     >
       <group ref={beam} visible={false}>
         <mesh ref={cone} geometry={HELI_BEAM_GEO} material={HELI_BEAM_MAT} frustumCulled={false} renderOrder={2} />
-        <mesh ref={pool} geometry={HELI_SPOT_GEO} material={HELI_BEAM_MAT} frustumCulled={false} renderOrder={2} />
+        <mesh ref={pool} geometry={HELI_SPOT_GEO} material={HELI_SPOT_MAT} frustumCulled={false} renderOrder={2} />
       </group>
     </BossBase>
   )

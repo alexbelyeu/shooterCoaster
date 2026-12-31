@@ -120,11 +120,15 @@ describe('the old town the final lift climbs through (level 2, #2946)', () => {
   })
 
   it('stands on the ground, clear of the sinkholes', () => {
-    for (const [matrices, [{ pos, size }]] of [[jetties, JETTY], [roofs, ROOF]] as const) {
+    const standing = JETTY.filter(({ size }) => size[1] > 300)
+    expect(standing).toHaveLength(2)
+    for (const [matrices, blocks] of [[jetties, standing], [roofs, ROOF]] as const) {
       for (const matrix of matrices) {
-        const foot = new THREE.Vector3(pos[0], pos[1] - size[1] / 2, pos[2]).applyMatrix4(matrix)
-        expect(foot.y).toBeLessThan(groundFn(foot.x, foot.z))
-        expect(offSinkhole(foot)).toBe(true)
+        for (const { pos, size } of blocks) {
+          const foot = new THREE.Vector3(pos[0], pos[1] - size[1] / 2, pos[2]).applyMatrix4(matrix)
+          expect(foot.y).toBeLessThan(groundFn(foot.x, foot.z))
+          expect(offSinkhole(foot)).toBe(true)
+        }
       }
     }
   })

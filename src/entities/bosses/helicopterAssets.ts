@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { mergePainted, painted } from '@/levels/environments/shared/paintedParts'
-import { cityMachineMaterial, lightMaterial, shadedBy } from '@/entities/enemies/cityEnemyAssets'
+import { beamCone, beamMaterial, cityMachineMaterial, lightMaterial, shadedBy } from '@/entities/enemies/cityEnemyAssets'
 import { clamp01 } from './bossCycle.hot'
 import { HELI_LAYOUT } from './bossSpecs'
 import type { Warmable } from '@/entities/enemies/warmable'
@@ -104,26 +104,21 @@ export const HELI_HUB_MAT = cityMachineMaterial(AMBER)
 HELI_HUB_MAT.emissive.set(AMBER)
 HELI_HUB_MAT.emissiveIntensity = 0
 
-/**
- * The searchlight's beam: an open cone with its apex at the origin along +z, radius `BEAM_SPREAD` at z = 1 (scaled to its
- * length). Added light, brightest at the lamp and fading to nothing at the street, so it tints what it crosses.
- */
+/** The searchlight's beam: the spotters' light in haze (`beamMaterial`), radius `BEAM_SPREAD` at z = 1 (scaled to its length). */
 export const BEAM_SPREAD = 0.32
-export const HELI_BEAM_GEO = shadedBy(
-  painted(new THREE.ConeGeometry(BEAM_SPREAD, 1, 20, 6, true).translate(0, -0.5, 0).rotateX(-Math.PI / 2), BEAM_COLOR),
-  (_x, z) => clamp01(1 - z),
-)
+export const HELI_BEAM_GEO = beamCone(1, BEAM_SPREAD, BEAM_COLOR)
 
 /** The spot on the street: a unit disc lying flat, bright in the middle. */
 export const HELI_SPOT_GEO = shadedBy(painted(new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2), BEAM_COLOR), (x, z) => clamp01(1 - Math.hypot(x, z)) ** 2)
 
-/** Additive, so it brightens what is behind it and never darkens; its opacity fades it in and out. */
-export const HELI_BEAM_MAT = lightMaterial({ opacity: 0, side: THREE.DoubleSide })
+/** Its opacity fades it in and out; the spot's follows it. Brighter than a spotter's: it is short, and shows over the lit street. */
+export const HELI_BEAM_MAT = beamMaterial(1, BEAM_SPREAD, { opacity: 0, color: new THREE.Color().setScalar(2.4) })
+export const HELI_SPOT_MAT = lightMaterial({ opacity: 0, side: THREE.DoubleSide })
 
-/** The main rotor's streaks: the beam's program, so they add light and never veil what is behind. */
+/** The main rotor's streaks: the spot's program, so they add light and never veil what is behind. */
 export const HELI_ROTOR_BLUR_MAT = lightMaterial({ opacity: 0.7, side: THREE.DoubleSide })
 
-/** The engine fire (#2651): a tongue of flame along +z, hottest at its root, unit length; the beam's program in orange. */
+/** The engine fire (#2651): a tongue of flame along +z, hottest at its root, unit length; the spot's program in orange. */
 export const HELI_FIRE_GEO = shadedBy(
   painted(new THREE.ConeGeometry(0.17, 1, 7, 6, true).translate(0, 0.5, 0).rotateX(Math.PI / 2), '#ffffff'),
   (_x, z) => 2 * clamp01(1 - z),
@@ -131,4 +126,4 @@ export const HELI_FIRE_GEO = shadedBy(
 export const HELI_FIRE_MAT = lightMaterial({ color: '#ff4a08', opacity: 0.75, side: THREE.DoubleSide })
 
 /** For ShaderWarmup (`warmable.ts`). */
-export const HELICOPTER_WARMUP: readonly Warmable[] = [HELI_MAT, HELI_ROTOR_BLUR_MAT, HELI_HUB_MAT, HELI_BEAM_MAT, HELI_FIRE_MAT]
+export const HELICOPTER_WARMUP: readonly Warmable[] = [HELI_MAT, HELI_ROTOR_BLUR_MAT, HELI_HUB_MAT, HELI_BEAM_MAT, HELI_SPOT_MAT, HELI_FIRE_MAT]
