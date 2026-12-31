@@ -166,8 +166,10 @@ class Soup {
   }
 }
 
-/** Cuts from 0 to 1 into sheets about `PLY` m wide over `length` m, the inner ones moved a little so no two rows line up. */
+/** A block's sheets, about this wide and high (blockout metres). */
 const PLY = 1.2
+
+/** Cuts from 0 to 1 into sheets over `length` m, the inner ones moved a little so no two rows line up. */
 function sheetCuts(length: number, rng: () => number): number[] {
   const n = Math.max(1, Math.round(length / PLY))
   return Array.from({ length: n + 1 }, (_, i) => (i === 0 || i === n ? i / n : (i + (rng() - 0.5) * 0.5) / n))
@@ -175,7 +177,7 @@ function sheetCuts(length: number, rng: () => number): number[] {
 
 const mix = (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
 
-/** The Flame and the Wave: the footprint lofted up the profile's bands, flaring out and pulling in, its sides and top in bolted sheets (#3178). */
+/** The Flame and the Wave: the footprint lofted up the profile's bands, flaring out and pulling in, its sides and top in sheets (#3178). */
 function block(p: PieceOf<'block'>, out: Parts): void {
   const seed = hashString(p.id)
   const rng = createRng(seed)

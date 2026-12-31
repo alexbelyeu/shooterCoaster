@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Vector3, type BufferGeometry } from 'three'
-import { HALL, PIT, toWorld } from './blockout'
+import { FLAME, HALL, PIT, toWorld } from './blockout'
 import { GYM_SCALE } from './scale'
 import { HEADWALL_FACE, gymFloor } from './config'
 import { buildHall, holdGeometry } from './hallGeometry'
@@ -42,6 +42,22 @@ describe('the Climbing Gym hall', () => {
 
   it('paints every vertex', () => {
     expect(hall.solid.attributes.color.count).toBe(hall.solid.attributes.position.count)
+  })
+
+  it('paints the Flame as its note has it: red and white only round its foot, grey and purple above, in sheets (#3178)', () => {
+    const p = hall.solid.attributes.position
+    const c = hall.solid.attributes.color
+    const [lo, hi] = [-1, 1].map((s) => toWorld({ x: FLAME.piece.x + s * FLAME.halfX, y: 0, z: FLAME.piece.z + s * FLAME.halfZ }))
+    const top = FLAME.top * GYM_SCALE
+    let red = 0
+    const paints = new Set<string>()
+    for (let i = 0; i < p.count; i++) {
+      if (p.getX(i) < lo.x || p.getX(i) > hi.x || p.getZ(i) < lo.z || p.getZ(i) > hi.z || p.getY(i) < top - 1 || p.getY(i) > top + GYM_SCALE * 0.1) continue
+      if (c.getX(i) > 3 * c.getY(i) && c.getX(i) > 3 * c.getZ(i)) red++
+      paints.add([c.getX(i), c.getY(i), c.getZ(i)].map((v) => v.toFixed(3)).join())
+    }
+    expect(red).toBe(0)
+    expect(paints.size).toBeGreaterThan(40)
   })
 
   it('draws no hold face that looks into its wall', () => {
