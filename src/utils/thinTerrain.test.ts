@@ -1,26 +1,27 @@
 import { describe, expect, it } from 'vitest'
 import { BIOMES } from '@/levels/environments/biomeRegistry'
 import { createNoiseTerrain } from '@/levels/environments/shared/terrainMesh'
+import { groundOf } from '@/levels/environments/worlds'
 import { shippedLevels } from '@/levels/shippedLevels'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
-import { BIOME_TERRAIN_CONFIGS, createHeightFunction, createTerrainSurface, sampleTrackPath, TERRAIN_MESH_SEGMENTS } from './terrainNoise'
+import { BIOME_TERRAIN_CONFIGS, createTerrainSurface, sampleTrackPath, TERRAIN_MESH_SEGMENTS } from './terrainNoise'
 import { drawnTerrain } from './thinTerrain'
 
 const FULL = 2 * TERRAIN_MESH_SEGMENTS ** 2
 
 const levels = shippedLevels()
-  .filter((l) => !('authoredFloor' in BIOME_TERRAIN_CONFIGS[l.biome]))
+  .filter(({ biome }) => !('authoredFloor' in BIOME_TERRAIN_CONFIGS[biome]) || 'thin' in BIOME_TERRAIN_CONFIGS[biome])
   .map(({ id, biome, track }) => {
     const curve = createTrackCurve(track)
     const samples = sampleTrackPath((t) => curve.getPointAt(t))
-    const heightFn = createHeightFunction(biome, samples)
+    const heightFn = groundOf(biome, BIOMES[biome], samples)
     return { id, biome, samples, heightFn, size: BIOME_TERRAIN_CONFIGS[biome].meshSize, ...drawnTerrain(biome, heightFn, samples) }
   })
 const thinned = levels.filter((l) => l.index)
 
 describe('the thinned ground (#2904)', () => {
-  it('is levels 2 and 4, each at least 10,000 triangles lighter', () => {
-    expect(thinned.map((l) => l.id)).toEqual(['level2', 'level4'])
+  it('is levels 2, 4 and 10, each at least 10,000 triangles lighter', () => {
+    expect(thinned.map((l) => l.id)).toEqual(['level2', 'level4', 'level10'])
     for (const { id, index } of thinned) expect(index!.length / 3, id).toBeLessThanOrEqual(FULL - 10_000)
   })
 

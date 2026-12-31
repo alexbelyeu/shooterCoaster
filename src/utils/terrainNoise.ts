@@ -310,6 +310,7 @@ export const BIOME_TERRAIN_CONFIGS: Record<BiomeType, TerrainConfig> = {
   mine: {
     meshSize: 6000,
     authoredFloor: true,
+    thin: true,
   },
 }
 
