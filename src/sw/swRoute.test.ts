@@ -3,7 +3,7 @@ import { cacheable, keepAtRuntime, staleCaches, swRoute } from './swRoute'
 import { STILL_CACHE } from './worldStills'
 
 const origin = 'https://scoaster.com'
-const precached = new Set(['/index.html', '/assets/index-Ab12.js', '/fonts/ultra-latin-400.woff2', '/poster/title-portrait.webp'])
+const precached = new Set(['/index.html', '/assets/index-Ab12.js', '/fonts/ultra-latin-400.woff2', '/poster/title-portrait.avif'])
 const get = (path: string, mode = 'cors') => swRoute({ url: origin + path, method: 'GET', mode }, origin, precached)
 
 describe('swRoute', () => {
@@ -27,7 +27,7 @@ describe('swRoute', () => {
     expect(get('/assets/index-Ab12.js')).toBe('cache')
     expect(get('/assets/world-desert-Zz99.js')).toBe('cache')
     expect(get('/fonts/ultra-latin-400.woff2')).toBe('cache')
-    expect(get('/poster/title-portrait.webp', 'no-cors')).toBe('cache')
+    expect(get('/poster/title-portrait.avif', 'no-cors')).toBe('cache')
   })
 
   it('takes a level select picture from the network first, with its saved copy behind it', () => {
