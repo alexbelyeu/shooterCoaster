@@ -94,6 +94,14 @@ export function inDanger(d: number): boolean {
   return d <= BELAY.dangerRadius
 }
 
+/** Times a second the chevron turns amber in danger, and its hunter glows (`huntTint.hot.ts`). */
+const DANGER_BLINK_HZ = 4
+
+/** Whether the danger blink is on its amber beat at game time `time`: one clock for the climber and its hunter (#3210). */
+export function dangerBlink(time: number): boolean {
+  return Math.floor(time * DANGER_BLINK_HZ * 2) % 2 === 0
+}
+
 /** The most a roster's saves can score: each climber saved once (only climbers can be saved). */
 export function belayMaxBonus(waves: readonly EnemyWave[]): number {
   return waves.reduce((sum, w) => sum + (w.bystanders?.type === 'climber' ? w.bystanders.count : 0), 0) * BELAY.saveBonus

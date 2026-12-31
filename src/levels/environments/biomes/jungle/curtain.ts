@@ -53,7 +53,7 @@ export function curtainCrossings(track: ArcTable): { index: number; in: boolean 
   let was = outsideSheet(track.x[0], track.y[0], track.z[0])
   for (let i = 1; i < track.count; i++) {
     const now = outsideSheet(track.x[i], track.y[i], track.z[i])
-    if (Number.isFinite(was) && Number.isFinite(now) && Math.sign(was) !== Math.sign(now)) out.push({ index: i, in: now < 0 })
+    if (was * now < 0) out.push({ index: i, in: now < 0 })
     was = now
   }
   return out

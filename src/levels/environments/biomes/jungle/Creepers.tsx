@@ -73,12 +73,9 @@ uniform vec2 uCreeper[${CREEPER_SECONDS.length}];
 /** `aVine`: a segment's creeper and place along it; past `uCreeper[i]`'s growth or inside its gap the segment collapses. */
 const VINE_GROW = /* glsl */ `
   vec2 creeper = uCreeper[int(aVine.x + 0.5)];
-  float shown = smoothstep(aVine.y, aVine.y + 0.06, creeper.x * 1.06);
   float fromKnot = abs(aVine.y - 0.5);
-  float kept = smoothstep(0.5 * creeper.y - 0.04, 0.5 * creeper.y, fromKnot);
-  float fat = 1.0 + 1.6 * exp(-pow(fromKnot / 0.07, 2.0));
-  transformed.xz *= fat;
-  transformed *= shown * kept;
+  transformed.xz *= 1.0 + 1.6 * exp(-pow(fromKnot / 0.07, 2.0));
+  transformed *= smoothstep(aVine.y, aVine.y + 0.06, creeper.x * 1.06) * smoothstep(0.5 * creeper.y - 0.04, 0.5 * creeper.y, fromKnot);
 `
 
 /** Overgrowth (#1415, rules in `overgrowth.ts`): the creepers in one instanced draw, their knots `prop` targets while they show. */

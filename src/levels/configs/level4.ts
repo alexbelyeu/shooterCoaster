@@ -25,8 +25,11 @@ const YETI_SKUAS: PacedWave = skuas({ count: 4, ...over(1500, 0, 250, 3) })
 /** On the ridge's left turn at 31.6 s, between two rings an iPad sees neither of (#3120). */
 const TURN_SKUAS = onLook('skua', 'ring', 1, 2, 400, 90, 40)
 
-/** One after the other where the helix swings an upright phone's look at 35 s, off the ring of ten and not yet onto the brutes (#3201). */
-const HELIX_SKUA = onLook('skua', 'ring', 1, 1, 100, -540, 20)
+/**
+ * One after the other where the helix swings a phone's and an iPad's look off the ring of ten and not yet onto the brutes (#3201, #3226). The first hangs
+ * out past the ring's last, so it outlives them, and high over the ice wall that hid it lower down; as a column, or a narrow screen moves it along the ride.
+ */
+const HELIX_SKUA = onLook('skua', 'column', 1, 1, 720, 20, 150)
 const NEXT_HELIX_SKUA = onLook('skua', 'ring', 1, 1, 400, 200, 20)
 
 /** Down the ice cave, whose snowmen an upright phone's frame misses (#2727); the first two at 13 s, as at 12 they bunch with the dive's last skua (#3149). */
