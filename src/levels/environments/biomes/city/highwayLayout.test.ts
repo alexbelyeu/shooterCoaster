@@ -7,10 +7,10 @@ import { planDistance } from '@/track/rideV2.hot'
 import { planTowers } from '@/track/supportTowers'
 import { getTrackDimensions } from '@/track/trackDimensions'
 import { trackExtent } from '../../shared/trackScatter'
-import { cityTowers, layoutCity } from './cityLayout'
+import { cityTowers, hidden, layoutCity } from './cityLayout'
 import { STREET_GRID } from './config'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
-import { DECK, deckHeightAt, GATE_HALF, HIGHWAY, LOCKDOWN_GATES, highwayObstacles, highwayPylons, nearHighway, PYLON, RAMP, routeCoords, routeLength } from './highwayLayout'
+import { CROSSING_X, DECK, deckHeightAt, GATE_HALF, HIGHWAY, LOCKDOWN_GATES, highwayObstacles, highwayPylons, nearHighway, PYLON, RAMP, routeCoords, routeLength } from './highwayLayout'
 
 // Fitting a new track: move HIGHWAY's ends or deck height until these pass (the first two are the fit)
 const level = shippedLevel('level7')
@@ -91,6 +91,14 @@ describe('the elevated highway', () => {
       const covered = obstacles.some((b) => Math.abs(x - b.x) <= b.w / 2 && Math.abs(z - b.z) <= b.d / 2 && b.h >= deckHeightAt(HIGHWAY, u))
       expect(covered).toBe(true)
     }
+  })
+
+  it('hides what is behind the deck but not what hangs low down the street under it (#3245)', () => {
+    const obstacles = highwayObstacles(HIGHWAY)
+    const eye = { x: CROSSING_X + 1, y: 34, z: HIGHWAY.from.z + 100 }
+    const beyond = (y: number) => ({ x: CROSSING_X + 1, y, z: HIGHWAY.from.z - 200 })
+    expect(hidden(obstacles, eye, beyond(34), 0, 0)).toBe(false)
+    expect(hidden(obstacles, eye, beyond(70), 0, 0)).toBe(true)
   })
 
   it("keeps the lockdown's gates off the rails, across their streets (#2291)", () => {
