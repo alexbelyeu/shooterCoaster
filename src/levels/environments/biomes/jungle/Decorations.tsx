@@ -64,7 +64,9 @@ export default function JungleDecorations({ groundFn, track }: BiomeDecorationsP
     const fig = stranglerFig(track, groundFn)
     const gates = [...vineGates(track, groundFn), fig]
     const fallen = fallenGiant(track, groundFn)
-    const [bigShrubs, bigFerns] = [0, 1].map((k) => bigLeaves(track, groundFn).filter((_, i) => (i % 4 === 0) === (k === 0)))
+    const big = bigLeaves(track, groundFn)
+    const bigShrubs = big.filter((_, i) => i % 4 === 0)
+    const bigFerns = big.filter((_, i) => i % 4)
     const spin = () => rng() * Math.PI * 2
     const giants = [
       ...u.giants.map((p) => yawScaleMatrix({ x: p.x, y: p.y - 2, z: p.z }, spin(), 55 + rng() * 35)),

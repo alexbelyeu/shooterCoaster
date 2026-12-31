@@ -26,6 +26,9 @@ const BARK_PALE = '#b08c60'
 const VINE = '#3a4a1e'
 const LEAF = '#3c8a2a'
 
+/** A frond's two triangles from its base to its tip: how far out, how high and how far to its side each corner is. */
+const FROND = [[0, 0.05, 0], [0.5, 0.42, 0.2], [1, 0.12, 0], [0, 0.05, 0], [1, 0.12, 0], [0.5, 0.42, -0.2]] as const
+
 /**
  * A fern, unit reach and about half that high: five fronds arching out and drooping at their tips, two triangles each,
  * lit as one plant and cut into leaflets by its material (`withFronds`, #2014).
@@ -36,13 +39,7 @@ export function fernGeometry(): THREE.BufferGeometry {
     const a = (k / 5) * Math.PI * 2 + (k % 2) * 0.3
     const c = Math.cos(a)
     const s = Math.sin(a)
-    const side = 0.2
-    const mid = 0.5
-    const left = [c * mid - s * side, 0.42, s * mid + c * side]
-    const right = [c * mid + s * side, 0.42, s * mid - c * side]
-    const tip = [c, 0.12, s]
-    const base = [0, 0.05, 0]
-    corners.push(...base, ...left, ...tip, ...base, ...tip, ...right)
+    for (const [out, y, side] of FROND) corners.push(c * out - s * side, y, s * out + c * side)
   }
   const g = geometryOf({ position: corners })
   g.computeVertexNormals()

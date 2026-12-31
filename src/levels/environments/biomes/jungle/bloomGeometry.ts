@@ -33,7 +33,7 @@ function archParts({ points, radius, grow }: Arch, rng: () => number): THREE.Buf
     const bark = BARK.foot.clone().lerp(BARK.crown, Math.min(1, grow[foot] / 0.85))
     // A leaf off the segment's middle, out along the rails (`out` is level) and drooping
     const axis = to.clone().sub(from).normalize()
-    const out = new THREE.Vector3(0, 1, 0).cross(axis).normalize().multiplyScalar(rng() < 0.5 ? 1 : -1)
+    const out = new THREE.Vector3(0, 1, 0).cross(axis).setLength(rng() < 0.5 ? 1 : -1)
     out.y -= LEAF.droop
     out.normalize()
     const stem = from.clone().lerp(to, 0.5)

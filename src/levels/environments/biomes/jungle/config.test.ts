@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { TEMPLE, templeToWorld, templeTurn, worldToTemple } from './config'
+import { COLOR_RAMP, TEMPLE, templeToWorld, templeTurn, worldToTemple } from './config'
 import { pathDistance } from './foliage'
 import { createGroundMaterial } from './jungleShaders'
 
@@ -44,5 +44,11 @@ describe('the jungle floor under the sun and the moon (#2355, #2942)', () => {
     for (const [x, z] of [[-100, 600], [-440, 560], [-300, 100], [700, -1900]]) {
       expect(at({ x, y: z }, Math.max)).toBeCloseTo(pathDistance(x, z), 6)
     }
+  })
+
+  it('tells the cliffs from every green of the ramp by their blue, so only they are drawn as rock (#3203)', () => {
+    const [from, to] = /smoothstep\(([\d.]+), ([\d.]+), ground\.b \/ ground\.g\)/.exec(shader.fragmentShader)!.slice(1).map(Number)
+    for (const { color } of COLOR_RAMP.stops) expect(color.b / color.g).toBeLessThan(from)
+    expect(COLOR_RAMP.cliffColor.b / COLOR_RAMP.cliffColor.g).toBeGreaterThan(to)
   })
 })
