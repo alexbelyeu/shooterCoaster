@@ -44,7 +44,7 @@ export const level8: LevelConfig = {
   // The rope bridge (#1417) beside the jump, which its `bridge` wave crosses.
   mechanics: { overgrowth: true, sluice: true, ropeBridge: true, encore: true },
   // The ride kit's storyboard through the valleys (#1009, `jungleTrack.ts`), shipped in the jungle world's chunk.
-  // Toucans in rings ahead of the rider (0 s the station, 1, 2 and 3 s the turn onto the lift, 4 (`FLOCK_LEAD`), 5, 7 and 8 s the lift, 11 and 12 s
+  // Toucans in rings ahead of the rider (0 s the station, 1, 2 and 3 s the turn onto the lift, 4 (`FLOCK_LEAD`), 5 and 8 s the lift, 11 and 12 s
   // the crest and drop, with `DROP_TOUCANS` down in it, #3177), each where neither the giants' crowns, the fig nor the hills hide it from a desktop or an upright phone at that
   // second (`over`, #2562: a wide ring or spiral puts most of its birds behind them), each arriving as the last is shot down or
   // flies off unscored (`TOUCAN_FLEE`, ~3 s after the rider sees it).
