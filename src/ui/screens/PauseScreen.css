@@ -93,6 +93,18 @@
     margin: 0.9rem 0 0;
   }
 
+  /* A stage's or a turn's line has its own row over the score: beside it, a long one wraps the card off the screen (#3252). */
+  .pause-run .pause-stage {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    text-align: left;
+  }
+
+  /* The score's row is its own too, so the hits stay on one line beside Points. */
+  .pause-run:has(.pause-stage) .fair-number {
+    grid-column: 1 / -1;
+  }
+
   .pause-actions {
     grid-column: 2;
     grid-row: 1 / span 3;
@@ -103,7 +115,7 @@
   }
 }
 
-/* A five-digit score doesn't fit beside three stars on a small phone's board: upright, it takes its own row; sideways, the figures shrink and a stage's line takes its own row. */
+/* A five-digit score doesn't fit beside three stars on a small phone's board: upright, it takes its own row; sideways, the figures shrink. */
 @media (orientation: portrait) and (max-width: 480px) {
   .pause-run {
     grid-auto-flow: dense;
@@ -116,6 +128,13 @@
 
   .pause-run :is(.fair-stars, .pause-stage, .pause-hits) {
     grid-column: 2;
+  }
+}
+
+/* "Metropolis" at 2.5rem is wider than the smallest phones' boards (#3252). */
+@media (orientation: portrait) and (max-width: 359px) {
+  .pause-card h2.fair-title {
+    font-size: 2rem;
   }
 }
 
@@ -140,16 +159,5 @@
   .pause-run .fair-stars svg {
     width: 26px;
     height: 26px;
-  }
-
-  .pause-run .pause-stage {
-    grid-column: 1 / -1;
-    grid-row: 1;
-    text-align: left;
-  }
-
-  /* Points under the score, not beside it. */
-  .pause-run .pause-stage + p {
-    grid-column: 1;
   }
 }
