@@ -10,7 +10,7 @@ import {
 } from './arcticEnemyAssets'
 import { SCORPION_GEO, SCORPION_TAIL_GEO } from './desertEnemyAssets'
 import {
-  CLIMBER_ARM_GEO, CLIMBER_BODY_GEO, CLIMBER_LEGS_GEO, DUST_BUNNY_GEO, DUST_BUNNY_MAT, dustBunnyRoll, LANTERNFLY_FLASH_MAT,
+  CLIMBER_ARM_GEO, CLIMBER_BODY_GEO, CLIMBER_LEGS_GEO, DUST_BUNNY_GEO, DUST_BUNNY_PAINTS, dustBunnyRoll, LANTERNFLY_FLASH_MAT,
   LANTERNFLY_FOLDED, LANTERNFLY_FOREWING_PIVOT, LANTERNFLY_GEO, LANTERNFLY_HINDWING_PIVOT, LANTERNFLY_MAT, LANTERNFLY_OPEN, RAT_BODY_GEO,
   RAT_SNOUT_GEO, RAT_TAIL_GEO, createLanternflyFlashMaterial, createLanternflyMaterial,
 } from './gymEnemyAssets'
@@ -180,13 +180,13 @@ describe('gym pests (#515)', () => {
   })
 
   it("glosses the dust bunny's eyes: every patch lands in the standard shader, one program with the warm-up", () => {
-    const { vertexShader: vertex, fragmentShader: fragment } = compiled(DUST_BUNNY_MAT)
+    const { vertexShader: vertex, fragmentShader: fragment } = compiled(DUST_BUNNY_PAINTS[0])
     expect(vertex).toMatch(/#include <common>\nattribute float aGloss;/)
     expect(vertex).toMatch(/#include <begin_vertex>\nvGloss = aGloss;/)
     expect(fragment).toMatch(/#include <common>\nvarying float vGloss;/)
     expect(fragment).toMatch(/#include <roughnessmap_fragment>\nroughnessFactor = mix\(roughnessFactor, [\d.]+, vGloss\);/)
     expect(fragment).toMatch(/#include <metalnessmap_fragment>\nmetalnessFactor = mix\(metalnessFactor, [\d.]+, vGloss\);/)
-    expect(DUST_BUNNY_MAT.customProgramCacheKey()).toMatch(/-eye-gloss$/)
+    expect(DUST_BUNNY_PAINTS[0].customProgramCacheKey()).toMatch(/-eye-gloss$/)
   })
 
   it('give the rat its pink ears, nose and tail', () => {
@@ -260,7 +260,7 @@ describe('lanternfly model (#516)', () => {
     const { vertexShader: patched, fragmentShader, uniforms } = compiled(LANTERNFLY_MAT)
     expect(patched).toContain('uniform float uLanternflyWings;')
     expect(uniforms.uLanternflyWings).toEqual({ value: 0 })
-    expect(fragmentShader).toMatch(/#include <emissivemap_fragment>\ntotalEmissiveRadiance \+= diffuseColor\.rgb \* 0\.800;/)
+    expect(fragmentShader).toMatch(/#include <emissivemap_fragment>\ntotalEmissiveRadiance \+= diffuseColor\.rgb \* 0\.8;/)
     expect(patched).toMatch(/#include <begin_vertex>\s+\{\s+float side = sign\(aWing\)/)
     const wings = { value: 0.5 }
     const material = createLanternflyMaterial(wings)

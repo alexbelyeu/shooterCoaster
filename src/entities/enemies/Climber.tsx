@@ -8,6 +8,7 @@ import {
 } from './gymEnemyAssets'
 import { newWhipperPose, whipperOver, whipperPose } from './whipperMotion.hot'
 import { dangerBlink } from '@/combat/belay'
+import { wallTurn } from './wallTurn'
 import { registerClimber, unregisterClimber, type BelayClimber } from '@/combat/belayBoard'
 import { climbRoute, newClimbPose } from './climbRoute'
 import { climbPose, lowerPose } from './climbMotion.hot'
@@ -52,16 +53,7 @@ export default function Climber(props: EnemyProps) {
   const [slot] = useState(() => props.wall ?? freeWallSlot(spawnPosition, WALL_STANDOFF))
   const route = useMemo(() => climbRoute(slot, slot.wall, slot.seed || hashString(id)), [slot, id])
   const normal = useMemo(() => wallNormal(slot.wall), [slot])
-  // Faces into the wall: its +z along -normal, its +y up the wall.
-  const facing = useMemo(() => {
-    const { right, up } = slot.wall
-    const basis = new THREE.Matrix4().makeBasis(
-      new THREE.Vector3(-right.x, -right.y, -right.z),
-      new THREE.Vector3(up.x, up.y, up.z),
-      new THREE.Vector3(-normal.x, -normal.y, -normal.z),
-    )
-    return new THREE.Quaternion().setFromRotationMatrix(basis)
-  }, [slot, normal])
+  const facing = useMemo(() => wallTurn(slot.wall, normal, -1), [slot, normal])
   const pose = useRef(newClimbPose()).current
   const startedAt = useRef<number | null>(null)
   /** The height and game second it began lowering off at the fire alarm (NaN until then). */

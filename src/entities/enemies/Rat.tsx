@@ -6,7 +6,7 @@ import { useEnemyRandom } from './enemyRandom'
 import { TerrainContext } from '@/levels/environments/TerrainContext'
 import { flipAt } from '../spawning/padFlight.hot'
 import { FLIPPED } from '@/levels/scoring'
-import { RAT_BODY_GEO, RAT_FEET_Y, RAT_HUNT_MAT, RAT_MAT, RAT_SNOUT_GEO, RAT_SNOUT_PIVOT, RAT_TAIL_GEO, RAT_TAIL_PIVOT } from './gymEnemyAssets'
+import { RAT_BODY_GEO, RAT_FEET_Y, RAT_PAINTS, RAT_SNOUT_GEO, RAT_SNOUT_PIVOT, RAT_TAIL_GEO, RAT_TAIL_PIVOT } from './gymEnemyAssets'
 import { MAT_DIVE, newRatPose, RAT_CYCLE, ratPose } from './ratMotion.hot'
 import { useSlipAway } from './useSlipAway'
 import { footprintGround } from './footprintGround.hot'
@@ -76,7 +76,7 @@ export default function Rat(props: EnemyProps) {
         mesh.position.x = from.x + pose.x
         mesh.position.z = from.z + pose.z
         // Hunting a climber (#1391), it runs at them instead of diving.
-        hunting = belay.step(mesh.position, time, true) === 'hunting'
+        hunting = belay.step(mesh.position, time, true)
         mesh.position.y = footprintGround(heightFn, mesh.position.x, mesh.position.z, RAT_REACH * size) + RAT_FEET * size
         const under = hunting ? 0 : dive(mesh.position, time)
         if (under < 0) return 'escaped'
@@ -91,7 +91,7 @@ export default function Rat(props: EnemyProps) {
       if (heading.current) heading.current.rotation.y = run ? pose.heading : base
       if (body.current) {
         body.current.position.y = run ? pose.hop * HOP : 0
-        tintHunter(body.current, RAT_MAT, RAT_HUNT_MAT, hunting, time)
+        tintHunter(body.current, RAT_PAINTS, hunting, time)
         body.current.rotation.x = flip.stage === FLY ? (time - flip.at) * TUMBLE : 0
       }
       if (snout.current) snout.current.rotation.x = pose.nose * NOSE_TWITCH
@@ -105,12 +105,12 @@ export default function Rat(props: EnemyProps) {
     <EnemyBase {...props} feet={RAT_FEET * size} updatePosition={updatePosition} killBonus={killBonus} onHit={belay.shot}>
       <group ref={heading} rotation={[0, base, 0]}>
         <group ref={body} scale={RAT_SCALE}>
-          <mesh geometry={RAT_BODY_GEO} material={RAT_MAT} />
+          <mesh geometry={RAT_BODY_GEO} material={RAT_PAINTS[0]} />
           <group ref={snout} position={RAT_SNOUT_PIVOT}>
-            <mesh geometry={RAT_SNOUT_GEO} material={RAT_MAT} />
+            <mesh geometry={RAT_SNOUT_GEO} material={RAT_PAINTS[0]} />
           </group>
           <group ref={tail} position={RAT_TAIL_PIVOT}>
-            <mesh geometry={RAT_TAIL_GEO} material={RAT_MAT} />
+            <mesh geometry={RAT_TAIL_GEO} material={RAT_PAINTS[0]} />
           </group>
         </group>
       </group>

@@ -13,6 +13,7 @@ import { eventBus } from '@/core/EventBus'
 import type { EnemyHitEvent } from '@/combat/CollisionManager'
 import { useBelayHunt } from './useBelayHunt'
 import { huntGlow } from './huntTint.hot'
+import { wallTurn } from './wallTurn'
 import { useGameStore } from '@/store/useGameStore'
 import { FIRE_ALARM, GROUNDED_AFTER } from '@/levels/environments/biomes/gym/fireAlarm.hot'
 
@@ -21,8 +22,6 @@ import { FIRE_ALARM, GROUNDED_AFTER } from '@/levels/environments/biomes/gym/fir
 const LANTERNFLY_SCALE = 12
 /** One farther than `from` is drawn larger, up to `max`×, so the Alaska's first ones don't pass for holds from across the hall (#2775). */
 const FAR = { from: 850, max: 1.9 }
-/** Its paint as authored: nothing over its vertex colours. */
-const OWN_PAINT = new THREE.Color('#ffffff')
 
 /**
  * A spotted lanternfly (#516) in one draw call (#632): lands on its wall, sits, crawls, and hops and glides about it
@@ -39,16 +38,7 @@ export default function Lanternfly(props: EnemyProps) {
   const seed = slot.seed || hashString(id)
   const route = useMemo(() => hopRoute(slot, slot.wall, seed), [slot, seed])
   const normal = useMemo(() => wallNormal(slot.wall), [slot])
-  // Lies on the wall: its +y up the wall, its back (+z) out along the normal.
-  const onWall = useMemo(() => {
-    const { right, up } = slot.wall
-    const basis = new THREE.Matrix4().makeBasis(
-      new THREE.Vector3(right.x, right.y, right.z),
-      new THREE.Vector3(up.x, up.y, up.z),
-      new THREE.Vector3(normal.x, normal.y, normal.z),
-    )
-    return new THREE.Quaternion().setFromRotationMatrix(basis)
-  }, [slot, normal])
+  const onWall = useMemo(() => wallTurn(slot.wall, normal, 1), [slot, normal])
   const pose = useRef(newHopPose()).current
   const belay = useBelayHunt(id, slot.wall)
   const clock = useRef(0)
@@ -100,8 +90,8 @@ export default function Lanternfly(props: EnemyProps) {
       wallPoint(slot.wall, pose.u, pose.v, pose.off, mesh.position, normal)
       // Landed beside a climber, it crawls at them (#1391) instead of hopping about.
       // Its material is its own, so it turns magenta (#3210) without a swap.
-      const hunting = belay.step(mesh.position, time, pose.phase === 'sit') === 'hunting'
-      material.color.copy(hunting ? HUNT_PAINT : OWN_PAINT)
+      const hunting = belay.step(mesh.position, time, pose.phase === 'sit')
+      material.color.setHex(hunting ? HUNT_PAINT : 0xffffff)
       material.emissiveIntensity = hunting ? huntGlow(time) : 0
       if (heading.current) {
         heading.current.rotation.z = pose.heading
