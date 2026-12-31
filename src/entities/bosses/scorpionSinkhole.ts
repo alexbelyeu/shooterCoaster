@@ -65,7 +65,7 @@ export function offSinkhole(p: XZ): boolean {
 export const PLOUGH = { depth: 60, height: 55, radius: 150 } as const
 
 /** What a shot takes off the stinger there: the sand soaks up the rest, so it stays open to a steady gun all the way to the sinkhole (#2910). */
-export const PLOUGH_HARM = 0.4375
+export const PLOUGH_HARM = 0.4
 
 /** The stinger's hits kept back `t` s into the furrow (#2424): a gun faster than three hits a second finds it shut in between, so it lasts a phone's long wait and still falls in the sinkhole. */
 export const ploughSpare = (t: number) => Math.max(2.5, 9 - 1.5 * t)

@@ -480,7 +480,7 @@ export default function GiantScorpion(props: BossProps) {
       }
       PLOUGHING.x = x
       PLOUGHING.z = z
-      const lit = night && fighting && burrowFrom < 0 ? tailGlow(state.spec.weakPoints, state.hp) : 0
+      const lit = night && fighting && (burrowFrom < 0 || inFunnel) ? tailGlow(state.spec.weakPoints, state.hp) : 0
       venom = lit + (venom - lit) * Math.exp(-dt / VENOM.tau)
       sky.visible = venom > 0.01
       if (sky.visible) {
