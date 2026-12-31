@@ -141,14 +141,21 @@ function hullPartsX(hp: readonly number[]): number {
 }
 
 /**
+ * Local x an upright tablet centres as it settles (#3240), towards the tail so the hull comes down right of the hill: less far
+ * once its left cell is gone, or its right one is off the edge.
+ */
+const LOW_CENTRE = { leftCell: 40, rest: 120 } as const
+
+/**
  * Local x it centres in the view on its tow place. `balloonsX` is its crossing's (`lineEndX` for a narrow view or as
  * it settles), or null with none left; `settling` holds from just before the set-down on: over the hill left of the track
  * the blimp would sit above a wide frame (`BLIMP_HANDOFF`), while a narrow one is tall enough for it but loses its right
- * cell off the edge if the hull stands aside (#3015).
+ * cell off the edge if the hull stands aside (#3015); `low` is an upright tablet's (`LOW_CENTRE`).
  */
-export function towCentre(balloonsX: number | null, narrow: boolean, settling: boolean, hp: readonly number[]): number {
+export function towCentre(balloonsX: number | null, narrow: boolean, settling: boolean, hp: readonly number[], low = false): number {
   if (balloonsX !== null) return narrow || settling ? balloonsX : (balloonsX + BALLOONS_X) / 2
   if (!settling) return hullX + GONDOLA_ASIDE
+  if (low) return hp[balloons.length] > 0 ? LOW_CENTRE.leftCell : LOW_CENTRE.rest
   return narrow ? hullPartsX(hp) : hullX - BLIMP_HANDOFF.side
 }
 
