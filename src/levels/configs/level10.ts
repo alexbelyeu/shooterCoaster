@@ -16,9 +16,9 @@ const GEODE_TURN: FormationOrigin = { ahead: 700, side: -250, up: 200 }
 const batRing = (count: number, formationSpread: number, formationOrigin: FormationOrigin, wave: Partial<PacedWave> = {}): PacedWave => ({
   type: 'bat', count, formation: 'ring', formationSpread, formationOrigin, echo: true, ...wave,
 })
-/** The roost the Mine Wyrm breaks through (#2563, `ROOST_POURS`): a tight ring pouring out round him, past his weak points so they stay the nearer shot (at spread 2.5 a phone lost one of his six central windows). */
-const roostPour = (releasedBy: string, count: number, ahead: number): PacedWave =>
-  batRing(count, 1, { ahead, side: 120, up: 100, onLook: true }, { releasedBy })
+/** Bats in the Mine Wyrm's fight (#2563, #3248): high, where his head doesn't hide them, on the side the helix turns to, and past his weak points so those stay the nearer shot. */
+const overTheWyrm = (count: number, ahead: number, wave: Partial<PacedWave> = {}): PacedWave =>
+  batRing(count, 1, { ahead, side: 350, up: 420, onLook: true }, wave)
 
 export const level10: LevelConfig = {
   id: 'level10',
@@ -26,8 +26,8 @@ export const level10: LevelConfig = {
   description: 'Pitch dark, but every shot lights up the bats',
   order: 10,
   biome: 'mine',
-  // 167 bats (12 of them roosting, each shot asleep for QUIET; 110 in the dark from the drift on with an "Echo!" each, #1410, #1411), 3 skeleton miners and 9 ghost lanterns (3 freed by the miners, `scoring.ts` `FREES`) (3980) + the Mine Wyrm's 4 back crystals and reward (bossSpecs.ts) + The Geode Sings! (#1413) = 4820, + tricks = 5380, + the encore's prizes (#2686) = 5500
-  maxScore: 167 * 15 + 12 * 10 + 110 * 10 + 3 * 25 + 9 * 20 + 4 * 60 + 500 + 16 * 35 + GEODE_SINGS.score + ENCORE_POINTS + CHAMPION.score,
+  // 176 bats (12 of them roosting, each shot asleep for QUIET; 119 in the dark from the drift on with an "Echo!" each, #1410, #1411), 3 skeleton miners and 9 ghost lanterns (3 freed by the miners, `scoring.ts` `FREES`) (4205) + the Mine Wyrm's 4 back crystals and reward (bossSpecs.ts) + The Geode Sings! (#1413) = 5045, + tricks = 5605, + the encore's prizes (#2686) and the champion = 5845
+  maxScore: 176 * 15 + 12 * 10 + 119 * 10 + 3 * 25 + 9 * 20 + 4 * 60 + 500 + 16 * 35 + GEODE_SINGS.score + ENCORE_POINTS + CHAMPION.score,
   message: 'You cleared the Haunted Mine!',
   nextLevel: null,
   // Every shot pings in the dark (Echo, #1410); the shift bell lights the cavern's dead lanterns and starts its machines
@@ -66,14 +66,15 @@ export const level10: LevelConfig = {
       // Six, not eight, in the drift's two flocks (#1610): its roosts are the rest.
       { type: 'bat', count: 6, waveLabel: 'Into the Drift!', formation: 'ring', ...over(600, 0, 60, 2), echo: true },
       { type: 'bat', count: 6, formation: 'ring', formationSpread: 3.5, echo: true },
-      { type: 'bat', count: 8, formation: 'v', formationSpread: 3, weight: 2, echo: true },
-      { type: 'bat', count: 5, formation: 'ring', formationSpread: 5, echo: true },
+      { type: 'bat', count: 6, formation: 'v', formationSpread: 3, weight: 2, echo: true },
+      { type: 'bat', count: 5, formation: 'ring', ...over(450, -100, 70, 2), echo: true },
       // Close and early (#3179): a wave takes 1.5 s to be shootable, and nothing was as the car turned under the crystal vein (18 s).
-      { type: 'bat', count: 7, formation: 'ring', ...over(500, 0, 70, 2.4), weight: 2, echo: true },
-      { type: 'bat', count: 8, waveLabel: 'The Crystal Cavern!', formation: 'spiral', formationSpread: 5.2, weight: 2, echo: true },
+      // On the look, this and the next two (#3248): the drift turns faster than a tablet's frame keeps what hangs over the rails.
+      { type: 'bat', count: 6, formation: 'ring', formationSpread: 2, formationOrigin: { ahead: 700, side: 200, up: 90, onLook: true }, weight: 2, echo: true },
+      { type: 'bat', count: 8, waveLabel: 'The Crystal Cavern!', formation: 'spiral', formationSpread: 3, formationOrigin: { ahead: 700, side: 400, up: 120, onLook: true }, weight: 2, echo: true },
       // Small and up off the water (#2469): an upright phone passed by rings wide of the rails or half pressed onto the floor.
-      // Six, and the ring after the ghosts early and near (#3200): a phone had nothing to shoot for a second before the bat matriarch.
-      batRing(6, 2.2, LAKE_FAR),
+      // Off to the side the view swings to, so they come into it one after another up to the bat matriarch (#3200, #3248).
+      batRing(7, 3, { ahead: 750, side: 720, up: 200, onLook: true }),
       // The Ghost Shift (#1411): the shift bell rings as the drift opens into the cavern and its cold lanterns catch down
       // the line, every other one freeing a ghost lantern (#1338) as it does (`breakOut`, `biomes/mine/ghostShift.ts`).
       { type: 'ghostLantern', count: 6, waveLabel: "Shift's On!", breakOut: true },
@@ -90,13 +91,16 @@ export const level10: LevelConfig = {
     boss: 'mineWyrm',
   }), [[1], { type: 'bat', count: 5, formation: 'ring', ...over(700, 0, 90, 2) }],
     [[3], { type: 'bat', count: 6, formation: 'ring', ...over(700, 0, 210, 1) }],
-    [[39], roostPour('wyrm:plunges', 4, 700)],
+    [[39], overTheWyrm(4, 850, { releasedBy: 'wyrm:plunges' })],
+    [[42], overTheWyrm(4, 1000)], [[44], overTheWyrm(4, 800)],
     [[47, 53], { type: 'bat', count: 4, formation: 'ring', formationSpread: 6, echo: true }], [ROOSTS_AT, { type: 'bat', count: 6, roost: true }],
     [[34], batRing(5, 2.2, GEODE_TURN)],
-    // Further on than the one before, so some are left until the tell's flock is in reach (#3179); past 800 they take the Wyrm's shots.
+    // Out of view before his crystals open (#3179, #3248): a nearer bat takes their shots, and he dives with them unbroken.
     [[35], batRing(4, 2, { ...GEODE_TURN, ahead: 800 })],
-    [[36], { type: 'bat', count: 5, formation: 'ring', ...over(420, 0, 40, 2), releasedBy: 'wyrm:stirs', echo: true }],
-    [[38], roostPour('wyrm:cracks', 5, 1100)]),
+    // Beyond his crystals, so they are left for the seconds he is out of sight (#3248).
+    [[36], batRing(4, 1.5, { ahead: 1850, side: -300, up: 450, onLook: true })],
+    [[36], { type: 'bat', count: 4, formation: 'ring', ...over(420, 0, 40, 2), releasedBy: 'wyrm:stirs', echo: true }],
+    [[38], overTheWyrm(5, 1350, { releasedBy: 'wyrm:cracks' })]),
   starThresholds: STAR_SHARES,
   // The Ghost Shift (#1411): the cavern's dead lanterns and machines start as the car enters it, dark from there to the end.
   environment: {},
