@@ -103,7 +103,7 @@
   }
 }
 
-/* A five-digit score doesn't fit beside three stars on a small phone's board: upright, it takes its own row; sideways, it shrinks. */
+/* A five-digit score doesn't fit beside three stars on a small phone's board: upright, it takes its own row; sideways, the figures shrink and a stage's line takes its own row. */
 @media (orientation: portrait) and (max-width: 480px) {
   .pause-run {
     grid-auto-flow: dense;
@@ -120,11 +120,36 @@
 }
 
 @media (orientation: landscape) and (max-width: 640px) and (max-height: 520px) {
+  /* minmax(0, …): the run's figures never push the plates past the lining (#3237). */
+  .pause-card {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  }
+
+  .pause-run {
+    column-gap: 0.75rem;
+  }
+
   .pause-run .fair-number {
-    font-size: 2.25rem;
+    font-size: 2rem;
+  }
+
+  .pause-run .fair-stars {
+    gap: 4px;
+  }
+
+  .pause-run .fair-stars svg {
+    width: 26px;
+    height: 26px;
   }
 
   .pause-run .pause-stage {
-    white-space: nowrap;
+    grid-column: 1 / -1;
+    grid-row: 1;
+    text-align: left;
+  }
+
+  /* Points under the score, not beside it. */
+  .pause-run .pause-stage + p {
+    grid-column: 1;
   }
 }
