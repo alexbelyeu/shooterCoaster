@@ -88,16 +88,13 @@ Real players, W51 (`docs/marketing/metrics/2026-W51.md`): 5 visitors, 6 starts, 
 
 ## Known bugs and problems (ranked)
 
-1. **Production nightly** (#1203, `agent:prod-broken`): red every night from 23 to 29 Dec, on different steps. The 29 Dec run (production @
-   36d223de) was red on six: `loadingTargets`, `calledRule`, `race`, level 2's results and wave, level 1's boss clip (#3069). M5 asks for three
-   green nights running. The checks' fixes are in #3082 (30 Dec); the slow `level2` results reveal has no known cause yet.
+1. **Production nightly** (#1203, `agent:prod-broken`): red every night from 23 to 30 Dec, on different steps. The 30 Dec run (production @
+   0a76a65e, from before #3082) had one red check, `race`, and its `main` part ran out of its 60 minutes. #3082 fixes the check and #3181 splits the
+   parts; both are in the 31 Dec deploy (d252374f), so the 31 Dec nightly is the first that can go green. M5 asks for three green nights running.
+   Why `level2`'s results reveal was slow on 29 Dec is still not known; a red run now lists when each step came.
 2. **Telemetry dead**: no errors or frame data from real players.
-3. **A beginner's ride** (one hit a second, desktop, day and night, 29 Dec): level 3 gives one kill in 14 s (#3070), level 4's ice statues take
-   the chain (#3071), and by night levels 5 and 8 end on nothing (#3072).
-4. **Shared JS is full** (30 Dec): 180 bytes under its ceiling on `main` @ 1da16c73, so PRs that add shared code are sent back whatever they are
-   about. The Director decides: #3126.
-5. **The phone smoke on a slow runner**: its car rode past the held wave and turned `main` red (#3122, fixed in #3125); its HUD-call checks still
-   give up after 15 s of wall time (#3127).
+3. **Shared JS is full again** (31 Dec): 497.9 KB of 498 on `main` @ 0cfc3992, a day after #3126 raised it from 496.5. That decision asks for the next answer to
+   be what leaves the shared chunks, not a third raise. `world-jungle` (38.0 of 38) and `world-gym` (54.9 of 55) are full too.
 
 ## Tech debt / architecture notes
 

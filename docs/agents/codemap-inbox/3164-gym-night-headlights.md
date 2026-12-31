@@ -1,1 +1,0 @@
-- `src/levels/environments/biomes/gym/grimeShader.ts`: on a Night Ride the alarm rolls no shutters (the panes are too dim for one to show): `headlightsGlsl` sweeps a fire engine's amber headlights across the high windows on the same `SHUTTER` timeline, picked in `Features.tsx` by `afterHours`, so the same picture holds under 4.5 s round the champion after dark (#3164).

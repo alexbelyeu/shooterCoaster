@@ -99,8 +99,8 @@ export const level6: LevelConfig = {
   // spread twice to three times as wide, as do the lanternflies' groups, and they leave if not shot in time (`DUST_DRAUGHT`,
   // `MAT_DIVE`), so a missed one is a lost score.
   // Belay duty (#1391, `combat/belay.ts`): a pest that lands near a climber goes for them instead, a save if shot in time
-  // and a whipper (the combo) if not; climbers come with the start's dust, the mats' rats, the lanternflies landing on
-  // Alaska beside the climbing car (23 s) and the pack.
+  // and a whipper if not (the first warns, a later one costs the combo); climbers come with the start's dust, the mats' rats,
+  // the lanternflies landing on Alaska beside the climbing car (23 s) and the pack.
   // Her stare lets `STARE_WAVES` loose as her eyes open (#1892): the stone catches them where they land, one hit each. They wait
   // from her fight's first second.
   ...withWavesAt(paceLevel({

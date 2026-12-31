@@ -3,7 +3,7 @@ import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { buildArcTable } from '@/track/arcLength'
 import { sampleAtOrAfter } from '@/track/setPieces'
 import { shippedLevel } from '@/levels/shippedLevels'
-import { CROSSING, lakeCrossing } from './lakeCrossing'
+import { CROSSING, WAKERS, WAKE_EASE, lakeCrossing, wakerLight, wakerPlace } from './lakeCrossing'
 import { mineLayout, mirrorY, mirroredBeam, shiftBell, type Beam, type Crystal, type Drip } from './mineLayout'
 import { stopeWorks } from './stopeWorks'
 import { FLOOR_Y, STOPE, hallFloor, lakeDepthShare, stopeShare, wakeStrength } from './config'
@@ -62,6 +62,20 @@ describe("what level 10's car passes (#2776)", () => {
     const layout = mineLayout(table)
     for (const c of layout.carts) expect(stopeShare(c.x, c.z)).toBeLessThan(0)
     for (const b of layout.beams.filter((l) => l.ore)) expect(stopeShare(b.a[0], b.a[2])).toBeLessThan(0)
+  })
+
+  it('wakes the drift’s vein as the car comes out over the stope and the lake’s gate after the hoist, each lit until the car is past it, with no flash and both dark at the bell where the frame loop swaps them (#3200)', () => {
+    const [vein, gate] = WAKERS
+    const over = sampleAtOrAfter(table, bell + vein.from + WAKE_EASE)
+    expect(stopeShare(table.x[over], table.z[over])).toBeGreaterThan(0)
+    expect(gate.from).toBeGreaterThan(CROSSING.hoist.past)
+    for (const w of WAKERS) expect(wakerLight(w, 0)).toBe(0)
+    for (const [w, ribs] of [[vein, into.crystals.filter((c) => c.radius === 15)], [gate, into.crystals.filter((c) => c.radius < 15)]] as const) {
+      for (let past = w.from + WAKE_EASE; past <= w.to; past += 10) expect(wakerLight(w, past), `${past}`).toBe(1)
+      for (let past = w.from - 5; past < w.to + 200; past++) expect(Math.abs(wakerLight(w, past + 1) - wakerLight(w, past))).toBeLessThan(1 / 100)
+      const [x, y, z] = wakerPlace(table, bell, w)
+      for (const c of ribs) expect(Math.hypot(c.at[0] - x, c.at[1] - y, c.at[2] - z)).toBeLessThan(250)
+    }
   })
 
   it('stands the scaffolds and their lanterns down the stope, clear of the rails and the pit walls (#3179)', () => {

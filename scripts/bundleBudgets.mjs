@@ -18,10 +18,26 @@ export function worldBudgets(budgets) {
   return Object.fromEntries(Object.entries(budgets.worldChunkGzipKB ?? {}).filter(([key]) => !key.startsWith('_')))
 }
 
+/** The `?perf=1` recorder's chunk (`src/perf/`, `core/hitchLog.ts`), the one query-only chunk of our own code the budgets leave out (#3214). */
+export const RECORDER_CHUNK = /^startPerfRecorder-[\w-]+\.js$/
+const RECORDER_STATIC_IMPORT = /\b(?:from|import)\s*["']\.\/startPerfRecorder-[\w-]+\.js["']/
+
+/**
+ * Why the recorder's chunk can't be left out: a page without `?perf=1` would download it. `startup`: the files index.html
+ * loads; `chunks`: the chunks a player can download ({ file, text }), which may only reach it with `import()`.
+ */
+export function recorderFailures(startup, chunks) {
+  const failures = startup.filter((file) => RECORDER_CHUNK.test(file)).map((file) => `index.html loads the ?perf=1 recorder: ${file}`)
+  for (const { file, text } of chunks) {
+    if (RECORDER_STATIC_IMPORT.test(text)) failures.push(`${file} imports the ?perf=1 recorder statically, so players download it (only import() behind perfRequested() may reach it)`)
+  }
+  return failures
+}
+
 const kb = (bytes) => (bytes / 1024).toFixed(1)
 
 /**
- * `chunks`: the chunks a player can download ({ file, gz } in bytes; check-bundle.mjs leaves the e2e hook and theme options out).
+ * `chunks`: the chunks a player can download ({ file, gz } in bytes; check-bundle.mjs leaves the e2e hook, theme options and `?perf=1` recorder out).
  * Returns one line per world and one for shared JS, and a failure for a world or shared JS over its budget, a world chunk
  * with no budget, and a budget whose world the build has no chunk of (a renamed chunk would otherwise count as shared).
  */

@@ -1,5 +1,0 @@
-- `src/ui/bossClip.ts`: `recordClip` measures each take's file in a `<video>` (`playedSeconds`) and records again any not 4 to 8 s long (`wholeClip`, `bossClip.test.ts`), so a slow page gets "Couldn't film it", never a 0.3 s video (#3069).
-- `e2e/slowFrames.mjs`: `--frame-ms <ms>`, any smoke step at one frame every `ms`, to reproduce a slow runner's red (#3069).
-- `e2e/revealWait.mjs`: the 30 s and 20 frames count from the reveal's last step; a red results screen lists when each step came (`revealSteps` in `results.json`) (#3069).
-- `src/ui/screens/LoadingScreen.tsx`: the hook's `holdLoad` keeps its stall watch still while the `loadingTargets` step holds a chunk back (#3069).
-- `e2e/steps/rideEvents.mjs`: the `wave` step rides in settled steps from the start, the same crows at the same moment on any runner (#3069).

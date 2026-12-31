@@ -43,7 +43,7 @@ mats picks the nearest climber in reach the rider can see (700 units; a wave of 
 wall nearest them, `placeWallClimbers` `near`) and crawls towards them in 2.5–4 s, and the climber's green chevron blinks
 amber. Shoot it in time
 and they are saved ("Saved!", a bonus). If it reaches them, they peel off onto their rope (a whipper: a drop, a swing, a
-hang), which costs the combo but no points. The shots that matter are right next to a figure you must not hit, so the
+hang): the run's first is a warning, each later one costs the combo (`hazardHit`, #3199), and none costs points. The shots that matter are right next to a figure you must not hit, so the
 rider picks instead of sweeping. No other level puts a friend at stake.
 
 **(b) Set pieces**

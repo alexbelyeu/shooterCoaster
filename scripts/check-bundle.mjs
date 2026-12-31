@@ -9,6 +9,7 @@
  * chunk only the hook imports (`audioRender`, the offline render `npm run audio:render` drives, #1316), and so are the
  * theme options waiting on Alex's pick (`theme-<slot>.<name>-*.js`, fetched only under `?theme=`, #1229).
  * In CI it also records what it measured for the merge gate (`bundleGate.cjs`, #3023).
+ * The `?perf=1` recorder's chunk is left out the same way; it fails if index.html or a player's chunk loads it without the query, or the recorder is in any other chunk (#3214).
  * Raising a budget is a Director decision and must be logged in docs/agents/DECISIONS.md.
  * Also fails if the online leaderboard's server side (api/: Supabase's REST API and its key) reaches the browser,
  * or if one of Alex's notes in the gym blockout does (vite.config.ts strips them, #544), or the blockout is in the startup JS (#589).
@@ -17,7 +18,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import zlib from 'node:zlib'
 import { execFileSync } from 'node:child_process'
-import { checkChunkBudgets } from './bundleBudgets.mjs'
+import { checkChunkBudgets, RECORDER_CHUNK, recorderFailures } from './bundleBudgets.mjs'
 import bundleGate from './bundleGate.cjs'
 
 const budgets = JSON.parse(fs.readFileSync('budgets.json', 'utf8'))
@@ -50,6 +51,10 @@ const E2E_HOOK = /^e2eHook-[\w-]+\.js$/
 /** A `?theme=` option's score (`audio/scores/index.ts`, chunk name from vite.config.ts): never fetched without the query (#1229). */
 const THEME_OPTION = /^theme-[\w-]+\.[\w-]+-[\w-]+\.js$/
 
+/** `hitchLog.ts`'s report line, which only the `?perf=1` recorder's chunk may hold: one shared import once put it in a chunk every level loads (#3214). */
+const RECORDER_TEXT = 'programs after warm-up'
+const recorderIn = []
+
 const chunkFiles = fs.readdirSync(dir).filter((f) => f.endsWith('.js'))
 /**
  * The chunks `roots` name, transitively (static imports, dynamic imports and their preload lists), walking through the test
@@ -79,24 +84,26 @@ let totalGz = 0
 let largestGz = 0
 let startupGz = 0
 const rows = []
-/** What a player can download, for the per-world and shared budgets. */
+/** What a player can download, for the per-world and shared budgets and the recorder's import check. */
 const counted = []
 for (const f of chunkFiles) {
   const buf = fs.readFileSync(path.join(dir, f))
   const gz = zlib.gzipSync(buf, { level: 9 }).length
   const e2eOnly = !reachable.has(f)
   const themeOnly = THEME_OPTION.test(f)
-  if (!e2eOnly && !themeOnly) {
+  const perfOnly = RECORDER_CHUNK.test(f)
+  const text = buf.toString('utf8')
+  if (!e2eOnly && !themeOnly && !perfOnly) {
     totalGz += gz
-    counted.push({ file: f, gz })
+    counted.push({ file: f, gz, text })
   }
   largestGz = Math.max(largestGz, gz)
   if (startup.has(f)) startupGz += gz
-  const text = buf.toString('utf8')
   if (SERVER_ONLY.test(text)) leaks.push(f)
+  if (text.includes(RECORDER_TEXT)) recorderIn.push(f)
   if (notes.some((note) => text.includes(note))) noteLeaks.push(f)
   if (startup.has(f) && pieceIds.some((id) => text.includes(id))) blockoutAtStartup.push(f)
-  const tag = startup.has(f) ? '  (startup)' : e2eOnly ? '  (e2e only, not in total)' : themeOnly ? '  (?theme= only, not in total)' : ''
+  const tag = startup.has(f) ? '  (startup)' : e2eOnly ? '  (e2e only, not in total)' : themeOnly ? '  (?theme= only, not in total)' : perfOnly ? '  (?perf=1 only, not in total)' : ''
   rows.push([f, (buf.length / 1024).toFixed(0), (gz / 1024).toFixed(0), tag])
 }
 rows.sort((a, b) => Number(b[2]) - Number(a[2]))
@@ -110,7 +117,7 @@ const perChunk = checkChunkBudgets(counted, budgets)
 for (const line of perChunk.lines) console.log(line)
 console.log(`Startup JS: ${startupKb.toFixed(0)} KB gz, ${startupGz} B (budget ${budgets.startupJsGzipKB} KB; ${startup.size} files from index.html, the rest loads on demand)`)
 console.log(`Startup CSS: ${(startupCssGz / 1024).toFixed(1)} KB gz, ${startupCssGz} B (budget ${budgets.startupCssGzipKB} KB; ${startupCss.join(', ')})`)
-console.log(`Total JS: ${totalKb.toFixed(0)} KB gz, ${totalGz} B, without the e2e hook and theme options (budget ${budgets.jsTotalGzipKB} KB); largest chunk ${largestKb.toFixed(0)} KB gz (budget ${budgets.jsLargestChunkGzipKB} KB)`)
+console.log(`Total JS: ${totalKb.toFixed(0)} KB gz, ${totalGz} B, without the e2e hook, theme options and ?perf=1 recorder (budget ${budgets.jsTotalGzipKB} KB); largest chunk ${largestKb.toFixed(0)} KB gz (budget ${budgets.jsLargestChunkGzipKB} KB)`)
 
 // Before the exit below: a red main's figures count for the next PR too (#3023).
 if (process.env.GITHUB_ACTIONS === 'true') {
@@ -132,7 +139,7 @@ if (!chunkFiles.some((f) => /^LevelScene-[^/]*\.js$/.test(path.basename(f)))) {
   console.error('FAIL: no LevelScene-*.js chunk: the level core lost its name (vite.config.ts chunkFileNames), so the smoke\'s chunk routes never match it')
   ok = false
 }
-for (const failure of perChunk.failures) {
+for (const failure of [...perChunk.failures, ...recorderFailures([...startup], counted)]) {
   console.error(`FAIL: ${failure}`)
   ok = false
 }
@@ -158,6 +165,10 @@ if (startupCssGz > budgets.startupCssGzipKB * 1024) {
 }
 if (hookAtStartup.length) {
   console.error(`FAIL: the e2e test hook or a theme option in the startup JS: ${hookAtStartup.join(', ')} (only ?e2e=1 / ?theme= load them, #1113, #1229)`)
+  ok = false
+}
+if (recorderIn.length !== 1 || !RECORDER_CHUNK.test(recorderIn[0])) {
+  console.error(`FAIL: the ?perf=1 recorder must be in startPerfRecorder-*.js alone, found in: ${recorderIn.join(', ') || 'no chunk'} (does code a level or the e2e hook loads import core/hitchLog.ts?)`)
   ok = false
 }
 if (orphans.length) {

@@ -1,1 +1,0 @@
-- `src/levels/configs/level3.ts`: from 33 to 36 s single jellies and fish hang along the look (`JELLY_AHEAD`, `fishAhead`), so an upright phone has targets up to the Kraken (`maxScore` 7224); the 35 s fish are listed last, or the fight's waves get other seeded slots (#3142).
