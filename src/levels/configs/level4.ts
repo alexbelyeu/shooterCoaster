@@ -142,7 +142,7 @@ export const level4: LevelConfig = {
     boss: 'yeti',
   }),
   // Throws allies (#1609): snowmen among the brutes, arriving with them, for them to hurl at the car (`bruteThrow.hot.ts`).
-  [[33], { type: 'snowman', count: 8, formation: 'line', formationSpread: 3 }], [[10], CAVE_MOUTH_SKUAS], [[6], CREST_SKUAS], [[13], CAVE_EXIT_SKUA], [[16], CAVE_SKUA], [[21], DIP_SKUAS], [[30], TURN_SKUAS], [[30], NEXT_TURN_SKUAS], [[33], HELIX_SKUA], [[34], NEXT_HELIX_SKUA], [[36], VALLEY_SKUAS], [[36], VALLEY_LOOK_SKUAS], [[38, 40], YETI_LEAD_SKUA], [[41], YETI_SKUAS], [[46], LATE_YETI_SKUA], [[47], YETI_CLINGERS]),
+  [[33], { type: 'snowman', count: 8, formation: 'line', formationSpread: 3 }], [[10], CAVE_MOUTH_SKUAS], [[6], CREST_SKUAS], [[13], CAVE_EXIT_SKUA], [[16], CAVE_SKUA], [[21], DIP_SKUAS], [[29], TURN_SKUAS], [[30], NEXT_TURN_SKUAS], [[33], HELIX_SKUA], [[34], NEXT_HELIX_SKUA], [[36], VALLEY_SKUAS], [[36], VALLEY_LOOK_SKUAS], [[38, 40], YETI_LEAD_SKUA], [[41], YETI_SKUAS], [[46], LATE_YETI_SKUA], [[47], YETI_CLINGERS]),
   champion: true,
   starThresholds: STAR_SHARES,
   // Big dark snowballs against the snow; Flash Freeze (#1381): its kills stand as ice that stops a shot.
