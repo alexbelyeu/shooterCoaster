@@ -7,6 +7,7 @@ import { rideModel, rideProfile } from '@/track/ridePhysics'
 import { BEAT_TOLERANCE_SECONDS } from '@/track/rideV2'
 import { seatUp } from '@/track/trackGeometry'
 import { eyeClearance } from '@/track/elements/headChopper'
+import { buildTrackGeometry } from '@/track/trackGeometry'
 import { getTrackDimensions } from '@/track/trackDimensions'
 import { LOOK_AHEAD_UNITS, lookAheadDirection } from '@/track/cameraRig.hot'
 import { tourPose } from '@/track/introCamera.hot'
@@ -300,6 +301,7 @@ describe('the gym track', () => {
     const n = SNAKE.segments * 3
     const by = new THREE.Vector3()
     return {
+      root,
       face(eye: THREE.Vector3) {
         toEye.subVectors(eye, hub)
         root.rotation.set(place.pitch, Math.atan2(facing.x, facing.z) + yawToward(toEye.x * facing.z - toEye.z * facing.x, toEye.x * facing.x + toEye.z * facing.z), 0)
@@ -458,7 +460,7 @@ describe('the gym track', () => {
         const phone = view.phone()
         const halfWidth = 1 / phone.projectionMatrix.elements[0]
         const edge = (across: number) => {
-          face.set(MEDUSA_HUB[0] + (STAR.facing.x * out + STAR.facing.z * across) * MEDUSA_SIZE, MEDUSA_HUB[1] + at[1] * MEDUSA_SIZE, MEDUSA_HUB[2] + (STAR.facing.z * out - STAR.facing.x * across) * MEDUSA_SIZE)
+          face.set(MEDUSA_HUB[0] + (STAR.facing.x * out + STAR.facing.z * across) * MEDUSA_SIZE, MEDUSA_HUB[1] + (at[1] + MEDUSA_RISE.leanUp * lean) * MEDUSA_SIZE, MEDUSA_HUB[2] + (STAR.facing.z * out - STAR.facing.x * across) * MEDUSA_SIZE)
           const distance = face.distanceTo(eye) / MEDUSA_SIZE
           return { distance, x: face.project(phone).x, half: radii[0] / distance / halfWidth }
         }
@@ -470,6 +472,36 @@ describe('the gym track', () => {
     }
     expect(away.still, 'tenths of a second her face is cut off without it').toBeGreaterThan(10)
     expect(away.craned, 'tenths of a second her face is cut off').toBe(0)
+  })
+
+  it("keeps the rails off the Medusa's eyes for her whole fight on a wide view (#3204)", () => {
+    const rails = buildTrackGeometry(curve, table, dims, 1600, [1, 1, 1], [1, 1, 1])
+    const index = rails.index!.array
+    const at = rails.attributes.position
+    const near: THREE.Vector3[][] = []
+    for (let i = 0; i < index.length; i += 3) {
+      if (Math.hypot(at.getX(index[i]) - MEDUSA_HUB[0], at.getZ(index[i]) - MEDUSA_HUB[2]) > 1500) continue
+      near.push([0, 1, 2].map((k) => new THREE.Vector3().fromBufferAttribute(at, index[i + k])))
+    }
+    const target = new THREE.Vector3()
+    const hit = new THREE.Vector3()
+    const ray = new THREE.Ray()
+    const covered: number[] = []
+    for (let k = 420; k <= 560; k += 10) {
+      const medusa = medusaAt(k >= 445 && k < 530 ? 1 : 0, k < 530 ? 0 : 1)
+      const eye = view.at(k)
+      medusa.face(eye)
+      let hidden = 0
+      for (const side of [-1, 1]) {
+        for (const [x, y] of [[0, 0], [-9, 0], [9, 0], [0, 6], [0, -6]]) {
+          target.set(side * 28 + x, 42 + y, 62).applyMatrix4(medusa.root.matrixWorld)
+          ray.set(eye, target.clone().sub(eye).normalize())
+          if (near.some(([a, b, c]) => ray.intersectTriangle(a, b, c, false, hit) && hit.distanceTo(eye) < target.distanceTo(eye))) hidden++
+        }
+      }
+      if (hidden > 2) covered.push(k / 10)
+    }
+    expect(covered, 'seconds a rail hides more than a fifth of her eyes').toEqual([])
   })
 
   it("keeps the rails and the camera clear of the Medusa's bust from her rise to the run's end, leant out, ducked, craning across, lunging or looming", () => {
@@ -496,7 +528,7 @@ describe('the gym track', () => {
           const dz = (p.z - MEDUSA_HUB[2]) / MEDUSA_SIZE
           const x = dx * STAR.facing.z - dz * STAR.facing.x - across
           const z = dx * STAR.facing.x + dz * STAR.facing.z - out
-          const y = (p.y + lift - MEDUSA_HUB[1]) / MEDUSA_SIZE + drop
+          const y = (p.y + lift - MEDUSA_HUB[1]) / MEDUSA_SIZE + drop - MEDUSA_RISE.leanUp * lean
           const yaw = yawToward(x + across, z + out)
           const xr = x * Math.cos(yaw) - z * Math.sin(yaw)
           const zr = x * Math.sin(yaw) + z * Math.cos(yaw)
