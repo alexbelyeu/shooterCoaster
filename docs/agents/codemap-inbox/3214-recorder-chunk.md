@@ -1,0 +1,2 @@
+- `src/core/warmupPrograms.ts`: `programsAfterWarmup`, the one rule for shaders a warm-up missed, shared by the `?perf=1` recorder (`core/hitchLog.ts`) and the smoke's hook. Import it from here: anything a level or the hook loads that imports `hitchLog.ts` puts the whole recorder in a chunk every player downloads (#3214).
+- `scripts/check-bundle.mjs`: fails if the `?perf=1` recorder's text is anywhere but `startPerfRecorder-*.js` (#3214).
