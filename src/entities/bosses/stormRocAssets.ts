@@ -233,18 +233,10 @@ export const ROC_ARC_GEO = new THREE.BoxGeometry(1, 1, 1)
 export const ROC_ARC_SEGMENTS = 14
 export const ROC_ARCS = 2
 
-/** Ball lightning, spun as it flies: a storm-blue ball in facets, a jagged ring of lightning crackling round it each way (#3269: all one white, it drew as a flat hexagon). */
+/** Ball lightning, spun as it flies: a storm-blue ball in facets, two crooked hoops of lightning round it (#3269: all one white, it drew as a flat hexagon). */
 export const ROC_BOLT_GEO = mergePainted([
   painted(new THREE.IcosahedronGeometry(25, 0), (_x, y) => (y > 8 ? '#7fc4ff' : y > -8 ? '#3f9cf0' : '#1f6fd0')),
-  ...[0, 1].flatMap((ring) => Array.from({ length: 8 }, (_, k) => {
-    const at = (n: number): V3 => {
-      const a = (n * Math.PI) / 4
-      const r = n % 2 ? 27 : 24
-      const off = n % 2 ? 6 : -6
-      return ring ? [off, r * Math.cos(a), r * Math.sin(a)] : [r * Math.cos(a), off, r * Math.sin(a)]
-    }
-    return beam(at(k), at(k + 1), 4, GLOW)
-  })),
+  ...[0.4, 2].map((turn) => painted(new THREE.TorusGeometry(26, 2.5, 3, 7), GLOW, [0, 0, 0], [turn, turn, 0])),
 ])
 export const ROC_BOLT_MAT = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, fog: false })
 
