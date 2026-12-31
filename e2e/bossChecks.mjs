@@ -51,7 +51,8 @@ export const BOSS_CHECKS = [
     // The hand-off (#1890): beaten mid-tow, still on the line short of the tow's end (0.9396), then set down past it, let
     // go, and the crash beside the track.
     handoff: { settleAt: 0.935, at: 0.941, name: 'tow-release' } },
-  { level: 'level2', minWidthFrac: 0.15, weakPoints: 7, firstPhase: ['claw-', 'tail-'], lastPhase: ['stinger'], midShot: 'boss-stinger', minOnScreen: 4, settleS: 2, midSettleS: 4, lastRideTo: 0.886 },
+  // On the flats, in his fight: left where the wall clock took it, a slow machine froze the ride over the first drop (0.222), where no part of him is ever in view (#3208).
+  { level: 'level2', minWidthFrac: 0.15, weakPoints: 7, firstPhase: ['claw-', 'tail-'], lastPhase: ['stinger'], midShot: 'boss-stinger', minOnScreen: 4, settleS: 2, midSettleS: 4, rideTo: 0.8, lastRideTo: 0.886 },
   { level: 'level3', minWidthFrac: 0.15, weakPoints: 6, firstPhase: 'pad-', lastPhase: ['eye'], midShot: 'boss-head', minOnScreen: 3, settleS: 3, midSettleS: 3, rideTo: 0.56, ram: 0.622, fightSeconds: 22 },
   { level: 'level4', minWidthFrac: 0.15, weakPoints: 3, firstPhase: 'fist-', lastPhase: ['chest'], midShot: 'boss-chest', minOnScreen: 2, settleS: 4, midSettleS: 1, minProjectiles: 1, rideTo: 0.5, summonAt: 0.53 },
   // The Titan's midSettleS covers his dive (`SURGE.diveS`, 0.8 s) and the crest rearing (`riseS`, 1 s), #1781.
