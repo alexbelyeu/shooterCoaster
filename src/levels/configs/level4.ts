@@ -94,8 +94,8 @@ export const level4: LevelConfig = {
       // In single file down the first drop, and on through the cave's mouth: pitched down the dive, the rider's frame holds nothing farther
       // than ~200 units ahead, so everything off the rails' line leaves the top of it (#937, #2568).
       skuaFile(5, 300, 0, 20, 1.9, 0.05),
-      // Beside the rails and under them where the car is still pitched at the floor (#2568): two at the foot of the drop, close enough together to be shot before the cave's lintel hides them (#3201), four close together over its crest (#2618).
-      skuaFile(2, 560, 115, -10, 0.8, 0.05),
+      // Beside the rails, and four of them under, where the car is still pitched at the floor (#2568): two at the foot of the drop, close enough together to be shot before the cave's lintel hides them (#3201), four close together over its crest (#2618).
+      skuaFile(2, 560, 115, 5, 0.8, 0.05),
       skuaFile(4, 380, 26, -10, 0.8, 1.8),
       // A V down the cave behind `CAVE_MOUTH_SKUAS`, wide of them or they bunch (#2727, #3201).
       skuas({ count: 3, formation: 'v', ...over(760, 0, 20, 1.5), weight: 1 }),
