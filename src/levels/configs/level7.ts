@@ -73,7 +73,8 @@ const STRAGGLERS = [
 ]
 /**
  * Ones and twos where a desktop had one target or none (#3205), each where both a wide screen and an upright phone see it
- * past the towers: at 16-20 s, 22 s and from 34 s to the Helicopter; the one at the foot of the drop hangs low over the street it falls to (#3245). They come out of Street March and the street rings, whose
+ * past the towers: at 16-20 s, 22 s and from 34 s to the Helicopter; the one at the foot of the drop hangs low over the street it falls to (#3245).
+ * The two `lookSpot`s come into view together at ~20.3 s, before the highway's deck closes over the street (#3254). The fillers come out of Street March and the street rings, whose
  * spare drones hung behind the towers. Their place in the list is tuned: it moves the later waves' seeded slots, and with them seed 42's flicker count and how long a Night Ride holds one picture.
  */
 const GAP_FILLERS = [
@@ -82,10 +83,10 @@ const GAP_FILLERS = [
   lookRing(34, 1, 330, -60, 110, 0.3),
   lookRing(38, 1, 450, -300, 60, 0.3),
   lookRing(35, 1, 230, -160, 110, 0.3),
-  lookRing(33, 1, 230, 300, 20, 0.3),
+  lookSpot(19, 1, 330, 0, 120),
   lookRing(34, 2, 230, 300, 160, 0.4),
   lookRing(15, 1, 330, 0, -280, 0.3),
-  lookSpot(20, 1, 600, 0, 60),
+  lookSpot(16, 1, 450, -60, 20),
   lookRing(21, 2, 330, -300, 40, 1),
   lookRing(18, 1, 230, -300, 110, 0.3),
 ]
