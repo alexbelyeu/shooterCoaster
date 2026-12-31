@@ -224,6 +224,82 @@ function posterOffsets(page) {
   }, POSTER_PAIRS)
 }
 
+/** Starts watching, every frame until the poster has gone, that a logo and PLAY show and that the live PLAY can be pressed (#3236). */
+function watchPosterTitle(page) {
+  return page.evaluate(() => {
+    const seen = (window.__posterTitle = { frames: 0, live: 0, noLogo: 0, noPlay: 0, noPress: 0 })
+    const middle = (el) => {
+      const r = el.getBoundingClientRect()
+      return [r.x + r.width / 2, r.y + r.height / 2]
+    }
+    const shown = (el, poster) => {
+      // A leaving poster takes no presses but still covers what is under it.
+      poster.style.pointerEvents = 'auto'
+      const stack = document.elementsFromPoint(...middle(el))
+      poster.style.pointerEvents = ''
+      const at = stack.findIndex((e) => e === el || el.contains(e))
+      if (at < 0 || at > stack.indexOf(poster)) return false
+      for (let e = el; e; e = e.parentElement) if (Number(getComputedStyle(e).opacity) < 0.99) return false
+      return true
+    }
+    const tick = () => {
+      const poster = document.getElementById('poster')
+      if (!poster) return
+      seen.frames++
+      const play = document.querySelector('.title-screen .title-play')
+      if (play) {
+        seen.live++
+        if (!shown(document.querySelector('.title-screen .title-logo'), poster)) seen.noLogo++
+        if (!shown(play, poster)) seen.noPlay++
+        if (document.elementFromPoint(...middle(play))?.closest('.title-play') !== play) seen.noPress++
+      } else if (getComputedStyle(poster.querySelector('.poster-title')).visibility === 'hidden') {
+        seen.noLogo++
+        seen.noPlay++
+      }
+      requestAnimationFrame(tick)
+    }
+    tick()
+  })
+}
+
+/** What `watchPosterTitle` saw go missing. */
+function posterTitleProblems({ frames, live, noLogo, noPlay, noPress }) {
+  if (!live) return [`the live title was never seen over the poster (${frames} frames)`]
+  return [
+    noLogo && `the logo was missing in ${noLogo} of the poster's ${frames} frames`,
+    noPlay && `PLAY was missing in ${noPlay} of the poster's ${frames} frames`,
+    noPress && `PLAY could not be pressed in ${noPress} of ${live} frames over the poster`,
+  ].filter(Boolean)
+}
+
+/** A tap on PLAY while the poster is still up starts the ride (#3236): a phone's page, the level chunk held until the tap so the poster stays. */
+export async function posterTapCheck(browser, base) {
+  const ctx = await browser.newContext(PHONE)
+  try {
+    const page = await ctx.newPage()
+    let release
+    const tapped = new Promise((resolve) => (release = resolve))
+    await page.route(/\/LevelScene-[^/]*\.js$/, (route) => tapped.then(() => route.continue()))
+    await gotoPage(page, `${base}/?e2e=1&quality=low`, { waitUntil: 'commit' })
+    const at = await page
+      .waitForFunction(() => {
+        const r = document.querySelector('.title-screen .title-play')?.getBoundingClientRect()
+        return r && { x: r.x + r.width / 2, y: r.y + r.height / 2 }
+      }, null, { timeout: 30000, polling: 20 })
+      .then((h) => h.jsonValue())
+    await page.touchscreen.tap(at.x, at.y)
+    const overPoster = await page.evaluate(() => document.querySelector('#poster:not(.is-leaving)') !== null)
+    release()
+    if (!overPoster) return ['the poster had gone before PLAY could be tapped over it']
+    const started = await page
+      .waitForFunction(() => window.__SC_TEST__ && window.__SC_TEST__.phase() !== 'title', null, { timeout: 15000, polling: 100 })
+      .then(() => true, () => false)
+    return started ? [] : ['a tap on PLAY over the poster did not start the ride']
+  } finally {
+    await ctx.close()
+  }
+}
+
 /** The poster (#376), before any JS: with JS off, index.html alone must paint the title's still and logo (`poster.png`). */
 export async function posterWithoutJs(browser, base, stats) {
   const problems = []
@@ -253,10 +329,12 @@ export async function posterWithoutJs(browser, base, stats) {
 
 /**
  * The poster's handoff (#376), on the title page as it loads: shot over and over from the first paint until the poster
- * has gone and the live scene shows. No shot may be blank outside the title UI (`poster-blank-<n>.png` keeps any that is).
+ * has gone and the live scene shows. No shot may be blank outside the title UI (`poster-blank-<n>.png` keeps any that is),
+ * and a logo and PLAY must show in every frame, the live PLAY pressable (`watchPosterTitle`).
  */
 export async function posterHandoff(page) {
   await page.waitForFunction(() => performance.getEntriesByType('paint').length > 0, null, { timeout: 30000, polling: 20 })
+  await watchPosterTitle(page)
   const blank = []
   const offsets = {}
   let shots = 0
@@ -279,7 +357,9 @@ export async function posterHandoff(page) {
   if (blank.length) problems.push(`a cold load showed a blank frame: shot(s) ${blank.join(', ')} of ${shots} (poster-blank-<n>.png)`)
   const jumps = Object.entries(offsets).filter(([, px]) => px > POSTER_JUMP_PX)
   if (jumps.length) problems.push(`the live title jumped off the poster: ${jumps.map(([name, px]) => `${name} ${px.toFixed(1)} px`).join(', ')}`)
-  return { problems, shots, offsets }
+  const title = await page.evaluate(() => window.__posterTitle)
+  problems.push(...posterTitleProblems(title))
+  return { problems, shots, offsets, title }
 }
 
 /** The title scene against its `scene` budget: draw calls are the most of the given readings (they vary with the shot). */

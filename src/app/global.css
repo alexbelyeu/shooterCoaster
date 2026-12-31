@@ -93,6 +93,12 @@ canvas {
 }
 
 /* Title screen */
+/* A stacking context of its own as it fades: without a depth, PLAY sits under index.html's poster (z-index 5, #3236). */
+.title-layer {
+  position: relative;
+  z-index: 100;
+}
+
 .title-screen {
   position: fixed;
   inset: 0;

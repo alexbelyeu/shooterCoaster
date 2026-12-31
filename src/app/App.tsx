@@ -3,6 +3,7 @@ import { AnimatePresence } from '@/ui/Presence'
 import GameCanvas from '@/canvas/GameCanvas'
 import { useGameStore } from '@/store/useGameStore'
 import { isLevelActive } from '@/store/startPhase'
+import { dismissPoster, posterShown } from '@/app/poster'
 import TitleScreen from '@/ui/screens/TitleScreen'
 import { introStartedAt, subscribeIntroClock } from '@/core/introShot'
 import LoadingScreen from '@/ui/screens/LoadingScreen'
@@ -91,7 +92,11 @@ export default function App() {
   function leaveTitle(then: () => void) {
     setVeiled(true)
     sfx().ui('whoosh')
-    veilTimer.current = window.setTimeout(then, TITLE_FADE_S * 1000)
+    veilTimer.current = window.setTimeout(() => {
+      // A poster still up goes behind the black, or the next screen fades in under it.
+      dismissPoster()
+      then()
+    }, TITLE_FADE_S * 1000)
   }
   // One press from the title to the ride (#329): the player's next level or the dare a shared link brought, the worlds a button away.
   const playFromTitle = (takeDare: boolean) =>
@@ -158,7 +163,8 @@ export default function App() {
         {phase === 'title' && !showSettings && (
           <Animated
             key="title"
-            from={{ opacity: 0 }}
+            className="title-layer"
+            from={!posterShown() && { opacity: 0 }}
             to={{ opacity: 1 }}
             exit={{ opacity: 0, transform: 'scale(1.05)', filter: 'blur(8px)' }}
             enter={{ duration: 0.3 }}
