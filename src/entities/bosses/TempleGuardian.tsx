@@ -41,7 +41,7 @@ const WEAK_POINTS = TEMPLE_GUARDIAN.weakPoints
 /** Its arms' swing about the shoulder: fists on the ground in front at rest, over its head raised. */
 const ARM_REST = -0.75
 /** Its arms held off its sides as it stands, their outline clear of its chest (#3144); in by its head as that lies down. */
-const ARM_FLARE = { stand: 0.4, down: 0.12 }
+const ARM_FLARE = { stand: 0.4, in: 0.28 }
 const ARM_RAISED = -2.6
 /** Each glyph's size: the chest's biggest, the eyes' smallest. */
 const GLYPH_SCALE = { chest: 1, eye: 0.62, heart: 0.24 }
@@ -58,10 +58,10 @@ const STONE_DAY = new THREE.Color(1, 1, 1)
 const STONE_DUSK = new THREE.Color(7, 5.4, 6)
 /** Paler still with his head over the rails: his face against his dark jaws, and the loom and the crash two pictures (#3144). */
 const STONE_DUSK_DOWN = new THREE.Color(9, 6.4, 7.8)
-/** His own pale glow in the dusk, and all through a Night Ride: the light is behind him, his face in its own shade. */
-const STONE_GLOW = { dusk: 0.03, down: 0.2, night: 0.05 }
-/** On his second bank, across the rails, the afterglow lights him paler yet, and off it he loses it: his banks are three pictures (#3177). How much of `STONE_DUSK_DOWN`, and how fast. */
-const AFTERGLOW = { amount: 1.4, tau: 0.15 }
+/** His own pale glow in the dusk, and all through a Night Ride: the light is behind him, his face in its own shade. `down` adds to it head down. */
+const STONE_GLOW = { dusk: 0.03, down: 0.17, night: 0.05 }
+/** On his second bank, across the rails, the afterglow lights him paler yet, and off it he loses it: his banks are three pictures (#3177). A share of `STONE_DUSK_DOWN`. */
+const AFTERGLOW = 1.4
 const TURN_TAU = 0.4
 /** How fast it sinks to its eyes' height once its chest breaks. */
 const SINK_TAU = 0.35
@@ -233,10 +233,10 @@ export default function TempleGuardian(props: BossProps) {
       const down = lunge >= 0.5
       // Under the night's own dark he keeps the day's stone, lit by his glow
       const dusk = night ? 0 : DUSK.value
-      afterglow = damp(afterglow, fighting && place === 'second' ? AFTERGLOW.amount : 0, 1 / AFTERGLOW.tau, dt)
+      afterglow = damp(afterglow, place === 'second' ? AFTERGLOW : 0, 7, dt)
       const pale = Math.max(bow, afterglow)
       GUARDIAN_STONE_MAT.color.lerpColors(STONE_DUSK, STONE_DUSK_DOWN, pale).lerp(STONE_DAY, 1 - dusk)
-      GUARDIAN_STONE_MAT.emissiveIntensity = night ? STONE_GLOW.night : (STONE_GLOW.dusk + (STONE_GLOW.down - STONE_GLOW.dusk) * pale) * dusk
+      GUARDIAN_STONE_MAT.emissiveIntensity = night ? STONE_GLOW.night : (STONE_GLOW.dusk + STONE_GLOW.down * pale) * dusk
       GUARDIAN_GLYPH_MAT.emissiveIntensity = GUARDIAN_GLOW.day + (GUARDIAN_GLOW.dusk - GUARDIAN_GLOW.day) * dusk
       const slamming = fighting && bank && !wading
 
@@ -317,7 +317,7 @@ export default function TempleGuardian(props: BossProps) {
         rear[i] = damp(rear[i], reared, 1 / GUARDIAN_REAR.tau, dt)
         const lifted = raise + rear[i] * (1 - raise)
         arm.rotation.x = ARM_REST + lifted * (ARM_RAISED - ARM_REST) + SIDES[i] * stride * GUARDIAN_WADE.swing
-        arm.rotation.z = SIDES[i] * (ARM_FLARE.stand + (ARM_FLARE.down - ARM_FLARE.stand) * bow + 0.1 * raise)
+        arm.rotation.z = SIDES[i] * (ARM_FLARE.stand - ARM_FLARE.in * bow + 0.1 * raise)
       }
 
       // A slam tears a block loose with each fist as it goes up and one more as each lands; each stride kicks one up.
