@@ -21,7 +21,7 @@ const AFTER_HOURS = { pools: 0.15, fittings: 0.2 }
 
 /** The Climbing Gym's hall from Alex's blockout: walls, boulders, the Starr, the building, the holds on every climbing face, the Flame's fire, its fire alarm (#1392), the catch (#1393), the pit's crash pads (#1394), and the contact shadows of everything standing on the floor. */
 export default function GymFeatures({ atmosphere, track, speeds }: BiomeFeaturesProps) {
-  const afterHours = Math.min(1, atmosphere.lampGlow ?? 0)
+  const night = !!atmosphere.lampGlow
   const hall = useMemo(() => buildHall(), [])
   useContactShadows(useMemo(() => gymShadowCasters(), []))
   const materials = useMemo(
@@ -35,14 +35,14 @@ export default function GymFeatures({ atmosphere, track, speeds }: BiomeFeatures
       solid: withHallGrime(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true })),
       light: patchShader(
         new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(LIGHT_BOOST, LIGHT_BOOST, LIGHT_BOOST), toneMapped: false }),
-        afterHours ? 'gym-light-night' : 'gym-light', { uParty: chainLight.lit, uShutter: SHUTTER },
+        night ? 'gym-light-night' : 'gym-light', { uParty: chainLight.lit, uShutter: SHUTTER },
         { common: 'varying vec3 vHall;', begin_vertex: `vHall = position / ${GYM_SCALE.toFixed(1)};` },
-        { common: `${partyGlsl}uniform float uShutter;\nvarying vec3 vHall;`, color_fragment: `diffuseColor.rgb *= party(vec3(1.0));${afterHours ? headlightsGlsl : shutterGlsl}` },
+        { common: `${partyGlsl}uniform float uShutter;\nvarying vec3 vHall;`, color_fragment: `diffuseColor.rgb *= party(vec3(1.0));${night ? headlightsGlsl : shutterGlsl}` },
       ),
       glass: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.1, metalness: 0.2, transparent: true, opacity: 0.3, depthWrite: false }),
       hold: withHoldChalk(new THREE.MeshStandardMaterial({ roughness: 0.75, flatShading: true })),
     }),
-    [afterHours],
+    [night],
   )
   const holdShape = useMemo(holdGeometry, [])
   useDispose(hall, materials, holdShape)
@@ -58,10 +58,10 @@ export default function GymFeatures({ atmosphere, track, speeds }: BiomeFeatures
       <TheCatch track={track} speeds={speeds} />
       <CrashPads />
       <FireAlarm
-        houseLights={1 + (AFTER_HOURS.pools - 1) * afterHours}
+        houseLights={night ? AFTER_HOURS.pools : 1}
         fittings={materials.light}
-        fittingsLevel={LIGHT_BOOST * (1 + (AFTER_HOURS.fittings - 1) * afterHours)}
-        night={afterHours > 0}
+        fittingsLevel={night ? LIGHT_BOOST * AFTER_HOURS.fittings : LIGHT_BOOST}
+        night={night}
       />
     </>
   )

@@ -48,7 +48,7 @@ export type PieceOf<K extends PieceKind> = Extract<BlockoutPiece, { kind: K }>
 
 export const HALL: { w: number; d: number; h: number } = data.hall
 
-const LEFT_OUT = { id: '', base: 0 }
+const LEFT_OUT = { id: '', base: 0, rot: 0 }
 export const PIECES: readonly BlockoutPiece[] = data.items.map((item) => ({ ...LEFT_OUT, ...item }) as BlockoutPiece)
 
 export function piece<K extends PieceKind>(kind: K, id?: string): PieceOf<K> {
@@ -328,8 +328,7 @@ export function archAxial(p: Vec3): number {
   return (p.x - ARCH.centre.x) * ARCH.axis.x + (p.z - ARCH.centre.z) * ARCH.axis.z
 }
 
-const flame = PIECES.find((p): p is PieceOf<'block'> => p.kind === 'block' && p.id === 'blk-flame')
-if (!flame) throw new Error('blockout has no Flame')
+const flame = piece('block', 'blk-flame')
 const flameBox = pieceBoxes(flame)[0]
 /** The Flame boulder: centre, its flared footprint (half sizes along x/z at rot 0) and top. */
 export const FLAME = {
