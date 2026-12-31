@@ -162,13 +162,13 @@ describe('champions (#2648)', () => {
       if (champion.glow !== undefined) expect(meshes[champion.glow]).toBeDefined()
     })
 
-    it('poses every state to finite numbers, and stands at least 200 units tall', () => {
+    it('poses every state to finite numbers, and stands as tall in the view as 200 units at 290 ahead', () => {
       const body = new THREE.Group()
       for (const g of champion.build()) body.add(new THREE.Mesh(g))
       const fight = createFight(champion)
       fight.tick(0)
       champion.pose(body, fight.state)
-      expect(new THREE.Box3().setFromObject(body).getSize(new THREE.Vector3()).y).toBeGreaterThan(200)
+      expect(new THREE.Box3().setFromObject(body).getSize(new THREE.Vector3()).y / champion.ahead).toBeGreaterThan(200 / 290)
       for (let age = -CHAMPION_ENTER; age < seconds + CHAMPION_EXIT; age += 0.1) {
         fight.tick(age)
         champion.pose(body, fight.state)
