@@ -45,15 +45,16 @@ const HUNG_DUST = ([
   [[17], 2, 900, -250, 200],
   [[18], 3, 900, -150, 225],
   [[19], 2, 800, 130, 150],
-  [[19], 1, 900, -70, 225],
+  [[19], 1, 900, -250, 320],
   [[30], 1, 900, 230, 1],
+  [[31], 1, 700, -70, 60],
   [[33], 3, 900, 0, 100],
   [[34], 2, 900, -150, 100],
   [[35], 3, 700, -150, 160],
   [[36], 2, 800, -690, 160],
   [[37], 2, 700, -450, 160],
   [[37], 1, 900, -520, 160],
-  [[38], 3, 900, -550, 160],
+  [[38], 4, 900, -620, 160],
   [[39], 1, 900, -370, 160],
   [[42], 3, 1200, 0, 400],
   [[44], 2, 900, 750, 350],
@@ -67,9 +68,9 @@ export const level6: LevelConfig = {
   nightDescription: 'Somebody hung up a mirror ball',
   order: 6,
   biome: 'gym',
-  // The pests (the 41 of `HUNG_DUST`, 3 rats and 5 dust bunnies of her stare and the V8’s 6 rats included) + the Medusa’s eight snakes and reward (bossSpecs.ts)
-  // + 13 climbers saved at 25 (belay duty, #1391, `BELAY.saveBonus`) + the catch (#1393, `THE_CATCH`) = 3917, + tricks = 4477, + the encore's prizes (#2695) = 4597, + the champion (#2655) = 4717
-  maxScore: 58 * 15 + (35 + 41 + STARE_DUST) * 12 + (26 + 6 + STARE_RATS) * 18 + 8 * 15 + 8 * 50 + 500 + 13 * 25 + 16 * 35 + THE_CATCH.score + ENCORE_POINTS + CHAMPION.score,
+  // The pests (the 43 of `HUNG_DUST`, 3 rats and 5 dust bunnies of her stare and the V8’s 6 rats included) + the Medusa’s eight snakes and reward (bossSpecs.ts)
+  // + 13 climbers saved at 25 (belay duty, #1391, `BELAY.saveBonus`) + the catch (#1393, `THE_CATCH`) = 3911, + tricks = 4471, + the encore's prizes (#2695) = 4591, + the champion (#2655) = 4711
+  maxScore: 56 * 15 + (35 + 43 + STARE_DUST) * 12 + (26 + 6 + STARE_RATS) * 18 + 8 * 15 + 8 * 50 + 500 + 13 * 25 + 16 * 35 + THE_CATCH.score + ENCORE_POINTS + CHAMPION.score,
   message: 'You sent the Climbing Gym!',
   nextLevel: 'level7',
   // Authored from Alex's blockout (#514), the ride rebuilt from the ride kit's storyboard (#700, `gymTrack.ts`).
@@ -95,7 +96,7 @@ export const level6: LevelConfig = {
   // (#957), six more from 23 s in two groups between the swarm's (#1187: the climb had a second and a half with
   // nothing to shoot; #2141: a second earlier, so the swarm's last are still being shot), and the pack, twelve of them so
   // more are in sight on the way down into the pit, from 25 s, as the last lanternflies are shot (#1033), four of them,
-  // four lanternflies with them at 25.5 s and three at 32.5 s as the car drops off the Shield (#2296, #2260; five of the
+  // two lanternflies with them at 25.5 s (four until #3209: they hung bunched across the hall as specks) and three at 32.5 s as the car drops off the Shield (#2296, #2260; five of the
   // pack's rats went to them), either side of the champion (#2655): he hides the Shield's wall from 28 s, and those that
   // landed there with the swarm's last outlived the drop and hung bunched behind the whole boss fight. Then eight more rats at 33 s as the car turns up out of the pit, sitting on
   // the pit's crash pads (#1394: shoot a pad's buckle and its rats fly, `crashPads.ts`), and dust hung ahead over the climb out and round the helix
@@ -116,7 +117,7 @@ export const level6: LevelConfig = {
       { type: 'dustBunny', count: 4, waveLabel: 'Chalk Dust!', weight: 0.01, formationSpread: 2, bystanders: { type: 'climber', count: 4 } },
       hungDust(2, 560, 0, 90, 0.01),
       hungDust(3, 1350, 0, 140, 0.01),
-      hungDust(2, 1500, 60, 110),
+      hungDust(2, 1500, 60, 330),
       hungDust(3, 500, 300, 150, 2),
       hungDust(3, 700, 0, 160),
       hungDust(3, 700, 0, 160),
@@ -135,7 +136,7 @@ export const level6: LevelConfig = {
       { type: 'lanternfly', count: 36, waveLabel: 'Lanternflies!', weight: 7, formationSpread: 2.5, swarmLead: [6, 12] },
       { type: 'lanternfly', count: 6, weight: 2, formationSpread: 2, bystanders: { type: 'climber', count: 3 } },
       { type: 'rat', count: 4, waveLabel: 'The Pack!', weight: 0.5, formationSpread: 3, bystanders: { type: 'climber', count: 3 } },
-      { type: 'lanternfly', count: 4, weight: 7, formationSpread: 4.5 },
+      { type: 'lanternfly', count: 2, weight: 7, formationSpread: 4.5 },
       { type: 'lanternfly', count: 3, weight: 0.5, formationSpread: 4.5 },
       { type: 'rat', count: 8, waveLabel: 'Crash Pads!', weight: 12, formationSpread: 3, pads: 8 },
     ],
