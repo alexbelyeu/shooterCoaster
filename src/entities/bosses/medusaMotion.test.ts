@@ -3,8 +3,9 @@ import { describe, expect, it } from 'vitest'
 import { applyHit, bossMaxScore, createBossState, currentPhase, exposedWeakPoints, maxHp } from './bossModel'
 import { MEDUSA } from './bossSpecs'
 import {
-  createStatues, MEDUSA_BODY, MEDUSA_BUST, MEDUSA_CRANE, MEDUSA_DEFEAT, MEDUSA_GAZE, MEDUSA_LOOM, MEDUSA_NIGHT, MEDUSA_RISE, SNAKE, SNAKE_LEAN,
+  bustClearance, createStatues, MEDUSA_BODY, MEDUSA_BUST, MEDUSA_CRANE, MEDUSA_DEFEAT, MEDUSA_GAZE, MEDUSA_LOOM, MEDUSA_NIGHT, MEDUSA_RISE, SNAKE, SNAKE_LEAN,
 } from './medusaMotion'
+import { MEDUSA_BODY_GEO } from './medusaAssets'
 import { MEDUSA_SIZE, SNAKE_SLOTS } from './bossBodies'
 import {
   bendSnake, bodyPlacement, craneAcross, gazeBreak, gazeEdge, gazeEyes, gazeReach, laySnake, leanIntoView, lungeOut, nightStrike, riseAmount, snakeLength, snakeShut, stoneReach,
@@ -185,10 +186,19 @@ describe('her rise, lean, duck and defeat', () => {
     bodyPlacement(10, 1, 0, p)
     expect(p.z).toBe(MEDUSA_BODY.out + MEDUSA_RISE.leanOut)
     expect(p.pitch).toBeCloseTo(MEDUSA_RISE.leanPitch)
-    expect(p.y).toBe(0)
+    expect(p.y).toBe(MEDUSA_RISE.leanUp)
     bodyPlacement(10, 0, 1, p)
     expect(p).toMatchObject({ y: -MEDUSA_RISE.duck, z: MEDUSA_BODY.out, pitch: 0 })
     expect(riseAmount(MEDUSA_RISE.riseS / 2)).toBeCloseTo(0.5)
+  })
+
+  it('keeps her carved shoulders and gown inside the shapes the rails are held clear of', () => {
+    const { position } = MEDUSA_BODY_GEO.attributes
+    let furthest = 0
+    for (let i = 0; i < position.count; i++) {
+      if (position.getY(i) < -58) furthest = Math.max(furthest, bustClearance([position.getX(i), position.getY(i), position.getZ(i)], 3))
+    }
+    expect(furthest).toBeLessThanOrEqual(1)
   })
 
   it('turns to stone from the crown past her shoulders, cracks, and breaks with time to fall before the run ends', () => {

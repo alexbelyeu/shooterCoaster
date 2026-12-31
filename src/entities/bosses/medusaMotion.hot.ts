@@ -31,7 +31,7 @@ export function stoneReach(sinceDefeat: number): number {
 export function bodyPlacement(age: number, lean: number, duck: number, out: { y: number; z: number; scale: number; pitch: number }) {
   const r = riseAmount(age)
   const [, fy, fz] = MEDUSA_RISE.from
-  out.y = fy - fy * r - MEDUSA_RISE.duck * duck * r
+  out.y = fy * (1 - r) + (MEDUSA_RISE.leanUp * lean - MEDUSA_RISE.duck * duck) * r
   out.z = MEDUSA_BODY.out * r + fz * (1 - r) + MEDUSA_RISE.leanOut * lean * r
   out.scale = MEDUSA_RISE.fromScale + (1 - MEDUSA_RISE.fromScale) * r
   out.pitch = MEDUSA_RISE.leanPitch * lean
