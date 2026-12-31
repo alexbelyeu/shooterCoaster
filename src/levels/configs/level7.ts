@@ -47,42 +47,44 @@ const ESCORTS = [
 const FILL_RING = { ...NEAR_RING, count: 3, formationSpread: 6 } as const
 const ring = (at: number, count: number, place: ReturnType<typeof over>): [number[], PacedWave] => [[at], { type: 'hoverDrone', count, formation: 'ring', ...place }]
 /** The first of Street Sweep (#2736): one in sight as its banner goes up, one for the turn under it, where an upright phone had nothing until the ring itself is in. */
-const SWEEP_LEAD = [ring(11, 2, over(600, -60, 160, 1.3)), ring(13, 4, over(450, 0, 160, 1.3))]
+const SWEEP_LEAD = [ring(11, 2, over(600, -60, 160, 1.3)), ring(13, 3, over(450, 0, 160, 1.3))]
 /**
  * Stragglers round the helix for the last of the blackout (#2259, #2461), each hung where an upright phone, an iPad and a wide screen all look
  * from two seconds after it is sent, when its drones can be shot (#2736). The two at 31 s hang nearer than the street sweeper, who fills an
- * upright frame at 33.8 s (#3095). The first two are not round the helix: a pair over the first of the lift, where a phone had one target for
- * two seconds (#3152), and a ring low under the highway, where an iPad saw nothing. The last four hang along the look, for a phone's thin seconds as the Helicopter comes (#3152).
+ * upright frame at 33.8 s (#3095). The first three are not round the helix: a pair over the first of the lift, where a phone had one target for
+ * two seconds (#3152), and three at eye height down the street past the highway: its deck hides all else as Lockdown comes (#3245).
+ * The last five hang along the look, for a phone's and an iPad's thin seconds as the Helicopter comes (#3152, #3245).
  */
 const STRAGGLERS = [
   lookRing(4, 2, 450, -60, 160, 1),
-  ring(20, 2, over(230, 0, 10, 1.3)),
+  lookRing(20, 2, 230, -60, 20, 1),
+  lookRing(20, 1, 330, 0, 20, 0.3),
   lookRing(31, 2, 330, 160, 50, 1),
   ring(31, 2, over(230, -120, 10, 1)),
-  lookRing(33, 1, 230, 160, 160, 0.3),
-  lookRing(37, 2, 600, 240, 180, 1),
-  lookRing(34, 1, 700, -60, 200, 1),
-  lookRing(35, 3, 700, 0, 160, 1),
+  lookRing(33, 1, 450, -300, 60, 0.3),
+  lookRing(37, 3, 600, 240, 180, 1),
+  lookRing(33, 1, 450, -300, 160, 0.3),
+  lookRing(35, 2, 700, 0, 160, 1),
   lookRing(36, 3, 700, 0, 160, 1),
-  lookRing(37, 1, 700, 0, 160, 1),
+  lookRing(38, 1, 450, -300, 0, 1),
 ]
 /**
  * Ones and twos where a desktop had one target or none (#3205), each where both a wide screen and an upright phone see it
- * past the towers: at 15 s, 20-26 s and from 34 s to the Helicopter. They come out of Street March and the street rings, whose
+ * past the towers: at 16-20 s, 22 s and from 34 s to the Helicopter; the one at the foot of the drop hangs low over the street it falls to (#3245). They come out of Street March and the street rings, whose
  * spare drones hung behind the towers. Their place in the list is tuned: it moves the later waves' seeded slots, and with them seed 42's flicker count and how long a Night Ride holds one picture.
  */
 const GAP_FILLERS = [
-  lookRing(14, 1, 230, -300, 20, 0.3),
-  lookRing(37, 1, 600, -300, 160, 0.3),
+  lookRing(15, 1, 230, 0, -60, 0.3),
+  lookRing(35, 1, 450, -300, 0, 0.3),
   lookRing(34, 1, 330, -60, 110, 0.3),
-  lookRing(36, 1, 230, -60, 60, 0.3),
+  lookRing(38, 1, 450, -300, 60, 0.3),
   lookRing(35, 1, 230, -160, 110, 0.3),
   lookRing(33, 1, 230, 300, 20, 0.3),
   lookRing(34, 2, 230, 300, 160, 0.4),
-  lookRing(18, 1, 230, -300, 110, 0.3),
-  ring(19, 1, over(450, -300, 220, 0.3)),
+  lookRing(15, 1, 330, 0, -280, 0.3),
+  lookRing(20, 1, 600, 0, 60, 0.3),
   lookRing(21, 2, 330, -300, 40, 1),
-  lookRing(23, 1, 230, -300, 110, 0.5),
+  lookRing(18, 1, 230, -300, 110, 0.3),
 ]
 /** A ring high over the rails down the avenue as the car launches, clear of the bots on its kerbs (#2525), between the first bots and the V (#2461). */
 const START_LINE = { type: 'hoverDrone', count: 3, formation: 'ring', ...over(380, 0, 160, 3.2) } as const
@@ -90,7 +92,7 @@ const START_LINE = { type: 'hoverDrone', count: 3, formation: 'ring', ...over(38
  * Under the highway (21–23 s) its deck hides all but a band of street over the rails: the ring before Lockdown hangs low and
  * close in it, over the closed corner (#2104), more than the rider clears before the banner (#2291).
  */
-const UNDER_DECK = over(170, 95, 50, 1.3)
+const UNDER_DECK = over(170, 95, 15, 1.3)
 
 export const level7: LevelConfig = {
   id: 'level7',
@@ -98,7 +100,7 @@ export const level7: LevelConfig = {
   description: "The power goes out, the drones don't",
   order: 7,
   biome: 'city',
-  // 159 drones (20 of them the Helicopter's escorts, 15 the fill rings, 6 Street Sweep's lead, 19 the stragglers, 13 the gap fillers, 3 the start line) and 20 bots, 2785, + 50 drones shot blind (the V's, the lift rings' and
+  // 159 drones (20 of them the Helicopter's escorts, 15 the fill rings, 5 Street Sweep's lead, 20 the stragglers, 13 the gap fillers, 3 the start line) and 20 bots, 2785, + 50 drones shot blind (the V's, the lift rings' and
   // the drop rings' but their spotters, #1404), 500, + 2 repair drones and the 4 bots their kits rebuild (#1613), 130,
   // + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 3935, + tricks = 4495, + the champion = 4615, + the encore's prizes (#2695) = 4735
   maxScore: 159 * 15 + 20 * 20 + 50 * 10 + 2 * 25 + 60 + 60 + 400 + 16 * 35 + 40 * REPAIR.kits + CHAMPION.score + ENCORE_POINTS,

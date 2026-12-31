@@ -25,6 +25,8 @@ export interface Tower {
   w: number
   d: number
   h: number
+  /** How high off the street its underside is: the rider sees under a deck. Solid to the ground without. */
+  under?: number
   /** How high its signs reach. */
   signTop?: number
   /** A plain box without. */
@@ -397,7 +399,7 @@ const KERBS = [-KERB_OFFSET, KERB_OFFSET]
 /** Height over its foot of the bot's face, the point a tower must not hide from the rider. */
 const FACE_HEIGHT = 25
 
-/** Whether a tower stands across the line from `eye` to `sight` over `q` (`ground` the street's height): the line's lowest point over its footprint is under its roof. */
+/** Whether a tower stands across the line from `eye` to `sight` over `q` (`ground` the street's height): the line's lowest point over its footprint is under its roof, and its highest over the `under` of a deck. */
 export function hidden(towers: readonly Tower[], eye: Point, q: Point, ground: number, sight: number): boolean {
   const dx = q.x - eye.x
   const dy = q.y + sight - eye.y
@@ -410,7 +412,7 @@ export function hidden(towers: readonly Tower[], eye: Point, q: Point, ground: n
     const bz = (t.z + t.d / 2 - eye.z) / dz
     const t0 = Math.max(0, Math.min(ax, bx), Math.min(az, bz))
     const t1 = Math.min(1, Math.max(ax, bx), Math.max(az, bz))
-    return t0 < t1 && eye.y + dy * (dy < 0 ? t1 : t0) - ground < t.h
+    return t0 < t1 && eye.y + dy * (dy < 0 ? t1 : t0) - ground < t.h && eye.y + dy * (dy < 0 ? t0 : t1) - ground > (t.under ?? -Infinity)
   })
 }
 
