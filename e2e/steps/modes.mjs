@@ -483,8 +483,8 @@ export async function calledRuleCheck(newPage, levels) {
 /**
  * Race your best (#2944, `race-*.png` at 960x540 and 390x844): level 1 ridden against a saved best and its timeline. The line
  * under the score reads behind, then the moment in front, then ahead, holds through points and a pause until the next
- * second, and moves nothing under reduced motion, which the page's class must follow on and off (#3238); a pause inside the moment doesn't drop it in again (#2958), a second
- * lead does; the results name the stretch that decided it and save the new
+ * second, and moves nothing under reduced motion, which the page's class must follow on and off (#3238); a pause inside the
+ * moment doesn't drop it in again (#2958), a second lead does; the results name the stretch that decided it and save the new
  * timeline; a damaged one leaves the plain best.
  */
 export async function raceCheck(newPage) {
