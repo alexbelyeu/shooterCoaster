@@ -94,7 +94,7 @@ export const level8: LevelConfig = {
       { type: 'toucan', count: 7, formation: 'v', ...over(500, -300, 150, 1.6), weight: 12 },
     ],
     boss: 'templeGuardian',
-  }), [[19], LATE_SNAPJAWS], [[20, 22], { ...PASSAGE_SPIDERS, count: 1 }], [[1], diamond(0.6, 400, 80, 70)], [[7], diamond(0.4, 180, 0, 40)], [[32], diamond(0.6, 250, 50, 60)], [[34, 35, 36], GALLERY_TOUCANS], [[37], diamond(1, 600, 200, 50)], [[38], diamond(1, 600, 260, 50)], [[39], HELIX_TOUCANS], [[40], pair(-1.6, 1090, -75)], [[41], pair(1.1, 1000, 330)], [[42, 47, 53], FIGHT_TOUCANS], [[4], FLOCK_LEAD], [[12], DROP_TOUCANS], [[35, 36], HELIX_SNAPJAWS], [[36], WALL_SNAPJAWS]),
+  }), [[19], LATE_SNAPJAWS], [[20, 22], { ...PASSAGE_SPIDERS, count: 1 }], [[1], diamond(0.6, 400, 80, 70)], [[8], diamond(0.4, 180, 0, 40)], [[32], diamond(0.6, 250, 50, 60)], [[34, 35, 36], GALLERY_TOUCANS], [[37], diamond(1, 600, 200, 50)], [[38], diamond(1, 450, 200, 50)], [[39], HELIX_TOUCANS], [[40], pair(-1.6, 1090, -75)], [[41], pair(1.1, 1000, 330)], [[42, 47, 53], FIGHT_TOUCANS], [[4], FLOCK_LEAD], [[12], DROP_TOUCANS], [[35, 36], HELIX_SNAPJAWS], [[36], WALL_SNAPJAWS]),
   starThresholds: STAR_SHARES,
   // Fewer far trees than before #1193, #1418, #2771 and #3019: the triangles went to the undergrowth, the giants by the rails, the Bloom's nave and The Flock's lead.
   environment: { treeCount: 260 },
