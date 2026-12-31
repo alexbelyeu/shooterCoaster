@@ -6,14 +6,13 @@ import { ADDITIVE } from './lampGlow'
 import { useDispose } from './useDispose'
 
 interface Props {
-  /** Of radius 1 facing +z, black where it lights nothing (`skyGlowDisc`); a stable function. */
+  /** `skyGlowDisc`'s shape; a stable function, or the mesh is rebuilt every render. */
   geometry: () => THREE.BufferGeometry
   at: { x: number; y: number; z: number; radius: number }
-  /** Its brightness (0..1) at a level second (`sheetLevel`). */
+  /** 0..1 at a level second (`sheetLevel`). */
   level: (t: number) => number
 }
 
-/** Lightning behind the clouds: a light on the sky, turned to the rider, that swells and dies. */
 export default function SheetLightning({ geometry: build, at, level }: Props) {
   const geometry = useMemo(build, [build])
   const material = useMemo(() => new THREE.MeshBasicMaterial({ ...ADDITIVE, vertexColors: true, fog: false }), [])
