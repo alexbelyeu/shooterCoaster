@@ -96,7 +96,7 @@ export const level10: LevelConfig = {
     [[47, 53], { type: 'bat', count: 4, formation: 'ring', formationSpread: 6, echo: true }], [ROOSTS_AT, { type: 'bat', count: 6, roost: true }],
     [[34], batRing(5, 2.2, GEODE_TURN)],
     // Out of view before his crystals open (#3179, #3248): a nearer bat takes their shots, and he dives with them unbroken.
-    [[35], batRing(4, 2, { ahead: 900, side: 300, up: 200, onLook: true })],
+    [[35], batRing(4, 2, { ...GEODE_TURN, ahead: 800 })],
     // Beyond his crystals, so they are left for the seconds he is out of sight (#3248).
     [[36], batRing(4, 1.5, { ahead: 1850, side: -300, up: 450, onLook: true })],
     [[36], { type: 'bat', count: 4, formation: 'ring', ...over(420, 0, 40, 2), releasedBy: 'wyrm:stirs', echo: true }],
