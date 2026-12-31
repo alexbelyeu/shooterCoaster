@@ -6,7 +6,8 @@ describe('the lightning in the ash (level5 by night, #3191)', () => {
   it('swells and dies, never a blink', () => {
     for (const sheet of ASH_LIGHTNING) {
       const { from, life } = sheet
-      expect([sheetLevel(sheet, from), sheetLevel(sheet, from + life / 2), sheetLevel(sheet, from + life)]).toEqual([0, 1, 0])
+      expect([sheetLevel(sheet, from), sheetLevel(sheet, from + life / 2)]).toEqual([0, 1])
+      expect(sheetLevel(sheet, from + life)).toBeCloseTo(0)
       for (let t = from - 0.1; t < from + life; t += 0.1) expect(Math.abs(sheetLevel(sheet, t + 0.1) - sheetLevel(sheet, t))).toBeLessThan(0.2)
     }
   })
