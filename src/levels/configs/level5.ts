@@ -29,7 +29,7 @@ const heaveRing = (count: number, ahead: number, side: number) => ({ ...HEAVE_EM
 const thrown = (count: number, releasedBy: 'titan:heave' | 'titan:pound' | 'titan:dive') => ({ ...THROWN_EMBERS, count, releasedBy }) as const
 
 /** Beyond the golem king, so the rider's shots go to his bearers first (#3175). */
-const PAST_THE_KING = { ahead: 1000, side: 320, up: 0 }
+const PAST_THE_KING = { ahead: 780, side: 320, up: 0 }
 /** Embers over the rails, low enough to show under the dragon's ribs, and on the rider's look: the seconds an upright phone had one target or none (#3175). */
 const embersOver = (count: number, ahead: number, side: number, up: number) => ({ type: 'emberWisp', count, formation: 'ring', ...over(ahead, side, up, 0.6) }) as const
 const embersAhead = (count: number, ahead: number, up: number) => onLook('emberWisp', 'ring', 0.6, count, ahead, 0, up)
@@ -110,8 +110,8 @@ export const level5: LevelConfig = {
   [[22], embersAhead(2, 250, 30)],
   [[29], embersAhead(2, 500, 260)],
   [[31], embersAhead(1, 500, 260)],
-  [[34], embersAhead(3, 500, 160)],
-  [[35], embersAhead(2, 400, 60)],
+  [[34], embersAhead(3, 800, 160)],
+  [[35], embersAhead(2, 800, 60)],
   [[37], { ...HEAVE_EMBERS, count: 6 }],
   [[38], heaveRing(3, 100, -600)],
   [[39], heaveRing(2, 600, 350)],
