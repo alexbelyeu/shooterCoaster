@@ -1,6 +1,7 @@
 import type { AmbienceKit, WorldAmbienceDraw } from '@/audio/arcade/ambience'
 import type { SynthCore } from '@/audio/scrim/synth'
 import { sounds } from './sounds'
+import { voice } from './voice'
 
 /** A low groan of strained timber or ice: a saw wandering in pitch through a resonant band. */
 function groan({ G, F, O, drift }: AmbienceKit, S: SynthCore, out: AudioNode, t: number, d: number, hz: number, bandHz: number, peak: number) {
@@ -85,5 +86,6 @@ export const ambience: WorldAmbienceDraw = (kit) => {
       },
     ],
     sounds: sounds(kit),
+    voice: voice(kit),
   }
 }

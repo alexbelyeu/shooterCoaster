@@ -140,14 +140,21 @@ describe('Grid Down (#1406)', () => {
 })
 
 describe("the sunrise's smoke (#3180)", () => {
-  it('goes over the sun and is gone before the grid fails, never a blink', () => {
-    expect([smokeAt(SMOKE.from), smokeAt(SMOKE.to), smokeAt(GRID_DOWN.at)]).toEqual([0, 0, 0])
-    expect(smokeAt((SMOKE.from + SMOKE.to) / 2)).toBe(1)
-    for (let t = SMOKE.from; t < SMOKE.to; t += 0.1) expect(Math.abs(smokeAt(t + 0.1) - smokeAt(t))).toBeLessThan(0.2)
+  it('goes over the sun and off it again, never a blink', () => {
+    for (const { from, to } of SMOKE.puffs) {
+      expect([smokeAt(from), smokeAt(to)]).toEqual([0, 0])
+      expect(smokeAt((from + to) / 2)).toBe(1)
+      for (let t = from; t < to; t += 0.1) expect(Math.abs(smokeAt(t + 0.1) - smokeAt(t))).toBeLessThan(0.2)
+    }
+  })
+
+  it('comes up with the arc, and not before (#3205)', () => {
+    expect(smokeAt(GRID_DOWN.at - 0.1)).toBe(0)
+    expect(smokeAt(GRID_DOWN.at + SMOKE.fade)).toBe(1)
   })
 
   it('has the amber surge ahead of the lift lit behind it', () => {
-    const { surge, surgeLevel: level } = stepGrid(createGridState(), SMOKE.to - SMOKE.fade, null)
+    const { surge, surgeLevel: level } = stepGrid(createGridState(), SMOKE.puffs[0].to - SMOKE.fade, null)
     expect([surge, level]).toEqual([SURGES[1], 1])
   })
 })
