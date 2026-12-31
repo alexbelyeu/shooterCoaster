@@ -157,6 +157,9 @@ varying vec2 vFrond;
 #endif
 uniform float uOpen;
 ${valueNoiseGlsl}
+float drift(vec2 q) {
+  return 0.65 * vnoise(q) + 0.35 * vnoise(q * 2.9);
+}
 // Two sizes of flower, one a 3D cell at most, flat on the face that passes near its middle, so no facet or steep bank cuts or
 // stretches it. Each opens where its drift reaches; one too small on screen to show its petals is left out.
 vec3 flower(vec3 ground) {
@@ -167,9 +170,8 @@ vec3 flower(vec3 ground) {
     vec3 cell = floor(p);
     vec3 dice = fract(hash(cell.xz + 19.0 * cell.y + size) * vec3(1.0, 9.0, 81.0));
     vec2 q = cell.xz * size / 38.0;
-    float drift = 0.65 * vnoise(q) + 0.35 * vnoise(q * 2.9);
-    float radius = (0.2 + 0.2 * dice.y) * smoothstep(1.0, 1.12, drift + sqrt(uOpen) - 0.15 * dice.x);
-    vec3 d = p - cell - mix(vec3(radius), vec3(1.0 - radius), dice);
+    float radius = (0.2 + 0.2 * dice.y) * smoothstep(1.0, 1.12, drift(q) + sqrt(uOpen) - 0.15 * dice.x);
+    vec3 d = p - cell - radius - dice * (1.0 - 2.0 * radius);
     float off = dot(d, n);
     float turn = 2.5 * atan(dot(d, across), dot(d, cross(n, across))) + 9.0 * dice.x;
     float r = length(d - off * n) / (1e-4 + radius * (0.65 + 0.35 * abs(cos(turn))));
@@ -187,9 +189,8 @@ const LEAF_FRAGMENT = /* glsl */ `
   float up = smoothstep(-0.6, 0.8, dot(normalize(vNormal), viewMatrix[1].xyz));
   diffuseColor.rgb *= vec3(0.66, 0.86, 0.84) + up * vec3(0.72, 0.4, 0.0);
   vec3 q = vLeafWorld * ${LEAF_GRAIN};
-  float grain = (vnoise(q.xz) + vnoise(q.xy + 17.0) + vnoise(q.zy + 31.0)) / 3.0;
-  float fine = clamp(length(fwidth(q)) * 1.5, 0.0, 1.0);
-  diffuseColor.rgb *= mix(0.62 + 0.76 * grain, 1.0, fine);
+  float grain = vnoise(q.xz) + vnoise(q.xy + 17.0) + vnoise(q.zy + 31.0);
+  diffuseColor.rgb *= mix(0.62 + 0.253 * grain, 1.0, min(length(fwidth(q)) * 1.5, 1.0));
 }
 #ifdef SC_FROND
 {
@@ -226,14 +227,14 @@ export function leafCanopy(material: THREE.MeshPhongMaterial): void {
 }
 
 const GROUND_SUN = /* glsl */ `
-{
-  vec2 q = vLeafWorld.xz / 46.0;
-  float n = 0.65 * vnoise(q) + 0.35 * vnoise(q * 2.9);
-  reflectedLight.directDiffuse *= 0.5 + 2.3 * smoothstep(0.48, 0.6, n);
-}
+  reflectedLight.directDiffuse *= 0.5 + 2.3 * smoothstep(0.48, 0.6, drift(vLeafWorld.xz / 46.0));
 `
 
-/** Leaf litter, roots and the flagstones of the path to the temple (#2771; `d` is `foliage.ts` `pathDistance`), gone well off the path. */
+/**
+ * Leaf litter, roots and the flagstones of the path to the temple (#2771; `d` is `foliage.ts` `pathDistance`). Well off the path,
+ * the hills (#3203): clumps of low growth with dark gaps between them, and where the terrain's ramp turns to its cliff colour
+ * (its bluest), ledges of rock, dark at the foot, the growth hanging over each lip. The clumps' noise leans with the height, so no slope stretches it.
+ */
 const FOREST_FLOOR = /* glsl */ `
 vec3 forestFloor(vec3 ground, vec3 earth) {
   vec2 at = vLeafWorld.xz;
@@ -247,7 +248,11 @@ vec3 forestFloor(vec3 ground, vec3 earth) {
   vec2 gap = abs(fract(flag) - 0.5);
   float slab = mix(smoothstep(0.47, 0.41, max(gap.x, gap.y)), 0.7, fine);
   c = mix(c, mix(earth, earth.ggg, 0.7 * slab) * mix(0.6, 2.0 + 2.0 * hash(floor(flag)), slab), smoothstep(11.0, 8.5, d + 4.0 * broad));
-  return mix(c, ground, smoothstep(160.0, 320.0, d));
+  float clump = drift((at + vLeafWorld.y * vec2(0.8, -0.6)) / 9.0);
+  float growth = mix(0.6 + 0.4 * smoothstep(0.42, 0.46, clump) + 0.5 * smoothstep(0.56, 0.6, clump), 1.0, 0.6 * fine);
+  float ledge = fract(vLeafWorld.y / 21.0 + broad);
+  float rock = smoothstep(0.4, 0.6, ground.b / ground.g) * smoothstep(1.1, 1.0, ledge + clump);
+  return mix(c, ground * mix(growth, 0.4 + ledge, rock), smoothstep(160.0, 320.0, d));
 }
 `
 

@@ -30,8 +30,7 @@ import { sceneSeconds } from '@/testing/e2eState'
 
 const CLIFF_BANDS = ['#6c6a55', '#5b5a48', '#7a765e', '#4f5440'].map((c) => new THREE.Color(c))
 const CLIFF_MOSS = new THREE.Color('#4a6a2a')
-/** The curtain's columns and rows, and its width at its lip in the old 120-wide sheet's streaks (the shader's `across`). */
-const CURTAIN_SEGMENTS = { across: 40, down: 12 }
+/** The curtain's width at its lip in the old 120-wide sheet's streaks (the shader's `across`). */
 const CURTAIN_ACROSS = (2 * CURTAIN.halfSpan * CURTAIN.lip) / FALLS.width
 const POOL_RADIUS = 140
 /** The river down the ravine's floor (#1228), as a share of the floor's width. */
@@ -41,11 +40,11 @@ const CURTAIN_LOOK = {
   day: { deep: [0.42, 0.62, 0.62], foam: [0.93, 0.97, 0.95] },
   night: { deep: [0.08, 0.16, 0.2], foam: [0.36, 0.44, 0.5] },
 } as const
-/** The mist banks by day and at night, when pale mist would glow against the dark. */
-const MIST_LOOK = { day: { color: 0xdfeadb, opacity: 0.4 }, night: { color: 0x3a4e5a, opacity: 0.35 } } as const
+/** The mist banks' colour and opacity by day and at night, when pale mist would glow against the dark. */
+const MIST_LOOK = { day: [0xdfeadb, 0.4], night: [0x3a4e5a, 0.35] } as const
 
 /** The day's mist in the light of the Guardian's eyes (#2621). */
-const MIST_DAY = new THREE.Color(MIST_LOOK.day.color)
+const MIST_DAY = new THREE.Color(MIST_LOOK.day[0])
 const MIST_DUSK = new THREE.Color(0xd89a3c)
 
 /** The waterfall's pool and the river down the ravine's floor, both water: one mesh. */
@@ -61,29 +60,26 @@ function waterGeometry(): THREE.BufferGeometry {
 
 /** The cliff as rings over the pool's ground: buried at its foot, its lip overhanging so the fall drops clear. */
 function cliffGeometry(): THREE.BufferGeometry {
-  const r = CLIFF.radius
   const rings = [
-    { y: -220, r: r * 0.95 },
-    { y: 0, r: r * 0.95 },
-    { y: FALLS.drop * 0.45, r: r * 1.0 },
-    { y: FALLS.drop, r: r * 1.08 },
-    { y: FALLS.drop + 30, r: r * 0.98 },
-  ]
+    [-220, 0.95],
+    [0, 0.95],
+    [FALLS.drop * 0.45, 1],
+    [FALLS.drop, 1.08],
+    [FALLS.drop + 30, 0.98],
+  ].map(([y, r]) => ({ y, r: CLIFF.radius * r }))
   return buildRingedRock(rings, 14, 0.05, 871, CLIFF_BANDS, CLIFF_MOSS, 12)
 }
 
 /** The waterfall's curtain (`curtain.ts`): an arc round the cliff, thrown out from its lip; uv's v is 1 at the lip. */
 function curtainGeometry(): THREE.BufferGeometry {
-  const g = new THREE.PlaneGeometry(1, 1, CURTAIN_SEGMENTS.across, CURTAIN_SEGMENTS.down)
+  const g = new THREE.PlaneGeometry(1, 1, 40, 12)
   const pos = g.attributes.position
-  const uv = g.attributes.uv
   for (let i = 0; i < pos.count; i++) {
-    const bearing = CURTAIN.bearing + (uv.getX(i) - 0.5) * 2 * CURTAIN.halfSpan
-    const h = uv.getY(i) * FALLS.drop
+    const bearing = CURTAIN.bearing + pos.getX(i) * 2 * CURTAIN.halfSpan
+    const h = (pos.getY(i) + 0.5) * FALLS.drop
     const r = curtainRadius(h)
     pos.setXYZ(i, CLIFF.x + r * Math.sin(bearing), FALLS.ground + h, CLIFF.z + r * Math.cos(bearing))
   }
-  g.computeBoundingSphere()
   return g
 }
 
@@ -99,7 +95,7 @@ export default function JungleFeatures({ groundFn, track, speeds, atmosphere, me
   const a = useMemo(() => {
     const cliff = cliffGeometry().translate(CLIFF.x, FALLS.ground, CLIFF.z)
     const when = night ? 'night' : 'day'
-    const mist = MIST_LOOK[when]
+    const [haze, thickness] = MIST_LOOK[when]
     return {
       stone: mergePainted([masonryGeometry(), cliff, ...(withSluice ? [sluiceStoneGeometry()] : []), ...(withBridge ? [bridgePostsGeometry()] : [])]),
       stoneMat: withBlocks(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, flatShading: true, emissive: LAMP_WARM, emissiveIntensity: 0.05 * glow })),
@@ -108,7 +104,7 @@ export default function JungleFeatures({ groundFn, track, speeds, atmosphere, me
       water: waterGeometry(),
       poolMat: new THREE.MeshStandardMaterial({ color: 0x3f7a6e, roughness: 0.15, metalness: 0.3 }),
       mist: billboardGeometry(mistBanks(track, groundFn)),
-      mistMat: createMistMaterial(mist.color, mist.opacity),
+      mistMat: createMistMaterial(haze, thickness),
       span: bloomSpan(track, speeds),
       rays: sunShafts(godRays(track, groundFn), atmosphere),
     }
