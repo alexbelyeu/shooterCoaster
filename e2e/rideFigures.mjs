@@ -13,23 +13,34 @@ export function bossAimSample(exposed) {
   return { bossOpen: open.map((e) => e.id).join(','), bossCentre: off.length ? Math.min(1, ...off) : null }
 }
 
+const percent = (share) => `${(share * 100).toFixed(0)}%`
 const stillCell = (still) => (still ? `${still.seconds.toFixed(1)} s` : 'none')
+const stillSeconds = (still) => still?.seconds ?? 0
 
+/** Each column: its name, a run's cell, and how bad that figure is (higher is worse, null when there is nothing to judge). */
 const COLUMNS = [
-  ['nothing shootable', (r) => `${(r.noTargetShare * 100).toFixed(0)}%`],
-  ['longest gap', (r) => `${r.longestGapSeconds.toFixed(1)} s`],
-  ['killed', (r) => `${(r.challenge.killShare * 100).toFixed(0)}%`],
-  ['central boss windows', (r) => (r.bossAim ? `${r.bossAim.mostlyCentral} of ${r.bossAim.windows.length}` : 'no fight')],
-  ['chain losses', (r) => `${r.chainLosses.length}`],
+  ['nothing shootable', (r) => percent(r.noTargetShare), (r) => r.noTargetShare],
+  ['longest gap', (r) => `${r.longestGapSeconds.toFixed(1)} s`, (r) => r.longestGapSeconds],
+  ['killed', (r) => percent(r.challenge.killShare), (r) => -r.challenge.killShare],
+  ['central boss windows', (r) => (r.bossAim ? `${r.bossAim.mostlyCentral} of ${r.bossAim.windows.length}` : 'no fight'),
+    (r) => (r.bossAim ? -r.bossAim.mostlyCentral / Math.max(1, r.bossAim.windows.length) : Infinity)],
+  ['chain losses', (r) => `${r.chainLosses.length}`, (r) => r.chainLosses.length],
 ]
 
-/** The review's own (#2418, #2518), left out of a table no run of which measured them (the nightly's phone report). */
+/** The review's own (#2418, #2518, #3153), left out of a table no run of which measured them (the nightly's phone report). */
 const REVIEW_COLUMNS = [
-  ['≤1 target before the boss', (r) => (r.thin.shareBeforeBoss === null ? 'no ride' : `${(r.thin.shareBeforeBoss * 100).toFixed(0)}%`)],
-  ['same picture', (r) => stillCell(r.still.ride)],
-  ['in the fight', (r) => stillCell(r.still.fight)],
-  ['fight with ≤1 target', (r) => (r.still.fightThinShare === null ? 'no fight' : `${(r.still.fightThinShare * 100).toFixed(0)}%`)],
+  ['≤1 target before the boss', (r) => (r.thin.shareBeforeBoss === null ? 'no ride' : percent(r.thin.shareBeforeBoss)), (r) => r.thin.shareBeforeBoss],
+  ['same picture', (r) => stillCell(r.still.ride), (r) => stillSeconds(r.still.ride)],
+  ['in the fight', (r) => stillCell(r.still.fight), (r) => stillSeconds(r.still.fight)],
+  ['fight with ≤1 target', (r) => (r.still.fightThinShare === null ? 'no fight' : percent(r.still.fightThinShare)), (r) => r.still.fightThinShare],
+  ['golden target', (r) => (r.golden ? `${r.golden.total.toFixed(1)} s` : 'not out'), (r) => (r.golden ? -r.golden.total : Infinity)],
+  ['champion', (r) => championCell(r.champion), (r) => r.champion && (r.champion.beatenAfter === null ? 1 + r.champion.left : 0)],
 ]
+
+function championCell(champion) {
+  if (!champion) return 'none'
+  return champion.beatenAfter === null ? `away, ${percent(champion.left)} left` : 'beaten'
+}
 
 function endingCell({ emptySeconds, boss, bossFramed, chainsLost }) {
   const stands = { none: 'no boss', active: bossFramed ? 'boss in' : 'boss OUT' }[boss] ?? 'boss beaten'
@@ -37,20 +48,36 @@ function endingCell({ emptySeconds, boss, bossFramed, chainsLost }) {
 }
 
 /** A weak player's own (#3055): the last 8 s with nothing to shoot, the boss as the ride stops, chains lost in its fight. */
-const ENDING_COLUMN = ['ending: empty, boss, chains', (r) => (r.ending ? endingCell(r.ending) : 'not measured')]
+const ENDING_COLUMN = ['ending: empty, boss, chains', (r) => (r.ending ? endingCell(r.ending) : 'not measured'), (r) => r.ending?.emptySeconds ?? null]
+
+/** How the worst of one figure over a level's seeds reads; nothing where no seed is worse than another, or they all read the same. */
+function worstCells(runs, cell, badness) {
+  const judged = runs.filter((r) => r && badness(r) !== null)
+  const worst = Math.max(...judged.map(badness))
+  const cells = new Set(judged.filter((r) => badness(r) === worst).map(cell))
+  return judged.every((r) => cells.has(cell(r))) ? new Set() : cells
+}
 
 /**
- * A row a level; a cell holds each of its `runs`' figure, ` / ` between, `-` for a run not made.
- * A run: `pacingMetrics`' figures with its `challenge`, `bossAim` (null when the boss never fought), `chainLosses` and, from a review, `still` (`stillMetrics`), `thin` (`thinMetrics`) and, below the default rate, `ending` (`rideEnding`).
- * @param {{ level: string, runs: ({ noTargetShare: number, longestGapSeconds: number, challenge: { killShare: number }, bossAim: { mostlyCentral: number, windows: object[] } | null, chainLosses: object[], still?: { ride: { seconds: number } | null, fight: { seconds: number } | null, fightThinShare: number | null }, thin?: { shareBeforeBoss: number | null }, ending?: { emptySeconds: number, boss: string, bossFramed: boolean, chainsLost: number } | null } | null)[] }[]} rows
+ * A row a level, or a row a seed for each level when the rows have a `seed`; a cell holds each of its `runs`' figure, ` / ` between, `-` for a run not made.
+ * Where a level has several rows, `*` marks the worst of each figure among them, each place in a cell on its own (#3153).
+ * A run: `pacingMetrics`' figures with its `challenge`, `bossAim` (null when the boss never fought), `chainLosses` and, from a review, `still` (`stillMetrics`), `thin` (`thinMetrics`), `golden` (`goldenSight`), `champion` (`championFight`) and, below the default rate, `ending` (`rideEnding`).
+ * @param {{ level: string, seed?: number, runs: ({ noTargetShare: number, longestGapSeconds: number, challenge: { killShare: number }, bossAim: { mostlyCentral: number, windows: object[] } | null, chainLosses: object[], still?: { ride: { seconds: number } | null, fight: { seconds: number } | null, fightThinShare: number | null }, thin?: { shareBeforeBoss: number | null }, golden?: { total: number } | null, champion?: { beatenAfter: number | null, left: number } | null, ending?: { emptySeconds: number, boss: string, bossFramed: boolean, chainsLost: number } | null } | null)[] }[]} rows
  */
 export function figuresTable(rows) {
   const measured = (figure) => rows.some(({ runs }) => runs.some((r) => r?.[figure]))
   const columns = [...COLUMNS, ...(measured('still') ? REVIEW_COLUMNS : []), ...(measured('ending') ? [ENDING_COLUMN] : [])]
-  const cells = [
-    ['level', ...columns.map(([name]) => name)],
-    ...rows.map(({ level, runs }) => [level, ...columns.map(([, figure]) => runs.map((r) => (r ? figure(r) : '-')).join(' / '))]),
-  ]
+  const seeded = rows.some(({ seed }) => seed !== undefined)
+  const lines = rows.map(({ level, seed, runs }) => {
+    const sameLevel = rows.filter((row) => row.level === level)
+    const figure = ([, cell, badness]) => runs.map((r, i) => {
+      if (!r) return '-'
+      const text = cell(r)
+      return worstCells(sameLevel.map((row) => row.runs[i]), cell, badness).has(text) ? `${text}*` : text
+    }).join(' / ')
+    return [level, ...(seeded ? [`${seed}`] : []), ...columns.map(figure)]
+  })
+  const cells = [['level', ...(seeded ? ['seed'] : []), ...columns.map(([name]) => name)], ...lines]
   const widths = cells[0].map((_, i) => Math.max(...cells.map((row) => row[i].length)))
   return cells.map((row) => row.map((c, i) => c.padEnd(widths[i])).join('  ').trimEnd()).join('\n')
 }

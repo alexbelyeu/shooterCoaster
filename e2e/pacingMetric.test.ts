@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BOSS_FIGHT_SECONDS, arrivalGap, bossAim, bossAimSummary, bossEndingProblems, bossFraming, bossFramingProblems, bossScoreStill, bossStandingProblems, bossTail, bossTailProblems, bossTailSummary, bossChainGate, bossChainProblems, bossTrace, chainLosses, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingFingerprint, pacingGate, pacingMetrics, rideEnding, pacingSummary, pacingTimeline, samplingCutShort, scoreBySource, scoreBySummary, trickMetrics, trickSummary, cardMetrics } from './pacingMetric.mjs'
+import { BOSS_FIGHT_SECONDS, arrivalGap, bossAim, bossAimSummary, bossEndingProblems, bossFraming, bossFramingProblems, bossScoreStill, bossStandingProblems, bossTail, bossTailProblems, bossTailSummary, bossChainGate, bossChainProblems, bossTrace, chainLosses, championFight, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingFingerprint, pacingGate, pacingMetrics, rideEnding, pacingSummary, pacingTimeline, samplingCutShort, scoreBySource, scoreBySummary, trickMetrics, trickSummary, cardMetrics } from './pacingMetric.mjs'
 import { RUN_SECONDS, pacingTimes } from '@/levels/pacing'
 
 /** One sample per `step` s from 0 to `end`, `targets(t)` on screen, track = t / end. */
@@ -437,6 +437,19 @@ describe('rideEnding (#3055)', () => {
   it("counts the chains that lapsed in the fight, not one lost before it or broken by the boss's hazard", () => {
     const loss = (bossStage: string, lapsed: boolean) => ({ t: 50, chain: 20, bossStage, lapsed })
     expect(rideEnding(ending(() => 1, () => true), 60, [loss('none', true), loss('active', false), loss('active', true)]).chainsLost).toBe(1)
+  })
+})
+
+describe('championFight (#2648)', () => {
+  const at = (t: number | null, age: number, left: number, beaten = false) => ({ t, champion: { age, left, beaten } })
+
+  it('says when it fell, or how much of it was left as it got away', () => {
+    expect(championFight([at(20, -1, 1), at(21, 0, 1), at(25, 4, 0, true), at(26, 5, 0, true)])).toEqual({ from: 21, beatenAfter: 4, left: 0 })
+    expect(championFight([at(21, 0, 1), at(29, 8, 0.4), at(null, 9, 0.4)])).toEqual({ from: 21, beatenAfter: null, left: 0.4 })
+  })
+
+  it('is null on a ride that never met one', () => {
+    expect(championFight([at(20, -1, 1), { t: 21, champion: null }])).toBeNull()
   })
 })
 
