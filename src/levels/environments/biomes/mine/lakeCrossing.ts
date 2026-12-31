@@ -17,10 +17,7 @@ export const CROSSING = {
 /** The crystal that has broken into the drift, leaning over the car from both sides at 18 s (#2906), in arc distance past the bell: where it starts, and its ribs. */
 export const VEIN = { past: -564, ribs: 4, every: 36, apex: 218 } as const
 
-/**
- * The crystals that wake as the car comes near and light the roof until it is past them (#3200), in arc distance past the bell:
- * the drift's vein, as the car comes out over the pit, and the lake's gate, once it is through the hoist.
- */
+/** The crystals that wake as the car comes near and light the roof until it is past them (#3200), in arc distance past the bell: the drift's vein, then the lake's gate. */
 export const WAKERS = [
   { from: -1330, to: VEIN.past + VEIN.ribs * VEIN.every, middle: VEIN.past + ((VEIN.ribs - 1) * VEIN.every) / 2, apex: VEIN.apex },
   { from: 1180, to: CROSSING.gate.past + CROSSING.gate.ribs * CROSSING.gate.every, middle: CROSSING.gate.past + CROSSING.gate.every / 2, apex: CROSSING.gate.apex },

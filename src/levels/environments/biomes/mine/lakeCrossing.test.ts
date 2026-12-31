@@ -64,19 +64,16 @@ describe("what level 10's car passes (#2776)", () => {
     for (const b of layout.beams.filter((l) => l.ore)) expect(stopeShare(b.a[0], b.a[2])).toBeLessThan(0)
   })
 
-  it('wakes the drift’s vein as the car comes out over the stope and the lake’s gate after the hoist, each lit until the car is past it, with no flash (#3200)', () => {
+  it('wakes the drift’s vein as the car comes out over the stope and the lake’s gate after the hoist, each lit until the car is past it, with no flash and both dark at the bell where the frame loop swaps them (#3200)', () => {
     const [vein, gate] = WAKERS
     const over = sampleAtOrAfter(table, bell + vein.from + WAKE_EASE)
     expect(stopeShare(table.x[over], table.z[over])).toBeGreaterThan(0)
     expect(gate.from).toBeGreaterThan(CROSSING.hoist.past)
-    // The frame loop swaps one for the other at the bell: both are dark there.
     for (const w of WAKERS) expect(wakerLight(w, 0)).toBe(0)
     for (const [w, ribs] of [[vein, into.crystals.filter((c) => c.radius === 15)], [gate, into.crystals.filter((c) => c.radius < 15)]] as const) {
       for (let past = w.from + WAKE_EASE; past <= w.to; past += 10) expect(wakerLight(w, past), `${past}`).toBe(1)
-      // The car does at most 200 a second.
       for (let past = w.from - 5; past < w.to + 200; past++) expect(Math.abs(wakerLight(w, past + 1) - wakerLight(w, past))).toBeLessThan(1 / 100)
       const [x, y, z] = wakerPlace(table, bell, w)
-      // `crystalMaterial` brightens what is within 250.
       for (const c of ribs) expect(Math.hypot(c.at[0] - x, c.at[1] - y, c.at[2] - z)).toBeLessThan(250)
     }
   })
