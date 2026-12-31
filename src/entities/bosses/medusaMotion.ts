@@ -33,15 +33,16 @@ export const MEDUSA_RISE = {
   /** Where she starts, inside the hub: down and back into the wall, and small. */
   from: [0, -110, -170] as V3,
   fromScale: 0.3,
-  /** The second phase: this much further out, pitched this far forwards. */
+  /** The second phase: this much further out and up, pitched this far forwards. Up, her eyes stand over the rails that climb in front of her (#3204). */
   leanOut: 25,
+  leanUp: 25,
   leanPitch: 0.16,
   leanS: 0.8,
   /**
    * The last phase, the crown snake alone: she draws back from her lean and ducks this far down into the star, so the
    * snake on her crown stands in the rider's view as the car runs at her face (#856; `gymTrack.test.ts` holds it there).
    */
-  duck: 50,
+  duck: 10,
 } as const
 
 export interface Ellipsoid {
@@ -49,10 +50,10 @@ export interface Ellipsoid {
   radii: V3
 }
 
-/** Her bust's solid shapes, root-local: `MEDUSA_BODY_GEO` draws the first three, the last bounds her curls. */
+/** Her bust's solid shapes, root-local: the first two bound her carved torso and its gown, `MEDUSA_BODY_GEO` sculpts the head from the third, the last bounds her curls. */
 export const MEDUSA_BUST = {
-  shoulders: { at: [0, -100, -5], radii: [138, 46, 62] },
-  gown: { at: [0, -150, 0], radii: [132, 72, 68] },
+  shoulders: { at: [0, -106, -5], radii: [150, 62, 74] },
+  gown: { at: [0, -172, 2], radii: [140, 84, 80] },
   head: { at: [0, 40, 0], radii: [66, 80, 68] },
   curls: { at: [0, 54, -12], radii: [113, 117, 105] },
 } as const satisfies Record<string, Ellipsoid>
@@ -127,7 +128,7 @@ export const SNAKE_LEAN = {
  * Her eight side snakes after dark (#2948): all but `live` are stone. One that is hit or has struck turns to stone and
  * another wakes across her curls, so the rider can't hold on one.
  */
-export const MEDUSA_NIGHT = { label: 'Shoot What Moves!', live: 2, rearS: 0.9, strikeS: 1.1, holdS: 0.25, poseTau: 0.07 } as const
+export const MEDUSA_NIGHT = { label: 'Shoot What Moves!', live: 2, rearS: 0.9, strikeS: 1.1, holdS: 0.25, poseTau: 0.07, lit: 2.4 } as const
 
 /** Her side snakes' turns by night, by slot. */
 export interface Statues {
