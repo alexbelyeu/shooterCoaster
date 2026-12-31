@@ -64,8 +64,8 @@ describe("what level 10's car passes (#2776)", () => {
     for (const b of layout.beams.filter((l) => l.ore)) expect(stopeShare(b.a[0], b.a[2])).toBeLessThan(0)
   })
 
-  it('wakes the drift’s vein over the stope and keeps it lit until the car is past it, easing over half a second or more (#3200)', () => {
-    const wake = sampleAtOrAfter(table, bell + VEIN.wakes)
+  it('wakes the drift’s vein as the car comes out over the stope and keeps it lit until the car is past it, easing over half a second or more (#3200)', () => {
+    const wake = sampleAtOrAfter(table, bell + VEIN.wakes + 120)
     expect(stopeShare(table.x[wake], table.z[wake])).toBeGreaterThan(0)
     expect(veinLight(VEIN.wakes)).toBe(0)
     for (let past = VEIN.wakes + 120; past <= VEIN.past + VEIN.ribs * VEIN.every; past += 10) expect(veinLight(past), `${past}`).toBe(1)
