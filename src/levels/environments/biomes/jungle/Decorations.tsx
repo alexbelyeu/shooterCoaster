@@ -3,10 +3,10 @@ import * as THREE from 'three'
 import type { BiomeDecorationsProps } from '@/levels/environments/shared/types'
 import { scatterNearTrack, settleOnGround, trackExtent } from '@/levels/environments/shared/trackScatter'
 import StaticInstances from '@/levels/environments/shared/StaticInstances'
-import { mergePainted, painted, paintedBox, paintedAt, pose } from '@/levels/environments/shared/paintedParts'
+import { mergePainted, painted, paintedBox } from '@/levels/environments/shared/paintedParts'
 import { yawScaleMatrix } from '@/levels/environments/shared/yawScaleMatrix'
 import { createRng } from '@/utils/rng'
-import { bigLeaves, colonnade, grove, headsByTheRide, onTemple, PATH_COLUMNS, RUIN_BURY, RUIN_DEPTH, undergrowth, vineGates } from './jungleLayout'
+import { bigLeaves, colonnade, grove, headsByTheRide, onTemple, PATH_COLUMNS, undergrowth, vineGates } from './jungleLayout'
 import { fallenGiant } from './fallenGiant'
 import { stranglerFig } from './stranglerFig'
 import { withLeafShade } from './jungleShaders'
@@ -23,7 +23,6 @@ import {
   STONE_DARK,
   vinesGeometry,
 } from './jungleProps'
-import { JUNGLE_LEVEL_WALLS } from './jungleLevel'
 import { useDispose } from '../../shared/useDispose'
 
 /** A broken column, unit radius and about four high: a mossy drum on a plinth, its top snapped off at a slant. */
@@ -36,39 +35,6 @@ function columnGeometry(): THREE.BufferGeometry {
   ])
 }
 
-/** Each course of a ruin wall's masonry. */
-const COURSE = 34
-
-/**
- * The standing ruin walls the temple spiders swarm on (`walls.ts` `RUINS`): each its wall's face, five stacks of courses
- * broken off at slightly different heights, never under the face's top margin the spiders crawl to. A wall stands `sink`
- * under the highest ground at its face (`walls.ts`), so each stack runs `RUIN_BURY` on down into the hillside.
- * One geometry.
- */
-function ruinWallsGeometry(): THREE.BufferGeometry {
-  const rng = createRng(8703)
-  const stacks = 5
-  const parts: THREE.BufferGeometry[] = []
-  for (const wall of JUNGLE_LEVEL_WALLS) {
-    if (!wall.id.startsWith('ruin')) continue
-    const { origin, right, width, height } = wall
-    const basis = pose([origin.x, origin.y, origin.z], [0, Math.atan2(-right.z, right.x), 0])
-    const w = width / stacks
-    for (let k = 0; k < stacks; k++) {
-      const top = height * (0.9 + 0.1 * rng()) + RUIN_BURY
-      const courses = Math.ceil(top / COURSE)
-      const stack = new THREE.BoxGeometry(w + 2, top, RUIN_DEPTH, 1, courses, 1)
-      const paint = (_x: number, y: number) => {
-        if (y > top / 2 - 6) return MOSS
-        return Math.floor((y + top / 2) / COURSE) % 2 ? STONE : STONE_DARK
-      }
-      const at = pose([w * (k + 0.5), top / 2 - RUIN_BURY, -RUIN_DEPTH / 2 + (rng() - 0.5) * 4])
-      parts.push(paintedAt(stack, paint, basis.clone().multiply(at)))
-    }
-  }
-  return mergePainted(parts)
-}
-
 /** Each leaf colour's brightness and warmth varied a little, so a field of one fern doesn't read as tiles. */
 function leafTints(count: number, rng: () => number, bright = 0.75): THREE.Color[] {
   return Array.from({ length: count }, () => {
@@ -77,7 +43,7 @@ function leafTints(count: number, rng: () => number, bright = 0.75): THREE.Color
   })
 }
 
-/** The jungle round the ride (#870): undergrowth, stone, giants, vines and ruins, eight draws, placed by `jungleLayout.ts` and `walls.ts`. */
+/** The jungle round the ride (#870): undergrowth, stone, giants, vines and broken columns, seven draws, placed by `jungleLayout.ts`. */
 export default function JungleDecorations({ groundFn, track }: BiomeDecorationsProps) {
   const [a, placed] = useMemo(() => {
     const ruinRng = createRng(8702)
@@ -113,7 +79,6 @@ export default function JungleDecorations({ groundFn, track }: BiomeDecorationsP
         giant: giantGeometry(),
         rock: rockGeometry(),
         head: headGeometry(),
-        ruinWalls: ruinWallsGeometry(),
         vines: mergePainted([vinesGeometry([...gates, { ropes: [], strands: fallen.strands }], fig.limbs), ...fallenWood(fallen)]),
         stone: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, flatShading: true }),
         leaves,
@@ -149,7 +114,6 @@ export default function JungleDecorations({ groundFn, track }: BiomeDecorationsP
     <>
       <StaticInstances matrices={placed.columns} geometry={a.column} material={a.stone} />
       <StaticInstances placements={placed.heads} geometry={a.head} material={a.stone} />
-      <mesh geometry={a.ruinWalls} material={a.stone} />
       <StaticInstances matrices={placed.rocks} geometry={a.rock} material={a.stone} />
       <StaticInstances matrices={placed.ferns} colors={placed.fernTints} geometry={a.fern} material={a.fronds} />
       <StaticInstances matrices={placed.shrubs} colors={placed.shrubTints} geometry={a.shrub} material={a.leaves} />

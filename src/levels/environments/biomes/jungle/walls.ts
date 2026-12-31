@@ -57,8 +57,7 @@ const TEMPLE_WALLS: readonly WallSurface[] = FACES.flatMap(({ name, out, along }
     if (name === 'east' || name === 'west') {
       if (b > 0) return [band(id, out, along, tiers, -half, half)]
       // Round the passage's door in the bottom tier (`along` runs to -z on the east face, +z on the west)
-      const door = name === 'east' ? -TEMPLE_PASSAGE.z : TEMPLE_PASSAGE.z
-      return [band(`${id}-l`, out, along, tiers, -half, door - DOOR_CLEAR), band(`${id}-r`, out, along, tiers, door + DOOR_CLEAR, half)]
+      return [band(`${id}-l`, out, along, tiers, -half, -DOOR_CLEAR), band(`${id}-r`, out, along, tiers, DOOR_CLEAR, half)]
     }
     if (name !== 'front') return [band(id, out, along, tiers, -half, half)]
     if (half - STAIR_CLEAR < 2 * CORNER * 4) return []
@@ -74,7 +73,7 @@ const PASSAGE_WALLS: readonly WallSurface[] = [1, -1].map((side) => {
   const half = tierHalfWidth(0)
   const plane = TEMPLE_PASSAGE.halfWidth + CRAWL.standoff - 3
   // The face's normal is (0, -side) in the model frame; `right × up` is that with `up` straight up.
-  const origin = templeToWorld(side * half, TEMPLE_PASSAGE.z + side * plane)
+  const origin = templeToWorld(side * half, side * plane)
   const right = templeTurn(-side, 0)
   return {
     id: `passage-${side > 0 ? 'l' : 'r'}`,
