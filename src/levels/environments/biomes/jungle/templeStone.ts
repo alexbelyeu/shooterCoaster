@@ -32,13 +32,13 @@ export const masonryGeometry = (): THREE.BufferGeometry =>
   mergePainted([buildTempleGeometry().rotateY(TEMPLE.yaw).translate(TEMPLE.x, TEMPLE.ground, TEMPLE.z), ...ruinWalls()])
 
 // Its blocks (#3202), painted where the vertex colour is `MASONRY` (its red, linear: 0.39), so the cliff, the carvings and the
-// leaves in the same mesh keep their own. `vStone` is (along the face, up from the temple's ground, how much paler): blocks 30 long, courses a
+// leaves in the same mesh keep their own. `vStone` is (along the face, up from the temple's ground, how much paler a carving is): blocks 30 long, courses a
 // quarter of a tier high, every other one half a block along, as the passage's are inside.
 const STONE_PARS = 'varying vec3 vStone;'
 const STONE_VERTEX = /* glsl */ `
-  // A ceiling is as high all over, one course or one joint: its blocks lie on the plan, and it is
-  // painted paler, for no light but the ground's reaches it (#3239)
-  vStone = normal.y < -0.5 ? vec3(position.xz, 3.0) : vec3(position.x * normal.z - position.z * normal.x, position.y - float(${TEMPLE.ground}), 1.0);
+  // A ceiling is as high all over, one course or one joint: its blocks lie on the plan, and what is
+  // carved on it is paler, for no light but the ground's reaches it (#3239)
+  vStone = normal.y < -0.5 ? vec3(position.xz, 1.5) : vec3(position.x * normal.z - position.z * normal.x, position.y - float(${TEMPLE.ground}), 1.0);
 `
 
 const STONE_FRAGMENT = /* glsl */ `
@@ -52,8 +52,7 @@ const STONE_FRAGMENT = /* glsl */ `
     // Moss where water runs down from each ledge, and roots
     c = mix(c, vec3(0.07, 0.13, 0.03), smoothstep(0.7, 1.4, 0.7 * fract(at.y / 4.0) + vnoise(vStone.xy / vec2(11.0, 45.0))));
     diffuseColor.rgb = mix(c, vec3(0.1, 0.06, 0.03), smoothstep(0.03, 0.02, abs(vnoise(vStone.xy / vec2(40.0, 90.0)) - 0.5)));
-  }
-  diffuseColor.rgb *= vStone.z;
+  } else diffuseColor.rgb *= vStone.z;
 `
 
 /** `base` with its masonry in mossed blocks. */
