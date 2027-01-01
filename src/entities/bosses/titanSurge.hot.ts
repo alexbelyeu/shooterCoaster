@@ -11,16 +11,16 @@ import { clamp01, smooth } from './bossCycle.hot'
  * The wave's local frame is the Titan's: +z towards the rider, +y up from the lake, +x across.
  */
 export const SURGE = {
-  /** Into the fight (boss age), the surge starts even if the vents and heart are still up. */
-  latestS: 10,
-  /** He sinks into the lake: short, since nothing of him is shootable until the wave rears. */
-  diveS: 0.55,
+  /** Into the fight (boss age), the surge starts even if the vents and heart are still up: as his second open chest (`TITAN_BEAT`) is about to shut. */
+  latestS: 9.5,
+  /** He sinks into the lake: short, since nothing of him is shootable until the wave rears. With `riseS`, out of the picture 0.8 s at most (#3273). */
+  diveS: 0.35,
   /** The wave rears up out of the lake with him on it. */
-  riseS: 1,
+  riseS: 0.7,
   /** The front's distance from the rider as it rears: near enough that he fills the frame from the lake to its top (#2292), far enough that a slow player's ride ends before it reaches the car (#3099). */
   startGap: 1040,
   /** Closing on the car, units a second. */
-  closeSpeed: 165,
+  closeSpeed: 135,
   /** Each hit on him knocks the front back this far, up to `maxGap`. */
   pushBack: 60,
   maxGap: 1120,
@@ -41,12 +41,15 @@ export const SURGE = {
   /** His feet under the lake: out of it from the chest up (#2292). */
   depth: 810,
   /** That much deeper as it rears: his crown just breaks the lake, so there is something to shoot from the first moment. */
-  rearFrom: 550,
+  rearFrom: 400,
   /** The steepest his crown stands over the rider's eye, as a slope: nearer than that allows, he stoops, so it stays in the frame. */
   crownSlope: 0.42,
   /** Once the crown is down to this share of its hp he raises both fists over his head, eased over `raiseTau` s. */
   raiseAt: 0.45,
   raiseTau: 0.3,
+  /** He rears this far to the right (-: left) of the heading, clear of the hill that hid his last vent from a slow rider, and swings in to it over `swingS` (#3273). */
+  rearSide: -130,
+  swingS: 3,
   /** His bob in the swell. */
   bob: 14,
   /** The surge follows where the rider looks, eased over this many seconds so the track's sway doesn't swing it… */
@@ -131,6 +134,11 @@ export function followLook(heading: { x: number; z: number }, look: { x: number;
 /** The crest's height over the lake `sinceRear` s after it reared: up out of the lake over `riseS`. */
 export function surgeCrest(sinceRear: number): number {
   return SURGE.crest * smooth(sinceRear / SURGE.riseS)
+}
+
+/** How far off the heading he rides `sinceRear` s after he reared (+ right). */
+export function surgeSide(sinceRear: number): number {
+  return SURGE.rearSide * (1 - smooth(sinceRear / SURGE.swingS))
 }
 
 /** The front after his defeat: carried on from `gapAtDefeat` to `crustGap` (never back) as it crusts, then still. */

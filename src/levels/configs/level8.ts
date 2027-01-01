@@ -57,11 +57,13 @@ export const level8: LevelConfig = {
   // 25.4 s (#2328; eight, to last to 28 s: a Night Ride has no shrine masks there, #2476), and a V behind the curtain (26 s), a pack of six temple spiders crossing the
   // rope bridge over the ravine (27 s, #1417, unlabelled: the curtain hides it then; shoot its two anchor ropes and it swings down into the gorge with them,
   // `jungle/ropeBridge.ts`), toucans over the jump (28 s), on the helix
-  // (31 s) and into the boss's tell (33 s). Between them, for the seconds an upright phone or an iPad had nothing (#3239): two over the rails out of the
-  // door (25 s), one at the jump (30 s) and four as the car comes off the bridge (32 s). Then columns over the rails round the helix and through the cloister
+  // (31 s) and into the boss's tell (33 s, on the rider's look: the giants and the cloister hide a V there). Between them, for the seconds an upright phone
+  // or an iPad had nothing (#3239, #3266): five over the rails in the cut (15 to 17 s), two out of the door (25 s), two before the bridge (27 s), one far off past it (29 s, further than its
+  // ropes: nearer birds draw the fire off them), two as the car comes off it (32 s) and two for the turn before the cloister (33 s). Nothing nearer than the champion
+  // (31 to 34.6 s) may be in view before he falls: a bird in front takes the hits that beat him. Then columns over the rails round the helix and through the cloister
   // (`gallery`, 34 to 36 s) with snapjaws beside them (35 and 36 s, `HELIX_SNAPJAWS` and `WALL_SNAPJAWS`), and birds along the look's sweep past it, each in view for
   // a second or less (37 to 39 s). On a desktop the 38 s row is nearer than his chest glyphs and takes the first ~1 s of hits off them, which times the fight:
-  // two birds more there lose the rider a window, 2 s; two fewer beat him 2 s early. The three birds before 31 s came off The Flock and the crest's two waves (4 a second at most).
+  // two birds more there lose the rider a window, 2 s; two fewer beat him 2 s early. At most 4 a second may come before 34 s, so the extras before it came off The Flock, the crest's two waves and the waves of 31 and 33 s.
   // In his fight (#1183) two either side of his head (40 and 41 s) for when one glyph is left, `FIGHT_TOUCANS` for when they are shut, and from 45 s one far off either side,
   // in sight past him until his heart breaks: a second target that takes no hit, all an iPad has there. The 47 s two cover the wait after the first eyes (#2476).
   // His own spiders take over from his last eye (`TempleGuardian.tsx`).
@@ -92,18 +94,20 @@ export const level8: LevelConfig = {
       { type: 'toucan', count: 7, formation: 'v', ...over(900, 0, 100, 3) },
       { type: 'templeSpider', count: 6, bridge: true },
       { ...toucans(9, 700, 0, 350, 1.6), waveLabel: 'The Whole Jungle!', weight: 3 },
-      { ...toucans(6, 900, -150, 250, 1.2), weight: 2 },
-      { type: 'toucan', count: 7, formation: 'v', ...over(500, -300, 150, 1.6), weight: 12 },
+      { ...toucans(3, 900, -150, 250, 1.2), weight: 2 },
+      { ...row(3, 1, 220, 50, 30), weight: 12 },
     ],
     boss: 'templeGuardian',
   }), [[19], LATE_SNAPJAWS], [[20, 22], { ...PASSAGE_SPIDERS, count: 1 }],
     [[1], diamond(0.6, 400, 80, 70)], [[8], diamond(0.6, 220, 0, 40)], [[25], gallery(200, 2, 2)],
-    [[30], one(700, 0, 80)], [[32], row(2, 1, 250, 50, 60)], [[32], one(500, 0, 80)], [[32], one(500, 100, 80)],
+    [[32], row(2, 1, 250, 50, 60)],
     [[34], gallery(240, 3)], [[34], one(450, 400, 85)], [[35], gallery(170, 2)], [[35], one(520, 240, 80)], [[35], gallery(240, 1)], [[36], gallery(240, 4, 1.8)],
     [[37], one(600, 130, 50)], [[37], one(600, 270, 50)], [[37], one(300, 390, 185)], [[37], one(300, 530, 185)], [[37], one(90, 610, 165)], [[38], row(4, 1.5, 315, 685, 260)],
     [[39], one(990, 530, 280)], [[39], one(990, 720, 300)],
     [[40], row(2, -1.6, 1090, -75, 290)], [[41], row(2, 1.1, 1000, 330, 290)], [[42, 53], FIGHT_TOUCANS], [[45], one(1300, -500, 200)], [[45], one(1300, 500, 200)], [[47], { ...FIGHT_TOUCANS, count: 3 }],
-    [[4], FLOCK_LEAD], [[12], DROP_TOUCANS], [[35, 36], HELIX_SNAPJAWS], [[36], WALL_SNAPJAWS]),
+    [[4], FLOCK_LEAD], [[12], DROP_TOUCANS], [[35, 36], HELIX_SNAPJAWS], [[36], WALL_SNAPJAWS],
+    // #3266, last in the list: enemies are dealt from one random stream in its order, so a wave put in higher up moves every bird after it.
+    [[16, 17], gallery(240, 2)], [[15], gallery(240, 1)], [[29], one(600, -200, 180)], [[27], gallery(240, 2)], [[33], one(450, 200, 160)], [[33], one(150, -200, 180)]),
   starThresholds: STAR_SHARES,
   // Fewer far trees than before #1193, #1418, #2771 and #3019: the triangles went to the undergrowth, the giants by the rails, the Bloom's nave and The Flock's lead.
   environment: { treeCount: 260 },
