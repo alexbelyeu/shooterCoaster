@@ -183,6 +183,9 @@ export function undergrowth(track: ArcTable, groundFn: HeightFunction): Undergro
   }
 }
 
+/** The undergrowth's giant that hides the rope bridge's east rope in the second after the champion falls (#3348): left out as it is drawn, so the rest stand as they did. */
+export const hidesRope = ({ x, z }: Pick<Vec3, 'x' | 'z'>) => Math.hypot(x - 1594, z + 838) < 20
+
 // Vine gates (#1193): two buttress-rooted giants either side of the rails, their vines slung over the rider.
 
 /** Arc metres between gates, and the stretch at each end of the ride kept clear (the station). */
