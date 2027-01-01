@@ -65,7 +65,7 @@ the same PR. Keep claim comments in the `Claimed by …` form, since the page re
 | `docs/agents/STEERING.md` | **Alex** | Direction from Alex. Overrides everything except CLAUDE.md hard rules. Agents never edit it, except the Director may tick items as done. |
 | `docs/agents/VISION.md` | Director | What the finished game is, the quality bar, the roadmap |
 | `docs/agents/STATE.md` | Director (weekly), Maintainer (fixes) | Honest snapshot of what exists, what's broken, what's half-done |
-| `docs/agents/DECISIONS.md` | Maintainer (folds the inbox nightly) | Architecture/design decisions with reasons. Read the inbox too for the latest. |
+| `docs/agents/DECISIONS.md` | Maintainer (folds the inbox nightly) | Architecture/design decisions with reasons. Read the inbox too for the latest; past years are in `docs/agents/decisions/<year>.md` (`grep -n` them). |
 | `docs/agents/decisions/inbox/` | Anyone, one new file per decision | Where every new decision entry goes. Never edit `DECISIONS.md` directly. |
 | `docs/reports/` | Reporter | Weekly reports |
 | GitHub Issues | Director creates, builders consume | The work queue |
@@ -149,7 +149,7 @@ all at once and breaking each other (4 Dec: 94 bounces in a day). A conflicting 
 (`claude/*`) is never handed back: it waits for its owner.
 An approved PR that would break the **bundle budget on today's `main`** is handed back too, though its own `verify` is green
 (#3023): CI's `Bundle budget` step records what each budgeted chunk measured and on which `main`, and before merging the gate
-adds what `main` has grown since (`scripts/bundleGate.cjs`, keeping up to 100 bytes free because gzip sizes don't add up exactly).
+adds what `main` has grown since (`scripts/bundleGate.cjs`, keeping 10 to 100 bytes free once `main` has moved, because gzip sizes don't add up exactly).
 It comments `Auto-merge failed: over the bundle budget on today's `main`` once per head, with the chunk and the figures; Fix merges
 `origin/main` and trims the PR only if it is still over. It doesn't count towards the 3 sends back, and after two on one PR the gate
 merges it on its own `verify`. A `claude/*` branch keeps its approval and waits for its owner. A PR with no readable record merges as if the check weren't there.

@@ -102,8 +102,7 @@ const vertexBody = /* glsl */ `
   #ifdef USE_INSTANCING
   grimeWorld = instanceMatrix * grimeWorld;
   #endif
-  grimeWorld = modelMatrix * grimeWorld;
-  vGrimePos = vec3(grimeWorld.x / ${f(GYM_SCALE)} + ${f(HALL.w / 2)}, grimeWorld.y / ${f(GYM_SCALE)}, grimeWorld.z / ${f(GYM_SCALE)} + ${f(HALL.d / 2)});
+  vGrimePos = (modelMatrix * grimeWorld).xyz / ${f(GYM_SCALE)} + vec3(${f(HALL.w / 2)}, 0.0, ${f(HALL.d / 2)});
 }
 `
 
@@ -112,12 +111,8 @@ const BLACKLIGHT = '#5a3cff'
 
 const fragmentHead = /* glsl */ `
 varying vec3 vGrimePos;
-uniform float uFireFlicker;
-uniform float uDarkness;
-uniform float uHouseLights;
+uniform float uFireFlicker, uDarkness, uHouseLights, uBackdrop, uRoofBeam;
 uniform vec3 uAlarm;
-uniform float uBackdrop;
-uniform float uRoofBeam;
 ${partyGlsl}
 ${valueNoiseGlsl}
 // A hall point in the Flame's own frame: along its length, up, across it
@@ -155,10 +150,7 @@ const hallFragment = /* glsl */ `
   float grimeH = vGrimePos.y - inPit * ${f(PIT.floorY)};
   // Each term's noise is read only where its mask is non-zero (#1149): the hall fills the frame, so every
   // pixel skipped is the frame's cost; the masks are the terms' own, so the output is the same.
-  float blotch = smoothstep(0.42, 0.82, grimeFbm(grimeUv * 0.3));
-  float drips = 0.0;
-  float foot = 0.0;
-  float chalk = 0.0;
+  float blotch = smoothstep(0.42, 0.82, grimeFbm(grimeUv * 0.3)), drips = 0.0, foot = 0.0, chalk = 0.0;
   if (vertical > 0.0) {
     drips = smoothstep(0.5, 0.78, vnoise(vec2(grimeUv.x * 2.6, grimeUv.y * 0.09)) * (0.6 + 0.6 * vnoise(grimeUv * 0.4 + 3.1))) * vertical;
     foot = (1.0 - smoothstep(0.0, ${f(GRIME.footHeight)}, grimeH)) * vertical;
@@ -352,34 +344,21 @@ function cubeUvDefines(height: number): string {
   return `#define ENVMAP_TYPE_CUBE_UV\n#define CUBEUV_TEXEL_WIDTH ${texelWidth}\n#define CUBEUV_TEXEL_HEIGHT ${1 / height}\n#define CUBEUV_MAX_MIP ${maxMip}.0\n`
 }
 
-const inject = (source: string, chunk: string, extra: string) => source.replace(chunk, `${chunk}\n${extra}`)
-
-function patch(material: THREE.Material, key: string, surface: string, pool: boolean, cheapEnv = false): void {
-  material.onBeforeCompile = (shader) => {
-    shader.vertexShader = inject(inject(shader.vertexShader, '#include <common>', vertexHead), '#include <begin_vertex>', vertexBody)
-    shader.fragmentShader = inject(shader.fragmentShader, '#include <common>', fragmentHead)
-    shader.fragmentShader = inject(shader.fragmentShader, '#include <normal_fragment_maps>', `${orientation}\n${surface}\n${backdropFragment}`)
-    if (cheapEnv) {
-      const atlas = shader.envMap && shader.envMapCubeUVHeight !== null ? cubeUvDefines(shader.envMapCubeUVHeight) : ''
-      shader.vertexShader = inject(shader.vertexShader, '#include <common>', atlas + hallEnvVertexHead)
-      shader.vertexShader = inject(shader.vertexShader, '#include <defaultnormal_vertex>', hallEnvVertex)
-      shader.fragmentShader = inject(shader.fragmentShader, '#include <common>', 'varying vec3 vHallIrradiance;')
-      shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_maps>', hallEnvFragment)
-    }
-    if (pool) shader.fragmentShader = inject(shader.fragmentShader, '#include <lights_fragment_end>', `${poolFragment}\n${alarmFragment}\n${roofBeamFragment}\n${fireFragment}`)
-    Object.assign(shader.uniforms, {
-      uFireFlicker: FIRE_FLICKER,
-      uDarkness: DARKNESS,
-      uHouseLights: HOUSE_LIGHTS,
-      uAlarm: ALARM_LIGHT,
-      uBackdrop: BACKDROP,
-      uRoofBeam: ROOF_BEAM,
-      uParty: chainLight.lit,
-    })
-  }
-  material.customProgramCacheKey = () => key
-  // The Medusa's stare turns every patched surface of the hall to stone (#1395).
-  withPetrify(material)
+/** `surface` runs on the turned normal, before the hall's own lights. The Medusa's stare turns every patched surface of the hall to stone (#1395). */
+function patch<M extends THREE.Material>(material: M, key: string, surface: string): M {
+  return withPetrify(patchShader(material, key, {
+    uFireFlicker: FIRE_FLICKER,
+    uDarkness: DARKNESS,
+    uHouseLights: HOUSE_LIGHTS,
+    uAlarm: ALARM_LIGHT,
+    uBackdrop: BACKDROP,
+    uRoofBeam: ROOF_BEAM,
+    uParty: chainLight.lit,
+  }, { common: vertexHead, begin_vertex: vertexBody }, {
+    common: fragmentHead,
+    normal_fragment_maps: orientation + surface + backdropFragment,
+    lights_fragment_end: poolFragment + alarmFragment + roofBeamFragment + fireFragment,
+  }))
 }
 
 /** The track's rails: after hours they glow under the dark cave's blacklight (#3299), and they turn to stone with the hall. */
@@ -392,19 +371,24 @@ export function withRailGlow<M extends THREE.Material>(material: M): M {
 
 /** The hall's painted solid: grime, drips, chalk, roof shade, the strip lights' pools and the firelight, its sky reflection from its irradiance. */
 export function withHallGrime<M extends THREE.Material>(material: M): M {
-  patch(material, 'gym-hall-grime', hallFragment, true, true)
-  return material
+  material.onBeforeCompile = (shader) => {
+    const atlas = shader.envMap && shader.envMapCubeUVHeight !== null ? cubeUvDefines(shader.envMapCubeUVHeight) : ''
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>\n${atlas}${hallEnvVertexHead}`)
+      .replace('#include <defaultnormal_vertex>', `#include <defaultnormal_vertex>\n${hallEnvVertex}`)
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vHallIrradiance;')
+      .replace('#include <lights_fragment_maps>', hallEnvFragment)
+  }
+  return patch(material, 'gym-hall-grime', hallFragment)
 }
 
 /** The hall's floor (the terrain): padded mats and black walkways under the same grime, pools and firelight, in flat-shaded Phong like every terrain. */
 export function createGymFloorMaterial(): THREE.MeshPhongMaterial {
-  const material = new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, shininess: 8 })
-  patch(material, 'gym-floor-mats', `${matFragment}\n${hallFragment}`, true)
-  return material
+  return patch(new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, shininess: 8 }), 'gym-floor-mats', matFragment + hallFragment)
 }
 
 /** The holds: chalk on their tops, and the pools and firelight so a hold catches the light like the wall it sits on. */
 export function withHoldChalk<M extends THREE.Material>(material: M): M {
-  patch(material, 'gym-hold-chalk', holdFragment, true)
-  return material
+  return patch(material, 'gym-hold-chalk', holdFragment)
 }
