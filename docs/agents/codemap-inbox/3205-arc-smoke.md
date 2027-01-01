@@ -1,1 +1,0 @@
-- `src/levels/environments/biomes/city/grid.ts`: `SMOKE.puffs` holds the Sunrise Ride's two smokes: the lift's (10.1-13.2 s) and, as the substation arcs, one at 26-29.4 s, which darkens the bright sky so the surge behind it shows; without it a desktop held one picture for six seconds round Grid Down (#3205, `grid.test.ts`).

@@ -1,2 +1,0 @@
-- `src/levels/configs/level6.ts`: `HUNG_DUST`'s two dusts at 15 s hang on the dark cave's left wall, all an upright phone has in view from 17.8 s (#3274). The hall's bounds clamp them to z -920 and each seed drifts them up to ~35 either way: near z -955 the cave hides them past x ~-940, so the near one hangs at about -880.
-- `src/levels/configs/level6.ts`: `HUNG_DUST`'s two dusts at 26 s hang over the champion's head, in sight from about 28 s (#3274); they replace the two far ones at 25 s (#3241), and the count is the same.
