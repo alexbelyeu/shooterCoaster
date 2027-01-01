@@ -10,7 +10,7 @@ const WAX = '#ff3355'
 export const rareSight: NightSight = {
   label: 'Message Received!',
   seconds: 3.1,
-  visits: [{ from: 24.3, at: 26, side: 0, up: -46 }],
+  visits: [{ from: 24.8, at: 26.5, side: 0, up: -46 }],
   radius: 40,
   // On its side, cork to the right, the letter showing through the glass.
   build: () =>
