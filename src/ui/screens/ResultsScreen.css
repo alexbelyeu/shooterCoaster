@@ -768,7 +768,7 @@
     padding: 0.05rem 0;
   }
 
-  .results-screen[data-sequence] .results-score {
+  .results-screen[data-sequence] .results-score:not(.has-record) {
     margin-top: 0.7rem;
   }
 
