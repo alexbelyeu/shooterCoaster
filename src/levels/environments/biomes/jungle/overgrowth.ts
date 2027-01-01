@@ -8,10 +8,11 @@ import type { RideDrag } from './snags.hot'
 
 /**
  * Overgrowth (#1415): the seconds of ride the car reaches each creeper's knot, three in the cut to the temple (before the
- * dark passage) and two in the east valley out of the falls (the ravine's jump and its landing), none in the fight.
+ * dark passage) and two in the east valley out of the falls (before the ravine's jump and at it), none in the fight, and none later in
+ * the champion's: a knot there takes a slow player's shots off him (#3278).
  * The first is out of the drop late enough for a slow player to shoot it after the birds down there (`DROP_TOUCANS`, #3177).
  */
-export const CREEPER_SECONDS = [15.35, 17.27, 19.2, 30.9, 33.3] as const
+export const CREEPER_SECONDS = [15.35, 17.27, 19.2, 28.95, 30.9] as const
 
 export const OVERGROWTH = {
   /** Seconds of ride ahead of the car a creeper starts to grow, and how long it takes to unroll across the rails. */

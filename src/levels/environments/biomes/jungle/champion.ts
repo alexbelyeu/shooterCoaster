@@ -17,7 +17,7 @@ export const champion: Champion = {
   label: 'Cat Got Your Tongue?',
   from: 30, // once the idol is out of the passage and the car behind the falls
   seconds: 4.1,
-  ahead: 240,
+  ahead: 230, // further, a slow player's shots go to the birds round him; nearer, to him and not the creepers' knots (#3278)
   tempo: 1.5,
   up: 0,
   clear: 60, // he hops along the ground, and the Bloom's ribs hide less of him low down

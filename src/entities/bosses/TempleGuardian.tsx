@@ -240,9 +240,9 @@ export default function TempleGuardian(props: BossProps) {
       GUARDIAN_GLYPH_MAT.emissiveIntensity = GUARDIAN_GLOW.day + (GUARDIAN_GLOW.dusk - GUARDIAN_GLOW.day) * dusk
       const slamming = fighting && bank && !wading
 
-      // Its glyphs shut through each slam while it stands; its heart shut through the lunge.
+      // Its glyphs shut as its fists come down, but for its last bank's slam, which it lunges off; its heart shut as the lunge starts.
       const clock = slamClock(stance, since)
-      const shut = fighting && (bank ? !wading && guardianShut(clock) : lunge < 1 && (stance === 'dive' || broken >= HEART_AT))
+      const shut = fighting && (bank ? !wading && stance !== 'near' && guardianShut(clock) : lunge < GUARDIAN_DIVE.heartAt && (stance === 'dive' || broken >= HEART_AT))
       const risen = stance !== 'first' || !buried(clock)
       if (night && fighting && risen && !called) {
         called = true
