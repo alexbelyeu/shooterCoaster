@@ -15,12 +15,12 @@ const LIGHT = '#ff3fc4'
 export const champion: Champion = {
   label: 'One Too Many!',
   from: 29.8,
-  seconds: 4.5,
+  seconds: 5.6, // five hits for a beginner's one a second (#3332)
   ahead: 110,
   tempo: 3,
   up: 0,
   clear: 80,
-  targets: [{ x: 0, y: -8, radius: 76, hits: 7 }],
+  targets: [{ x: 0, y: -8, radius: 76, hits: 5 }],
   glow: 1,
   build: () => {
     const brush = mergePainted([

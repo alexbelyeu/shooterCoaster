@@ -82,8 +82,9 @@ export const level10: LevelConfig = {
       // Nearer than the rings after it (#2906): from 1300 ahead, a phone had one target from 24 to 26 s.
       batRing(5, 2.2, { ...LAKE_FAR, ahead: 800 }, { waveLabel: 'Over the Lake!', weight: 3 }),
       batRing(4, 2.4, LAKE_FAR, { weight: 2 }),
-      batRing(4, 2.2, LAKE_FAR, { weight: 2 }),
-      batRing(8, 2.4, LAKE_NEAR, { waveLabel: 'The Whole Colony!', weight: 2 }),
+      batRing(4, 2.2, LAKE_FAR, { weight: 1 }),
+      // A second sooner than an even pace: shot fast, the bat matriarch is down by 25 s, and a phone ran dry at 30 s (#3332).
+      batRing(8, 2.4, LAKE_NEAR, { waveLabel: 'The Whole Colony!', weight: 3 }),
       // Rings of 8 at most (#1458): a ring's radius is its spread whatever its count, so more on one circle crowd an
       // aim-assist circle.
       batRing(7, 2.4, LAKE_NEAR, { waveLabel: 'The Spire!' }),
