@@ -23,7 +23,7 @@ import {
 } from './giantScorpionAssets'
 import {
   SCORPION_BODY, SCORPION_RISE, firstSlot, lungeAmount, lungeImpactBetween, scorpionPartShut, pickPerch, riseOffset, firstRiseHeld,
-  ACROSS_YAW, pivotOnLook, roomAcross, carryWithLook, easeTurn, strikeClock, SCORPION_NIGHT, tailGlow, STRIKE_HOLD, STRIKE_WINDOW, windupDue, STAND, standOnLook, OPEN_UP, openPartY, type Stand, type Perch, type PerchInput, type RiderView,
+  ACROSS_YAW, pivotOnLook, roomAcross, carryWithLook, easeTurn, strikeClock, SCORPION_NIGHT, tailGlow, STRIKE_HOLD, STRIKE_WINDOW, venomEbb, windupDue, STAND, standOnLook, OPEN_UP, openPartY, type Stand, type Perch, type PerchInput, type RiderView,
 } from './scorpionMotion.hot'
 import { advanceGait, createTailPose, faceYaw, footStep, layTail, standGround, type FootStep } from './scorpionGait.hot'
 import { SCORPION_TAIL } from './bossBodies'
@@ -39,7 +39,7 @@ const TAIL_IDS = Array.from({ length: T.segments }, (_, i) => `tail-${i}`)
 /** Following a perch beside the ride (`STAND.followTau` on the rider's look). */
 const FOLLOW_TAU = 1
 const TURN_TAU = 0.6
-/** The light its broken tail (`tailGlow`) throws on the night sky until `lingerS` into its furrow, and again from the sinkhole (#3154, #3246): lit sand instead left an upright phone one long still picture. */
+/** The light its broken tail (`tailGlow`) throws on the night sky until `lingerS` into its furrow, and again from the sinkhole (#3154, #3246), ebbing and swelling (`venomEbb`, #3300): lit sand instead left an upright phone one long still picture. */
 const VENOM = { beyond: 1500, up: 700, radius: 2600, tau: 0.3, lingerS: 1.5 } as const
 /** Turned this much from the rider towards its heading: a three-quarter view of claws and tail. */
 const FACE_BLEND = 0.35
@@ -218,6 +218,7 @@ export default function GiantScorpion(props: BossProps) {
     let placed = false
     let called = false
     let venom = 0
+    let litFor = 0
     /** Its age when it last burst out of the sand, and how long no weak point has been in the rider's frame. */
     let riseFrom = 0
     let unseen = 0
@@ -481,7 +482,9 @@ export default function GiantScorpion(props: BossProps) {
       PLOUGHING.x = x
       PLOUGHING.z = z
       const lit = night && fighting && (burrowFrom < 0 || inFunnel || age < burrowFrom + VENOM.lingerS) ? tailGlow(state.spec.weakPoints, state.hp) : 0
-      venom = lit + (venom - lit) * Math.exp(-dt / VENOM.tau)
+      litFor = lit > 0 ? litFor + dt : 0
+      const shown = lit * venomEbb(litFor)
+      venom = shown + (venom - shown) * Math.exp(-dt / VENOM.tau)
       sky.visible = venom > 0.01
       if (sky.visible) {
         const beyond = VENOM.beyond / (Math.hypot(x - camera.position.x, z - camera.position.z) || 1)

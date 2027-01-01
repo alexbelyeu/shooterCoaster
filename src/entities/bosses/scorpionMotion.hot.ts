@@ -157,6 +157,13 @@ export function tailGlow(wps: readonly { id: string }[], hp: ArrayLike<number>):
   return left > 1 ? 0 : left ? 0.5 : 1
 }
 
+export const VENOM_EBB_S = 7
+
+/** The share of `tailGlow` that shows `t` s after it came up: ebbing and swelling, so a rider who never gets him to burrow isn't left under one green sky (#3300). */
+export function venomEbb(t: number): number {
+  return 0.5 + 0.5 * Math.cos((2 * Math.PI * t) / VENOM_EBB_S)
+}
+
 export const SCORPION_RISE = {
   /** Below its ~480-tall tail. */
   depth: 560,
