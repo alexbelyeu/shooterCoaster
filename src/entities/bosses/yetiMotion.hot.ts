@@ -124,13 +124,13 @@ export const YETI_STAND = { scale: 1.4, wade: 220, underEye: 260 } as const
  * Where it makes each stand (#2414), `ahead` of the rider's seat along the rails as it leaves the last one and `across` them
  * (+ the rider's left), and the fight second it leaves for it. It holds the spot while the rider closes in: up the left
  * wall of the valley, over the rails to the right one, down onto the floes in front with a slab of ice for a shield, then
- * up the left wall again, close, once the slab is broken (or at `at`).
+ * up the left wall again, close, once the slab is broken (or at `at`, the slab hurled by then).
  */
 export const YETI_STANDS = [
   { at: 0, ahead: 1300, across: 220 },
   { at: 2.3, ahead: 1050, across: -150 },
   { at: 5.3, ahead: 1000, across: 0 },
-  { at: 8, ahead: 850, across: 150 },
+  { at: 7.2, ahead: 900, across: 150 },
 ] as const
 
 /** The stand it holds the slab at. */
@@ -147,10 +147,14 @@ export const YETI_BOARD_BY_S = 10.6
 
 /**
  * The slab it tears off the floes: four chunks held before its fists, which are shut behind it. Broken down to `drops`
- * chunks, or held too long, it hurls what is left at the rider.
+ * chunks, or held `holdS`, it hurls what is left at the rider.
  */
 export const YETI_SLAB = {
   ...YETI_THROW,
+  /** Hurled low and wide, so the chunks in the air don't hide it (#3301). */
+  arc: 0,
+  side: 190,
+  drop: 110,
   pool: 4,
   /** Body-local: each chunk's middle `x` either side and `y` ± `half` up, `z` out in front; it comes up from `rise` under in `riseS`. */
   x: 125,
@@ -159,6 +163,8 @@ export const YETI_SLAB = {
   z: 330,
   rise: 500,
   riseS: 0.25,
+  /** The longest it is held, its fists shut: a beginner can't break it, and lost sight of the Yeti for 1.8 s (#3301). */
+  holdS: 0.7,
   drops: 1,
 } as const satisfies LobFlight & Record<string, number>
 
