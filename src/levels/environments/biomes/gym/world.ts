@@ -6,11 +6,10 @@ import Rat from '@/entities/enemies/Rat'
 import DustBunny from '@/entities/enemies/DustBunny'
 import Lanternfly from '@/entities/enemies/Lanternfly'
 import Medusa from '@/entities/bosses/Medusa'
-import { chainLight } from './grimeShader'
+import { chainLight, withRailGlow } from './grimeShader'
 import { rides } from './rides'
 import { scores } from './scores'
 import TrackSwitch from '@/track/TrackSwitch'
-import { withPetrify } from '@/effects/petrifyShader'
 import { GYM_ENEMY_WARMUP } from '@/entities/enemies/gymEnemyAssets'
 import { STONE_WARMUP } from '@/entities/enemies/stoneAssets'
 import { MEDUSA_WARMUP } from '@/entities/bosses/medusaAssets'
@@ -45,7 +44,7 @@ export const world: World = {
   bosses: { medusa: Medusa },
   warmup: [...STONE_WARMUP, ...GYM_ENEMY_WARMUP, ...MEDUSA_WARMUP],
   ambience: (kit) => ({ ...ambience(kit), cues }),
-  railShader: withPetrify,
+  railShader: withRailGlow,
   TrackSwitch,
   rides,
   scores,

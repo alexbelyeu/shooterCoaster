@@ -74,7 +74,7 @@ export default function TheCatch({ track, speeds }: { track: ArcTable; speeds: R
     state.open = false
     state.onWall = true
     state.position.set(site.climber.x, site.climber.y, site.climber.z)
-    state.draw.set(site.quickdraw.x, site.quickdraw.y, site.quickdraw.z)
+    state.draw.copy(site.quickdraw)
     registerCollisionTarget({
       id: CLIMBER_ID,
       kind: 'bystander',
@@ -143,8 +143,7 @@ export default function TheCatch({ track, speeds }: { track: ArcTable; speeds: R
     if (isE2E && catchStage(sinceFall, state.caughtAt) !== e2eCatch.stage && e2eCatch.stage !== 'caught') e2eCatch.stage = catchStage(sinceFall, state.caughtAt)
 
     const pose = catchPose(sinceFall, state.caughtAt, site.floorDrop, state.pose)
-    const { climber: c, up, normal } = site
-    state.position.set(c.x - up.x * pose.drop + normal.x * pose.out, c.y - up.y * pose.drop + normal.y * pose.out, c.z - up.z * pose.drop + normal.z * pose.out)
+    state.position.copy(site.climber).addScaledVector(site.up, -pose.drop).addScaledVector(site.normal, pose.out)
     const g = climber.current
     g.visible = pose.visible
     g.position.copy(state.position)
@@ -154,15 +153,15 @@ export default function TheCatch({ track, speeds }: { track: ArcTable; speeds: R
     }
     if (flip.current) flip.current.rotation.x = pose.flip
     const falling = sinceFall >= 0
-    const reach = 0.5 + 0.5 * Math.sin(t * REACH_RATE)
-    const left = pose.thumbs ? ARMS.flung : falling ? ARMS.flung : reach > 0.5 ? ARMS.reach : ARMS.low
-    const right = pose.thumbs ? ARMS.thumb : falling ? ARMS.flung : reach > 0.5 ? ARMS.low : ARMS.reach
+    const reach = Math.sin(t * REACH_RATE) > 0
+    const left = falling ? ARMS.flung : reach ? ARMS.reach : ARMS.low
+    const right = pose.thumbs ? ARMS.thumb : falling ? ARMS.flung : reach ? ARMS.low : ARMS.reach
     if (leftArm.current) leftArm.current.rotation.set(left[0], 0, left[1])
     if (rightArm.current) rightArm.current.rotation.set(right[0], 0, -right[1])
 
     if (rope.current) {
       rope.current.visible = pose.visible
-      _a.set(c.x - up.x * pose.ropeFrom, c.y - up.y * pose.ropeFrom, c.z - up.z * pose.ropeFrom)
+      _a.copy(site.climber).addScaledVector(site.up, -pose.ropeFrom)
       _b.subVectors(state.position, _a)
       const length = _b.length()
       rope.current.position.copy(_a)
@@ -196,7 +195,7 @@ export default function TheCatch({ track, speeds }: { track: ArcTable; speeds: R
         </group>
       </group>
       <mesh ref={rope} geometry={CLIMBER_ROPE_GEO} material={CLIMBER_ROPE_MAT} frustumCulled={false} />
-      <group ref={quickdraw} position={[site.quickdraw.x, site.quickdraw.y, site.quickdraw.z]}>
+      <group ref={quickdraw} position={site.quickdraw}>
         <mesh geometry={assets.quickdraw} material={assets.quickdrawMaterial} />
         <mesh geometry={assets.halo} material={assets.haloMaterial} />
       </group>

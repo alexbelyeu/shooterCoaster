@@ -27,7 +27,7 @@ import {
 import { createStatues, MEDUSA_BODY, MEDUSA_DEFEAT, MEDUSA_DEFEAT_BURST_YS, MEDUSA_GAZE, MEDUSA_NIGHT, SNAKE, SNAKE_LEAN, MEDUSA_HUB, type RootPose } from './medusaMotion'
 import { MEDUSA_SIZE, SNAKE_SLOTS } from './bossBodies'
 import {
-  bendSnake, bodyPlacement, craneAcross, gazeBreak, gazeEdge, gazeEyes, gazeReach, laySnake, leanIntoView, lungeOut, nightStrike, riseAmount, yawToward, snakeLength, snakeRadius, snakeShut,
+  bendSnake, bodyPlacement, craneAcross, gazeBreak, gazeEdge, gazeEyes, gazeReach, laySnake, leanIntoView, lungeOut, nightStrike, prowlSide, riseAmount, yawToward, snakeLength, snakeRadius, snakeShut,
   stoneReach, strikeLandsBetween, turnStatues,
 } from './medusaMotion.hot'
 
@@ -183,7 +183,7 @@ export default function Medusa(props: BossProps) {
     shake(DEFEAT_TRAUMA)
   }, [sim])
 
-  const pose = useCallback((root: THREE.Object3D, camera: THREE.Camera, age: number, dt: number) => {
+  const pose = useCallback((root: THREE.Object3D, camera: THREE.Camera, age: number, dt: number, night: boolean) => {
     // Rise out of the hub, lean out from her second phase through her stare, draw back and duck for the crown snake; turn a little towards the rider.
     bodyPlacement(age, sim.lean, sim.duck, _pose)
     _p.subVectors(_cam, HUB)
@@ -195,12 +195,13 @@ export default function Medusa(props: BossProps) {
     root.position.y += _pose.y * MEDUSA_SIZE
     const narrow = isNarrow(camera)
     const ease = 1 - Math.exp(-dt / LEAN_TAU)
-    sim.lunge += (lungeOut(age, narrow, sim.phaseAt[STARE] !== null) - sim.lunge) * ease
+    const staring = sim.phaseAt[STARE] !== null
+    sim.lunge += (lungeOut(age, narrow, staring) - sim.lunge) * ease
     if (narrow) {
       _p.copy(root.position)
       _p.y += MEDUSA_BODY.head[1] * MEDUSA_SIZE
       const distance = _p.distanceTo(_cam) / MEDUSA_SIZE
-      const to = craneAcross(_p.project(camera).x, distance, 1 / camera.projectionMatrix.elements[0])
+      const to = craneAcross(_p.project(camera).x, distance, 1 / camera.projectionMatrix.elements[0], night && !staring ? prowlSide(age) : 0)
       sim.across += (to - sim.across) * ease
       root.position.addScaledVector(ACROSS, sim.across * MEDUSA_SIZE)
     }
@@ -234,7 +235,7 @@ export default function Medusa(props: BossProps) {
       sim.duck += ((ducked ? 1 : 0) - sim.duck) * ease
 
       camera.getWorldPosition(_cam)
-      if (fighting) pose(root, camera, age, dt)
+      if (fighting) pose(root, camera, age, dt, night)
       else fall(root, sinceDefeat)
 
       // Her stare (#1395): two snakes rear either side of her face, her jewels light and her eyes open, the stone spreads out from her
