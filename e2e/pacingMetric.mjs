@@ -132,8 +132,7 @@ const FINGERPRINT_BLOCK_S = 5
 
 /**
  * The run in one line for the job log (#2527), so two runs of one seed show the step where they part. Its first `FINGERPRINT_SECONDS`
- * are `<level s>:<score>/<live>/<shootable>#<ids>@<view>` a step, `ids` a hash of the shootable targets in the order the
- * model player reads them, `view` of the ride's progress and those targets' distances; then `<from s>+#<hash>` a block of steps.
+ * are `<level s>:<score>/<live>/<shootable>#<ids>@<view>` a step, `ids` a hash of the shootable targets, `view` of the ride's progress and those targets' distances; then `<from s>+#<hash>` a block of steps.
  */
 export function pacingFingerprint(samples) {
   const steps = []
