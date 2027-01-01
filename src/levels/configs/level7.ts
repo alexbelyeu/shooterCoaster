@@ -107,10 +107,10 @@ export const level7: LevelConfig = {
   description: "The power goes out, the drones don't",
   order: 7,
   biome: 'city',
-  // 159 drones (20 of them the Helicopter's escorts, 15 the fill rings, 5 Street Sweep's lead, 20 the stragglers, 13 the gap fillers, 3 the start line) and 20 bots, 2785, + 50 drones shot blind (the V's, the lift rings' and
+  // 158 drones (20 of them the Helicopter's escorts, 15 the fill rings, 5 Street Sweep's lead, 20 the stragglers, 12 the gap fillers, 3 the start line) and 21 bots, 2790, + 50 drones shot blind (the V's, the lift rings' and
   // the drop rings' but their spotters, #1404), 500, + 2 repair drones and the 4 bots their kits rebuild (#1613), 130,
-  // + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 3935, + tricks = 4495, + the champion = 4615, + the encore's prizes (#2695) = 4735
-  maxScore: 159 * 15 + 20 * 20 + 50 * 10 + 2 * 25 + 60 + 60 + 400 + 16 * 35 + 40 * REPAIR.kits + CHAMPION.score + ENCORE_POINTS,
+  // + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 3940, + tricks = 4500, + the champion = 4620, + the encore's prizes (#2695) = 4740
+  maxScore: 158 * 15 + 21 * 20 + 50 * 10 + 2 * 25 + 60 + 60 + 400 + 16 * 35 + 40 * REPAIR.kits + CHAMPION.score + ENCORE_POINTS,
   message: 'You cleared Neon Metropolis!',
   nextLevel: 'level8',
   // The ride kit's storyboard down the city's streets (#871, `cityTrack.ts`), shipped in the city world's chunk (#960).
