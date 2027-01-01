@@ -21,6 +21,8 @@ const lookRing = (at: number, count: number, ahead: number, side: number, up: nu
 /** Drones at one spot along the look: a narrow screen may frame a ring half a step off, but never a column (`placeFormationWave`), and under the deck there is one street to see (#3245). */
 const lookSpot = (at: number, count: number, ahead: number, side: number, up: number): [number[], PacedWave] =>
   [[at], onLook('hoverDrone', 'column', 1, count, ahead, side, up)]
+/** A bot on the street where the rider looks: lower than any drone hangs, so a look pitched down a drop still has it. */
+const lookBot = (at: number, ahead: number, side: number): [number[], PacedWave] => [[at], onLook('billboardBot', 'ring', 0.3, 1, ahead, side, 0)]
 /**
  * The Helicopter's escorts (#1753), twenty drones a few at a time (#2651). Each hangs where an
  * upright phone sees past the towers and the climb's rail, further off than it: the nearest thing is what the rider shoots, so
@@ -73,21 +75,22 @@ const STRAGGLERS = [
 ]
 /**
  * Ones and twos where a desktop had one target or none (#3205), each where both a wide screen and an upright phone see it
- * past the towers: at 16-20 s, 22 s and from 34 s to the Helicopter; the one at the foot of the drop hangs low over the street it falls to (#3245).
+ * past the towers: at 16-20 s, 22 s and from 34 s to the Helicopter; the bot stands at the foot of the first drop,
+ * where the look points at the street and every drone is over the frame (18.6-18.9 s, #3277). The pair sent at 13 s hangs over the street the turn comes round to, where an upright phone had only bots behind towers (15 s, #3277).
  * The two `lookSpot`s come into view together at ~20.3 s, before the highway's deck closes over the street (#3254). The fillers come out of Street March and the street rings, whose
  * spare drones hung behind the towers. Their place in the list is tuned: it moves the later waves' seeded slots, and with them seed 42's flicker count and how long a Night Ride holds one picture.
  */
 const GAP_FILLERS = [
-  lookRing(15, 1, 230, 0, -60, 0.3),
+  lookRing(13, 2, 220, 0, 0, 0.8),
   lookRing(35, 1, 450, -300, 0, 0.3),
   lookRing(34, 1, 330, -60, 110, 0.3),
   lookRing(38, 1, 450, -300, 60, 0.3),
   lookRing(35, 1, 230, -160, 110, 0.3),
   lookSpot(19, 1, 330, 0, 120),
   lookRing(34, 2, 230, 300, 160, 0.4),
-  lookRing(15, 1, 330, 0, -280, 0.3),
+  lookBot(15, 225, 45),
   lookSpot(16, 1, 450, -60, 20),
-  lookRing(21, 2, 330, -300, 40, 1),
+  lookRing(21, 1, 330, -300, 40, 1),
   lookRing(18, 1, 230, -300, 110, 0.3),
 ]
 /** A ring high over the rails down the avenue as the car launches, clear of the bots on its kerbs (#2525), between the first bots and the V (#2461). */

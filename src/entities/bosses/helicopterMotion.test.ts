@@ -182,6 +182,16 @@ describe('the Helicopter motion', () => {
     expect(Math.abs(beamSpot(s, 0, 0.5).side)).toBeLessThan(BEAM.tellSide * 0.9)
     expect(beamSpot(s, 1, 1).side).toBe(beamSpot(s, 1).side)
   })
+
+  it('brings its searchlight in at the car as it dodges, still left of the rails at the middle of its sweep (#3277)', () => {
+    const s: BeamSpot = { ahead: 0, side: 0 }
+    for (const t of times(0, 20)) {
+      const { ahead } = beamSpot(s, t)
+      expect(beamSpot(s, t, 1, 1).ahead).toBeLessThan(0.7 * ahead)
+      expect(s.ahead).toBeGreaterThan(100)
+    }
+    expect(beamSpot(s, 0, 1, 1).side).toBeLessThan(0)
+  })
   it('hovers ahead of the camera on the rider\'s heading, within `side` of it, above the camera and clear of the street', () => {
     const cam = new THREE.Vector3(40, 120, -300)
     const out = new THREE.Vector3()

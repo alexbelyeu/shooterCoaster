@@ -8,14 +8,18 @@ const HIVIS = '#ffd21a'
 const DARK = '#15123a'
 const LIGHT = '#ff3fc4'
 
-/** A street sweeper that eats every shot (#2655): his glass belly fills with their light, till he has had one too many. */
+/**
+ * A street sweeper that eats every shot (#2655): his glass belly fills with their light, till he has had one too many.
+ * He sweeps close in front of the car: a rider shoots what is nearest, and at 205 ahead the drones flying past between them took a beginner's shots (#3277).
+ */
 export const champion: Champion = {
   label: 'One Too Many!',
   from: 29.8,
   seconds: 4.5,
-  ahead: 205,
+  ahead: 110,
   tempo: 3,
   up: 0,
+  clear: 80,
   targets: [{ x: 0, y: -8, radius: 76, hits: 7 }],
   glow: 1,
   build: () => {
@@ -56,8 +60,8 @@ export const champion: Champion = {
       brushes[i].rotation.z = -3 * side * phase
     }
     // A gulp at each hit; missed, he sweeps on round the corner.
-    scale.set(0.84 + 0.08 * jolt, 0.84 - 0.08 * jolt, 0.84)
-    position.set(16 * Math.sin(phase) + 560 * away, 6 * Math.sin(4 * phase) - 60, 0)
+    scale.set(0.41 + 0.04 * jolt, 0.41 - 0.04 * jolt, 0.41)
+    position.set(9 * Math.sin(phase) + 300 * away, 3 * Math.sin(4 * phase) - 32, 0)
     rotation.z = 0.06 * Math.sin(2 * phase) - 0.3 * away
   },
   burst: nightBurst([LIGHT, HIVIS], 'shatter', { up: 40 }),
