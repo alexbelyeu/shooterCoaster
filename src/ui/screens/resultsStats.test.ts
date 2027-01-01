@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { accuracyPercent, bulbRing, bulbStar, chainLine, counterWheels, dareLine, formatAccuracy, formatBestCombo, isNewRecord, nextStarLine, runAdvice, runLines, runMoment, runWrites, type AdviceRun, type RunLineInput } from './resultsStats'
 import { COMBO_TIERS, TOP_TIER } from '@/combat/comboTiers'
+import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
 import { buildPrizeShelf } from './prizeShelf'
 
 describe('accuracy', () => {
@@ -96,11 +97,12 @@ describe('nextStarLine', () => {
 describe('runAdvice (#2969)', () => {
   const far = { stars: 2, points: 6333 }
   const top = COMBO_TIERS[TOP_TIER]
+  const boss = (left: number, name = 'The Kraken', harm = 1) => ({ name, hp: [0, left], maxHp: [10, 10], harm })
   const advice = (over: Partial<AdviceRun>, next: Parameters<typeof runAdvice>[1] = far) =>
     runAdvice({ score: 502, hits: 13, shotsFired: 26, bestCombo: 6, bossLeft: null, ...over }, next)
 
   it('a chain broken early: how long it got, and what the top tier pays', () => {
-    expect(advice({ bossLeft: 'The Kraken' })).toEqual({
+    expect(advice({ bossLeft: boss(1) })).toEqual({
       text: `Your best chain was 6. Chain ${top.minCount} and every hit pays ${top.multiplier} times over.`,
       stats: ['hits', 'combo'],
     })
@@ -109,13 +111,35 @@ describe('runAdvice (#2969)', () => {
 
   it('shots missed come first: the time a chain waits for its next hit', () => {
     const line = `Land one every ${COMBO_TIERS[0].windowS} seconds and the chain builds.`
-    expect(advice({ shotsFired: 130 })).toEqual({ text: `Only 10% of your shots hit. ${line}`, stats: ['hits', 'accuracy'] })
+    expect(advice({ shotsFired: 130, bossLeft: boss(1) })).toEqual({ text: `Only 10% of your shots hit. ${line}`, stats: ['hits', 'accuracy'] })
     expect(advice({ hits: 0, shotsFired: 0, score: 0 }).text).toBe(`You never fired. ${line}`)
   })
 
   it('a boss left standing, once the aim and the chain were good', () => {
-    expect(advice({ bestCombo: top.minCount, bossLeft: 'The Kraken' }).text).toBe('The Kraken got away. Save your best aim for its weak points.')
+    expect(advice({ bestCombo: top.minCount, bossLeft: boss(6) }).text).toBe('The Kraken got away. Save your best aim for its weak points.')
     expect(advice({ bestCombo: top.minCount }).text).toBe(`Your best chain was ${top.minCount}. Hold it longer: past ${top.minCount} every hit pays ${top.multiplier} times over.`)
+  })
+
+  it('a boss nearly beaten takes the next star\'s place, up to a quarter of it left (#3360)', () => {
+    const near = { stars: 2, points: 300 }
+    expect(advice({ bossLeft: boss(5) }, near)).toEqual({ text: 'Five more hits and the Kraken was yours.', stats: ['hits', 'accuracy'] })
+    expect(advice({ bossLeft: boss(5.01) }, near).text).toBe('300 more for the second star')
+    expect(advice({ bossLeft: boss(2) }, null).text).toBe('Two more hits and the Kraken was yours.')
+    expect(advice({ bestCombo: top.minCount, bossLeft: boss(2) }).text).toBe('Two more hits and the Kraken was yours.')
+  })
+
+  it('counts only hits it is sure of, and gives the share left when they are many or unsure', () => {
+    const line = (left: readonly number[], maxHp: readonly number[], harm = 1) =>
+      advice({ bossLeft: { name: 'The Giant Scorpion', hp: left, maxHp, harm } }, null).text
+    expect(line([-1, 0.6, 3], [7, 7, 9])).toBe('Four more hits and the Giant Scorpion was yours.')
+    expect(line([0, 0, 5], [7, 7, 9], 2)).toBe('Three more hits and the Giant Scorpion was yours.')
+    expect(line([0, 0, 5], [7, 7, 9], 0.4)).toBe('The Giant Scorpion got away with just 22% left.')
+    expect(line([0, 6], [20, 10])).toBe('The Giant Scorpion got away with just 20% left.')
+  })
+
+  it.each(Object.values(BOSS_SPECS).map((spec) => spec.name))('%s reads right one hit from beaten', (name) => {
+    const said = name === 'Medusa' ? 'Medusa' : `the ${name.slice('The '.length)}`
+    expect(advice({ bossLeft: boss(1, name) }, null).text).toBe(`One more hit and ${said} was yours.`)
   })
 
   it('a strong run keeps the distance, up to twice its score away', () => {

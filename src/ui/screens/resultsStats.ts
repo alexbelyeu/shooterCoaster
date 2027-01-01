@@ -1,5 +1,5 @@
 /** Pure numbers and lines behind the results board (no React / DOM, unit-tested). */
-import type { RunMode } from '@/types/game'
+import type { BossHud, RunMode } from '@/types/game'
 import { countsForCampaign } from '@/store/useGameStore'
 import type { SfxEngine } from '@/audio/sfx'
 import { COMBO_TIERS, TOP_TIER } from '@/combat/comboTiers'
@@ -135,13 +135,25 @@ export interface AdviceRun {
   shotsFired: number
   bestCombo: number
   /** The boss that came and wasn't beaten, or null. */
-  bossLeft: string | null
+  bossLeft: Omit<BossHud, 'defeated'> | null
 }
 
 /** The next star is out of sight: the line says how to get there, not how far it is (#2969). */
 const FAR_TIMES_SCORE = 2
 /** Under this share of shots on target, missing is what cost the run. */
 const WILD_PERCENT = 30
+/** With this share of its hp or less left, the boss is the thing to come back for (#3360). */
+const CLOSE_SHARE = 0.25
+const FEW_HITS = ['', 'One more hit', 'Two more hits', 'Three more hits', 'Four more hits', 'Five more hits']
+
+/** Counted in hits, or as a share when they are many or the last one was soaked up by the scorpion's furrow (under 1 hp), as the next may not be. */
+function closeBossLine({ name, hp, maxHp, harm }: NonNullable<AdviceRun['bossLeft']>): string | null {
+  const total = (sum: number, h: number) => sum + Math.max(0, h)
+  const share = hp.reduce(total, 0) / maxHp.reduce(total, 0)
+  if (share > CLOSE_SHARE) return null
+  const few = harm < 1 ? undefined : FEW_HITS[hp.reduce((sum, h) => sum + Math.ceil(Math.max(0, h) / harm), 0)]
+  return few ? `${few} and ${name.replace(/^The /, 'the ')} was yours.` : `${name} got away with just ${Math.max(1, Math.round(share * 100))}% left.`
+}
 
 /** The one thing to try next, and the two stat lines behind it, which a save's first results show alone. */
 export interface Advice {
@@ -149,10 +161,14 @@ export interface Advice {
   stats: readonly [RunLine['stat'], RunLine['stat']]
 }
 
-/** What held the run back, first match first: shots missed, the chain broken early, the boss left standing, else the chain not held; with the next star near, its price. */
+/**
+ * What held the run back, first match first: with the next star far off, shots missed, then the chain broken early; the boss
+ * nearly beaten; far off still, the boss left standing, else the chain not held; with the next star near, its price.
+ */
 export function runAdvice(run: AdviceRun, next: NextStar | null, medalLine: string | null = null): Advice {
   const top = COMBO_TIERS[TOP_TIER]
-  if (next && next.points > FAR_TIMES_SCORE * run.score) {
+  const far = next !== null && next.points > FAR_TIMES_SCORE * run.score
+  if (far) {
     const pct = accuracyPercent(run.hits, run.shotsFired)
     if (pct === null || pct < WILD_PERCENT)
       return {
@@ -164,7 +180,11 @@ export function runAdvice(run: AdviceRun, next: NextStar | null, medalLine: stri
         text: `${run.bestCombo > 1 ? `Your best chain was ${run.bestCombo}` : 'You never got a chain going'}. Chain ${top.minCount} and every hit pays ${top.multiplier} times over.`,
         stats: ['hits', 'combo'],
       }
-    if (run.bossLeft) return { text: `${run.bossLeft} got away. Save your best aim for its weak points.`, stats: ['hits', 'accuracy'] }
+  }
+  const close = run.bossLeft && closeBossLine(run.bossLeft)
+  if (close) return { text: close, stats: ['hits', 'accuracy'] }
+  if (far) {
+    if (run.bossLeft) return { text: `${run.bossLeft.name} got away. Save your best aim for its weak points.`, stats: ['hits', 'accuracy'] }
     return { text: `Your best chain was ${run.bestCombo}. Hold it longer: past ${top.minCount} every hit pays ${top.multiplier} times over.`, stats: ['hits', 'combo'] }
   }
   return { text: nextStarLine(next, medalLine), stats: ['hits', 'combo'] }
