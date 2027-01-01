@@ -23,8 +23,8 @@ export const CANARY = { sangAt: -1 }
 /** A canary made of light (#2561) flies ahead of the car over the lake; a hit sets it singing and the cavern's crystals blazing. */
 export const rareSight: NightSight = {
   label: 'The Canary Sings!',
-  seconds: 3.8, // from just after the champion's exit (`championWindow`), gone before the geode straight
-  visits: [{ from: 29.4, at: 32.4, side: 0, up: 65 }],
+  seconds: 3.8, // from just after the champion's exit (`championWindow`), gone as the geode straight begins
+  visits: [{ from: 30.3, at: 33.3, side: 0, up: 65 }],
   radius: 38,
   build: () => plated(PLATES),
   pose(mesh, k) {

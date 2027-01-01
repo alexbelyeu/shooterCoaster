@@ -59,7 +59,7 @@ import { RUN_SECONDS } from '@/levels/pacing'
 import { photoDistance } from '@/track/photoMarker'
 import LevelAudio from './LevelAudio'
 import { levelWeather } from '@/levels/environments/shared/weatherPulse'
-import { useGameStore } from '@/store/useGameStore'
+import { runPace, useGameStore } from '@/store/useGameStore'
 import { mirrorX } from '@/combat/mirror'
 import type { EnemyWave } from '@/types/level'
 
@@ -321,7 +321,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
           <EnemySpawner
             waves={bossOnly ? NO_WAVES : enemies}
             goldenBalloonCount={bossOnly ? 0 : goldenBalloons}
-            goldenTarget={bossOnly || night ? undefined : goldenTarget}
+            goldenTarget={bossOnly || night ? undefined : (runPace(runMode) > 1 && goldenTarget?.fast) || goldenTarget}
             world={waveWorld}
             bossGround={bossGround}
             boss={stageBoss}

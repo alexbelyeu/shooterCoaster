@@ -182,10 +182,11 @@ export function crumbleTilt(sinceDefeat: number): number {
  * rider's eyes still unbroken a slam into its last bank, it lunges over the rails back there (`loom`), its eyes over its open
  * jaws, and crashes down on them as its eyes break or half way (`recoiled`), so the car rides at its whole face to the run's end (#3096).
  * A chest glyph still unbroken, it looms on until that breaks: crashed down, its chest is under the ground (#3114).
+ * Pulled back with only its heart left, it heaves its head at the car again (`surge`, #3333); an eye unbroken, it stays back, where an upright phone's frame holds both.
  */
-export type GuardianStance = 'first' | 'wade' | 'second' | 'return' | 'near' | 'dive' | 'lowered' | 'recoiled' | 'loom' | 'loomed'
+export type GuardianStance = 'first' | 'wade' | 'second' | 'return' | 'near' | 'dive' | 'lowered' | 'recoiled' | 'loom' | 'loomed' | 'surge'
 export type GuardianBank = 'first' | 'second' | 'near'
-export type GuardianPlace = GuardianBank | 'throat' | 'back' | 'over'
+export type GuardianPlace = GuardianBank | 'throat' | 'back' | 'over' | 'close'
 
 /** On a wide view, its short frame, he stands this deep in the ground while his chest is whole: his crown under the top edge, his chest glyphs clear of the ground (#3144). */
 export const GUARDIAN_WIDE_SINK = 110
@@ -259,11 +260,12 @@ export const GUARDIAN_HEAD_AT = {
   throat: { back: 0, up: 0, side: 0 },
   back: { back: GUARDIAN_THROAT_DEFEAT.recoil, up: 0, side: 0 },
   over: { back: GUARDIAN_THROAT_DEFEAT.recoil, up: 140, side: -160 },
+  close: { back: 385, up: 0, side: 130 },
 } as const
 
 /**
  * Each stance: where it stands or is on its way to, and the stance after it `afterS` s on, or as soon as `broken` of its glyphs
- * are (`loomed` waits for its chest too, `nextStance`). It holds a bank just past its slam there (`slamClock`) at the most, and lunges off the last slam's impact (`near`), so its glyphs are shut for under a second.
+ * are (`loomed` waits for its chest and `recoiled` for its eyes too, `nextStance`). It holds a bank just past its slam there (`slamClock`) at the most, and lunges off the last slam's impact (`near`), so its glyphs are shut for under a second.
  */
 export const GUARDIAN_STANCES: Record<GuardianStance, { place: GuardianPlace; next?: GuardianStance; afterS?: number; broken?: number }> = {
   first: { place: 'first', next: 'wade', afterS: 4.5, broken: 2 },
@@ -273,7 +275,8 @@ export const GUARDIAN_STANCES: Record<GuardianStance, { place: GuardianPlace; ne
   near: { place: 'near', next: 'loom', afterS: 2.5 },
   dive: { place: 'throat', next: 'lowered', afterS: GUARDIAN_DIVE.lungeS },
   lowered: { place: 'throat' },
-  recoiled: { place: 'back' },
+  recoiled: { place: 'back', next: 'surge', afterS: 2.2 },
+  surge: { place: 'close' },
   loom: { place: 'over', next: 'loomed', afterS: GUARDIAN_DIVE.lungeS },
   loomed: { place: 'over', next: 'recoiled', afterS: 2.4, broken: HEART_AT },
 }
@@ -283,7 +286,7 @@ export function nextStance(stance: GuardianStance, since: number, broken: number
   const { place, next = stance, afterS = Infinity, broken: enough = Infinity } = GUARDIAN_STANCES[stance]
   const ahead = heartS - rideS
   if (stance === 'lowered') return ahead <= GUARDIAN_DIVE.recoilAhead ? 'recoiled' : stance
-  if (stance === 'loomed' && broken < 2) return stance
+  if ((stance === 'loomed' && broken < 2) || (stance === 'recoiled' && broken < HEART_AT)) return stance
   if (!(place in GUARDIAN_HEAD_AT)) {
     if (ahead <= GUARDIAN_DIVE.lateAhead) return 'loom'
     if (broken >= HEART_AT) return 'dive'

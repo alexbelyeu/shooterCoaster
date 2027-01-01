@@ -95,8 +95,8 @@ its gold heart (the last weak point, where the brow's sun disc was), rubble shak
 the head splits round the car, which bursts out through the crumbling crown into daylight and onto the brake run: the run
 ends on the kill. Missed, it pulls its
 head back and holds it, jaws open, ahead of the car (#3072). A slow rider's eyes unbroken at 52.8 s, it looms over the rails
-beyond the car's reach, eyes over open jaws, and crashes down on them (#3096). No other boss is
-ridden through.
+beyond the car's reach, eyes over open jaws, and crashes down on them (#3096). With only its heart left it then heaves its head nearer, to the left on
+a wide screen, so the last seconds are two pictures (#3333, `3333-guardian-surge-before-after.jpg`). No other boss is ridden through.
 
 ## Variety row
 

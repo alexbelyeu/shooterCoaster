@@ -4,9 +4,9 @@ import { NEON_GAIN, openBox } from './cityNeon'
 import { GRID_UNIFORMS, gridLitGlsl } from './gridLights'
 import { patchShader } from '../../shared/patchShader'
 
-/** A car (#324): `trail` is how far its light rod reaches past each end, `streak` how far its lights reach along the wet road (#2357), `film` how high that lies. */
 /** A GLSL float. A method called on a constant object's field would keep the whole object in the build (#3328). */
 const f = (n: number) => n.toFixed(1)
+/** A car (#324): `trail` is how far its light rod reaches past each end, `streak` how far its lights reach along the wet road (#2357), `film` how high that lies. */
 const CAR = { length: 16, width: 7.5, height: 5, trail: 18, streak: 60, film: 0.6, body: 0x16171f, head: 0xfff1d6, tail: 0xff1424 } as const
 
 /** One car, nose to +z: a dark body run through by a light rod, white ahead and red behind (a bare lamp was a speck from the ride), over its lights' streak on the wet road. Caller disposes. */

@@ -26,6 +26,12 @@ const eye = getTrackDimensions(track).eyeHeight
 const RIDE_REVIEW_LAG_S = 0.9
 /** The face's furthest reach towards the car, its nose and brow, in its model frame. */
 const NOSE_AND_BROW_FRONT_Z = 244
+/** Its bar's lower edge on an 844x390 screen (68 px down), in the camera's -1 to 1. */
+const BAR_BOTTOM_NDC = 1 - (2 * 68) / 390
+/** An eye socket's reach over its middle, in its model frame. */
+const EYE_SOCKET_HALF = 55
+/** When a rider at one hit a second breaks his heart in the ride review. */
+const BEGINNER_KILL_S = 58
 
 /** Stands `root` as its head lies across the rails, pulled `back` along them and `fall` (0 to 1) of its way down. */
 function layHead(root: THREE.Object3D, back: number, fall = 0) {
@@ -34,6 +40,16 @@ function layHead(root: THREE.Object3D, back: number, fall = 0) {
   root.rotation.set(pose.pitch - tilt * fall, pose.yaw, 0, 'YXZ')
   root.position.set(pose.x + along[0] * back, pose.y + along[1] * back - sinkDepth * fall, pose.z + along[2] * back)
   root.scale.setScalar(GUARDIAN_SCALE)
+  root.updateMatrixWorld()
+}
+
+/** Lays `root` as it lies `since` s after pulling its head back: back there, then heaved nearer (`surge`). */
+function layRecoiled(root: THREE.Object3D, since: number, wide: boolean) {
+  const { back, close } = GUARDIAN_HEAD_AT
+  const k = throatRecoil(Math.max(0, since - GUARDIAN_STANCES.recoiled.afterS!)) / GUARDIAN_THROAT_DEFEAT.recoil
+  layHead(root, since < GUARDIAN_THROAT_DEFEAT.recoilS ? throatRecoil(since) : back.back + (close.back - back.back) * k)
+  root.position.y += close.up * k
+  if (wide) root.position.z += close.side * k
   root.updateMatrixWorld()
 }
 
@@ -95,7 +111,11 @@ describe("the Temple Guardian's throat (#1419)", () => {
     expect(nextStance('dive', lungeS - 0.01, 4, far, heartS)).toBe('dive')
     expect(nextStance('dive', lungeS, 4, far, heartS)).toBe('lowered')
     expect(nextStance('lowered', 3, 4, heartS - recoilAhead, heartS)).toBe('recoiled')
-    expect(nextStance('recoiled', 3, 4, heartS + 100, heartS)).toBe('recoiled')
+    const { afterS } = GUARDIAN_STANCES.recoiled
+    expect(nextStance('recoiled', afterS! - 0.01, 4, heartS + 100, heartS)).toBe('recoiled')
+    expect(nextStance('recoiled', afterS!, 4, heartS + 100, heartS)).toBe('surge')
+    expect(nextStance('recoiled', 10, 3, heartS + 100, heartS)).toBe('recoiled')
+    expect(nextStance('surge', 10, 4, heartS + 100, heartS)).toBe('surge')
     // A dive at the last moment it takes (the car `lateAhead` short of its heart) is lowered before the car, as the ride
     // model runs it, reaches its lips.
     const profile = rideProfile(table, rideModel(track, table), 60)
@@ -143,7 +163,7 @@ describe("the Temple Guardian's throat (#1419)", () => {
         camera.position.copy(curve.getPointAt(t)).y += eye
         camera.lookAt(p.copy(camera.position).add(curve.getTangentAt(t)))
         camera.updateMatrixWorld()
-        layHead(root, throatRecoil(s - missed))
+        layRecoiled(root, s - missed, aspect > 1)
         expect(eyeClear(root.worldToLocal(p.copy(camera.position))), `${s.toFixed(2)} s, eye at ${p.toArray().map((v) => v.toFixed(0))}`).toBe(true)
         p.fromArray(GUARDIAN_BODY.heart).applyMatrix4(root.matrixWorld).project(camera)
         expect(Math.max(Math.abs(p.x), Math.abs(p.y)), `${s.toFixed(2)} s, ${lag} s behind`).toBeLessThan(0.6)
@@ -179,6 +199,26 @@ describe("the Temple Guardian's throat (#1419)", () => {
           expect(Math.max(Math.abs(p.x), Math.abs(p.y)), `${part}, ${s.toFixed(2)} s, ${lag} s behind`).toBeLessThan(1)
           expect(p.z).toBeLessThan(1)
         }
+      }
+    }
+  })
+
+  it("a slow rider's, its eyes just broken: nearer, its eyes stay under its bar on a phone held sideways (#3333)", () => {
+    const profile = rideProfile(table, rideModel(track, table), 90)
+    const camera = new THREE.PerspectiveCamera(BASE_VERTICAL_FOV, 844 / 390, 1, 5000)
+    const root = new THREE.Object3D()
+    const p = new THREE.Vector3()
+    const { eye: [x, y, z] } = GUARDIAN_BODY
+    const crash = loomedAt()
+    for (let s = crash + GUARDIAN_THROAT_DEFEAT.recoilS; s < BEGINNER_KILL_S; s += 1 / 60) {
+      const t = tAtDistance(table, riddenAt(profile, s - RIDE_REVIEW_LAG_S))
+      camera.position.copy(curve.getPointAt(t)).y += eye
+      camera.lookAt(p.copy(camera.position).add(curve.getTangentAt(t)))
+      camera.updateMatrixWorld()
+      layRecoiled(root, s - crash, true)
+      for (const across of [x, -x]) {
+        p.set(across, y + EYE_SOCKET_HALF, z).applyMatrix4(root.matrixWorld).project(camera)
+        expect(p.y, `${s.toFixed(2)} s`).toBeLessThan(BAR_BOTTOM_NDC)
       }
     }
   })

@@ -51,10 +51,10 @@ const CHAMPIONS = [
   { level: 'level4', champion: arctic, beginner: true, sights: [arcticNight, arcticRare], retimed: [{ sight: arcticRare, froms: [24.8] }] },
   { level: 'level5', champion: inferno, beginner: true, sights: [infernoNight, infernoRare], retimed: [{ sight: infernoRare, froms: [32] }] },
   { level: 'level6', champion: gym, beginner: true, sights: [gymNight, gymRare] },
-  { level: 'level7', champion: city, sights: [cityRare], retimed: [{ sight: cityRare, froms: [24] }] },
+  { level: 'level7', champion: city, beginner: true, sights: [cityRare], retimed: [{ sight: cityRare, froms: [24] }] },
   { level: 'level8', champion: jungle, sights: [jungleNight, jungleRare], retimed: [{ sight: jungleNight, froms: [] }] }, // none had to move
-  { level: 'level9', champion: sky, sights: [skyNight, skyRare], retimed: [{ sight: skyNight, froms: [26.8] }] },
-  { level: 'level10', champion: mine, sights: [mineRare], retimed: [{ sight: mineRare, froms: [29.4] }] },
+  { level: 'level9', champion: sky, beginner: true, sights: [skyNight, skyRare], retimed: [{ sight: skyNight, froms: [28.3] }] },
+  { level: 'level10', champion: mine, beginner: true, sights: [mineRare], retimed: [{ sight: mineRare, froms: [30.3] }] },
 ]
 
 /** A level's ride: its rails (tunnels on them), the rider's frame at level second `t`, and how far he has ridden. */
@@ -115,7 +115,7 @@ describe('champions (#2648)', () => {
       const [start, end] = championWindow(champion)
       for (const sight of sights) for (const v of sight.visits) expect(v.from >= end || v.from + sight.seconds <= start, `sight at ${v.from}`).toBe(true)
       const { goldenTarget } = shippedLevels().find((l) => l.id === level)!
-      expect(goldenTarget!.at).toBeLessThanOrEqual(start)
+      for (const spot of [goldenTarget!, goldenTarget!.fast]) if (spot) expect(spot.at).toBeLessThanOrEqual(start)
     })
 
     it("keeps its middle on the narrowest screen, from its first second as a target to its last", () => {
@@ -212,7 +212,7 @@ describe('champions (#2648)', () => {
     expect(fight.takes(0)).toBeUndefined()
     fight.tick(0.1)
     expect(fight.takes(0)).toBe(true)
-    fight.tick(1.7)
+    fight.tick(1.2)
     expect(fight.takes(0)).toBe(false)
     const king = createFight(inferno)
     king.tick(0)
