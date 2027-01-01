@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BLIMP_HATCH, BLIMP_HATCH_DOORS, BLIMP_NIGHT, BLIMP_WEAVE, hatchShut, hatchSwing, hatchTell, lampAt, lampHome, lampLights, lampOnLine, litX, towStage, waitsForTow, weaveAcross, weaveUp } from './blimpMotion.hot'
+import { BLIMP_HATCH, BLIMP_HATCH_DOORS, BLIMP_NIGHT, BLIMP_WEAVE, hatchShut, hatchSwing, hatchTell, lampAt, lampHome, lampLights, lampOnLine, litTau, litX, towStage, waitsForTow, weaveAcross, weaveUp } from './blimpMotion.hot'
 import { BLIMP_HANDOFF as H, BLIMP_TOW, CRIPPLED_DROP, CRIPPLED_LURCH, CRIPPLED_PITCH, LURCH_SECONDS, PITCH_SECONDS, crashDrift, crippledDrop, crippledPitch, escapeClimb, whipProgress } from './blimpTow.hot'
 import { BLIMP_LAYOUT } from './bossSpecs'
 import { shippedLevel } from '@/levels/shippedLevels'
@@ -105,6 +105,14 @@ describe('the lamp on its tow line by night (#2952)', () => {
     expect(litX(2.2, [3, 0, 0, 0, 3], line), 'both ends are too far apart for one view: it leans a place from the nearer one').toBe(line[4][0] + Math.sign(line[0][0] - line[4][0]) * 135)
     expect(litX(1.8, [3, 0, 0, 0, 3], line)).toBe(line[1][0])
     expect(litX(0, [0, 0, 0, 0, 0], line)).toBe(0)
+  })
+
+  it('a narrow view hurries from one end of the line to the other, and crosses to the next balloon at its usual pace (#3303)', () => {
+    const settle = BLIMP_TOW.blendTau
+    const line = BLIMP_LAYOUT.balloons
+    const last = line.length - 1
+    expect(litTau(line[last][0], line[0][0], settle)).toBeLessThan(settle)
+    expect(litTau(line[last][0], line[last - 1][0], settle)).toBe(settle)
   })
 
   it('hangs over each balloon as it lights it', () => {

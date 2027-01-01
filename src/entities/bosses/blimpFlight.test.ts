@@ -15,7 +15,7 @@ import { BALLOON_GEO } from '@/entities/enemies/SharedEnemyAssets'
 import { BLIMP_CELL_GEO, BLIMP_GONDOLA_GEO, BLIMP_HULL_GEO } from './blimpAssets'
 import { BLIMP_LAYOUT } from './bossSpecs'
 import { leadHeading } from './bossAim.hot'
-import { BLIMP_NIGHT, lampAt, lampHome, lampLights, litX, towStage } from './blimpMotion.hot'
+import { BLIMP_NIGHT, lampAt, lampHome, lampLights, litTau, litX, towStage } from './blimpMotion.hot'
 import { BLIMP_HANDOFF, BLIMP_HEADING, BLIMP_TOW, flyBeat, towAnchor } from './blimpTow.hot'
 import { BLIMP_FLOOR, BLIMP_HOVER, balloonsLeftX, flyHeight, hoverAnchor, hullFloor, lineEndX, towCentre, pointsFloor, type BlimpPose } from './blimpFlight.hot'
 
@@ -172,7 +172,8 @@ function longestOutOfTheEnding(hp: readonly number[], aspect: number, night = fa
     const towShare = (share - tow.from) / (tow.to - tow.from)
     lamp = towShare > BLIMP_NIGHT.homeFrom ? lampHome(lamp, dt, balloons.length) : lampAt(s - at, balloons.length)
     const wanted = towCentre(!towing ? null : night && aspect < 1 && !settling ? litX(lamp, hp, balloons) : aspect < 1 || settling ? lineEndX(hp, settling) : balloonsLeftX(hp), aspect < 1, settling, hp, aspect > 0.6 && aspect < 1)
-    centre = first ? wanted : centre + (wanted - centre) * k
+    const tau = night && aspect < 1 && towing ? litTau(centre, wanted, BLIMP_TOW.blendTau) : BLIMP_TOW.blendTau
+    centre = first ? wanted : centre + (wanted - centre) * (1 - Math.exp(-dt / tau))
     towAnchor(place, camera.position, heading.x, heading.z, look, centre)
     const turn = flyBeat(place, towShare, 1, heading.x, heading.z, centre)
     const yaw = Math.atan2(-heading.x, -heading.z) + turn
