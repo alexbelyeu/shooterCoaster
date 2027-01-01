@@ -3,10 +3,11 @@ import { describe, expect, it } from 'vitest'
 import { applyHit, bossMaxScore, createBossState, currentPhase, exposedWeakPoints } from './bossModel'
 import { ROC_LAYOUT, STORM_ROC } from './bossSpecs'
 import {
-  BEAT_SWING, CARRY, GUST, HANG, PRESS_AT_S, PRESS_LATE_S, ROC, ROC_CARRY, ROC_FALL, ROC_NIGHT, ROC_THROW, ROCK_KEEL, boltAt, carryAt, chestOpen, flyManoeuvre, followCourse,
-  islandGrabAt, landingIndex, lanternsShut, nightHold, pressSeconds, riseHeight, rockGlow, rockAt, spanLandingIndex, rockFallSeconds, rocAnchor, rocPose, wingFlap,
+  BEAT_SWING, CARRY, GUST, HANG, PRESS_AT_S, PRESS_LATE_S, ROC, ROC_CARRY, ROC_FALL, ROC_NIGHT, ROC_THROW, ROC_TIRES, ROCK_KEEL, boltAt, carryAt, chestOpen, flyManoeuvre, followCourse,
+  islandGrabAt, landingIndex, lanternsShut, nightHold, pressSeconds, riseHeight, rocHarm, rockGlow, rockAt, spanLandingIndex, rockFallSeconds, rocAnchor, rocPose, wingFlap,
   type CarryState, type Course, type Manoeuvre, type RocPose,
 } from './stormRocMotion.hot'
+import { RUN_SECONDS } from '@/levels/pacing'
 import type { ArcTable } from '@/track/arcLength'
 import { fallDrop } from './bossAim.hot'
 
@@ -40,6 +41,20 @@ describe('the Storm Roc spec', () => {
     expect(r.offset[1]).toBe(ROC_LAYOUT.shoulder[1])
     expect(chest.offset[0]).toBe(0)
     expect(chest.offset[2]).toBeGreaterThan(r.offset[2])
+  })
+
+  it('its core falls to one hit a second with two seconds to spare, at its full hits to three a second (#3359)', () => {
+    const arrives = 40.1
+    const coreOpen = 8.8
+    const core = STORM_ROC.weakPoints[2].hp
+    const beaten = (every: number, from: number) => {
+      let age = from
+      for (let hp = core - rocHarm(age); hp > 0; hp -= rocHarm(age)) age += every
+      return age
+    }
+    const aShotLostToTheRock = 1
+    expect(arrives + beaten(1, coreOpen + aShotLostToTheRock)).toBeLessThan(RUN_SECONDS - 2)
+    expect(beaten(1 / 3, coreOpen)).toBeLessThan(ROC_TIRES.fromS)
   })
 })
 
