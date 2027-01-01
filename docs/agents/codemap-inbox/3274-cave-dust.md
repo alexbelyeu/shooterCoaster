@@ -1,2 +1,2 @@
-- `src/levels/configs/level6.ts`: `HUNG_DUST`'s two dusts at 15.4 s hang on the dark cave's left wall, the only stretch past its turn a phone has in view from 17.8 s: the hall's bounds clamp them to z -920, and much past x -1000 the cave hides them (#3274).
+- `src/levels/configs/level6.ts`: `HUNG_DUST`'s two dusts at 15 s hang on the dark cave's left wall, the only stretch past its turn a phone has in view from 17.8 s: the hall's bounds clamp them to z -920, and much past x -1000 the cave hides them (#3274).
 - `src/levels/configs/level6.ts`: `HUNG_DUST`'s two dusts at 26 s hang over the champion's head, in sight from 27.9 s to 30 s (#3274); they replace the two far ones at 25 s (#3241), and the count is the same.
