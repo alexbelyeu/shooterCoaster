@@ -15,7 +15,7 @@ import {
   BLIMP_GONDOLA_MAT, BLIMP_GRAPPLE_GEO, BLIMP_HOOK_GEO, BLIMP_HULL_GEO, BLIMP_HULL_MAT, BLIMP_PROP_AT, BLIMP_PROP_GEO,
 } from './blimpAssets'
 import { flatForward, leadHeading } from './bossAim.hot'
-import { BLIMP_NIGHT, hatchShut, hatchSwing, hatchTell, lampAt, lampHome, lampLights, lampOnLine, litX, towStage, waitsForTow } from './blimpMotion.hot'
+import { BLIMP_NIGHT, hatchShut, hatchSwing, hatchTell, lampAt, lampHome, lampLights, lampOnLine, litTau, litX, towStage, waitsForTow } from './blimpMotion.hot'
 import { BALLOONS_X, BLIMP_HOVER, balloonsLeftX, flyHeight, hoverAnchor, hullFloor, lineEndX, towCentre, type BlimpPose } from './blimpFlight.hot'
 import { BLIMP_TOW as TOW, BLIMP_HANDOFF, BLIMP_HEADING, SEE_THROUGH, crashDrift, crippledDrop, crippledPitch, flyBeat, grappleReach, hangGrapple, prizeHold, towAnchor, whipProgress } from './blimpTow.hot'
 import { BLIMP_CRASH_EVENT, BLIMP_GRAPPLE_EVENT, BLIMP_HATCH_EVENT, BLIMP_RELEASE_EVENT, BLIMP_SET_DOWN_EVENT } from '@/track/towCatch.hot'
@@ -176,7 +176,8 @@ export default function GoldenBlimp(props: BossProps) {
       let turn = 0
       if (blend > 0.001) {
         const wanted = towCentre(towing ? balloonsX : null, narrow, settling, state.hp, isLowUpright(camera))
-        centre += (wanted - centre) * (1 - Math.exp(-dt / TOW.blendTau))
+        const tau = night && narrow && towing ? litTau(centre, wanted, TOW.blendTau) : TOW.blendTau
+        centre += (wanted - centre) * (1 - Math.exp(-dt / tau))
         towAnchor(_towAnchor, _camPos, h.x, h.z, camera.getWorldDirection(_look), centre)
         // It fights to shake the car off, until it is beaten (#2359).
         if (towed) turn = flyBeat(_towAnchor, towShare, Math.exp(-Math.max(0, sinceDefeat) / TOW.blendTau), h.x, h.z, centre)
