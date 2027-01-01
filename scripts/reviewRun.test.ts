@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DESKTOP, NIGHT_LEVELS, PHONE, REVIEW_DEFAULTS, TABLET, dailyRide, reviewFolder, reviewHits, reviewSeed, reviewShape, reviewVariant, rideFlags, sameSettings, sheetColumns, tableRuns, tableSeeds, wasStopped, wrapLabel } from './reviewRun.mjs'
+import { DESKTOP, NIGHT_LEVELS, PHONE, PHONE_SIDE, REVIEW_DEFAULTS, TABLET, dailyRide, deviceFlag, mouseNote, reviewFolder, reviewHits, reviewSeed, reviewShape, reviewVariant, rideFlags, sameSettings, sheetColumns, tableRuns, tableSeeds, wasStopped, wrapLabel } from './reviewRun.mjs'
 import { NIGHT_CHECK, turnedRideName } from '../e2e/shards.mjs'
 import { getAllLevels } from '@/levels/LevelRegistry'
 import { dailySeed } from '@/levels/daily'
@@ -8,8 +8,8 @@ import { turnedRide } from '@/levels/environments/nightPreset'
 describe('the ride review size and folder (#2288)', () => {
   it('rides on the desktop unless told, on a touch phone with --phone, on a touch tablet with --tablet', () => {
     expect(reviewShape({})).toEqual({ size: '960x540', touch: false })
-    expect(reviewShape({ phone: true })).toEqual({ size: '390x844', touch: true })
-    expect(reviewShape({ tablet: true })).toEqual({ size: '820x1180', touch: true })
+    expect(reviewShape({ device: 'phone' })).toEqual({ size: '390x844', touch: true })
+    expect(reviewShape({ device: 'tablet' })).toEqual({ size: '820x1180', touch: true })
   })
 
   it('rides any --size as a mouse player, but the phone\'s', () => {
@@ -18,10 +18,22 @@ describe('the ride review size and folder (#2288)', () => {
     expect(reviewShape({ size: '390x844' })).toEqual(PHONE)
   })
 
+  it('rides the phone held sideways with --phone-side; its bare --size as a mouse player, and says so (#3304)', () => {
+    expect(deviceFlag(['--level', 'level8', '--phone-side', '--night'])).toBe('phone-side')
+    expect(deviceFlag(['--level', 'level8'])).toBeUndefined()
+    expect(reviewShape({ device: 'phone-side' })).toEqual({ size: '844x390', touch: true })
+    expect(reviewShape({ size: '844x390' })).toEqual({ size: '844x390', touch: false })
+    expect(mouseNote(reviewShape({ size: '844x390' }))).toBe('riding 844x390 as a mouse player; --phone-side rides it as a touch one')
+    for (const shape of [DESKTOP, PHONE, PHONE_SIDE, TABLET]) expect(mouseNote(shape)).toBeNull()
+    expect(reviewFolder('level8', PHONE_SIDE)).toBe('level8-phone-side')
+    expect(reviewFolder('level8', reviewShape({ size: '844x390' }))).toBe('level8-844x390')
+    expect(reviewFolder('level8', PHONE_SIDE, 'night', 1, 42)).toBe('level8-night-phone-side-hits1-seed42')
+  })
+
   it('refuses flags that disagree', () => {
-    expect(() => reviewShape({ size: '1280x720', phone: true })).toThrow('--phone rides at 390x844')
-    expect(() => reviewShape({ size: '1280x720', tablet: true })).toThrow('--tablet rides at 820x1180')
-    expect(() => reviewShape({ phone: true, tablet: true })).toThrow('want one of them')
+    expect(() => reviewShape({ size: '1280x720', device: 'phone' })).toThrow('--phone rides at 390x844')
+    expect(() => reviewShape({ size: '1280x720', device: 'tablet' })).toThrow('--tablet rides at 820x1180')
+    expect(() => deviceFlag(['--phone', '--tablet'])).toThrow('--phone and --tablet: want one of them')
     expect(() => reviewShape({ size: 'true' })).toThrow('<width>x<height>')
   })
 
@@ -104,22 +116,28 @@ describe('the review table (#3100)', () => {
   })
 
   it('sets day against night on the phone or the tablet named', () => {
-    expect(folders({ night: true, phone: true })).toEqual(['level1-phone', 'level1-night-phone'])
-    expect(tableRuns({ night: true, phone: true }).heading).toBe('day / night, at 390x844 (phone)')
-    expect(folders({ night: true, tablet: true })).toEqual(['level1-tablet', 'level1-night-tablet'])
+    expect(folders({ night: true, device: 'phone' })).toEqual(['level1-phone', 'level1-night-phone'])
+    expect(tableRuns({ night: true, device: 'phone' }).heading).toBe('day / night, at 390x844 (phone)')
+    expect(folders({ night: true, device: 'tablet' })).toEqual(['level1-tablet', 'level1-night-tablet'])
   })
 
   it('sets the tablet against the phone', () => {
-    expect(folders({ tablet: true })).toEqual(['level1-phone', 'level1-tablet'])
-    expect(tableRuns({ tablet: true }).heading).toBe('phone 390x844 / tablet 820x1180')
-    expect(() => tableRuns({ phone: true, tablet: true })).toThrow('want one of them')
+    expect(folders({ device: 'tablet' })).toEqual(['level1-phone', 'level1-tablet'])
+    expect(tableRuns({ device: 'tablet' }).heading).toBe('phone 390x844 / tablet 820x1180')
+  })
+
+  it('sets the phone held sideways against the upright one (#3304)', () => {
+    expect(folders({ device: 'phone-side' })).toEqual(['level1-phone', 'level1-phone-side'])
+    expect(tableRuns({ device: 'phone-side' }).heading).toBe('phone 390x844 / phone-side 844x390')
+    expect(folders({ night: true, device: 'phone-side' })).toEqual(['level1-phone-side', 'level1-night-phone-side'])
   })
 
   it('asks the ride review for each run', () => {
     const asked = (flags: Parameters<typeof tableRuns>[0]) => tableRuns(flags).runs.map((run) => rideFlags({ ...run, seed: 42 }).join(' '))
-    expect(asked({})).toEqual(['--seed 42 --size 960x540', '--seed 42 --size 390x844'])
-    expect(asked({ night: true, phone: true })).toEqual(['--seed 42 --size 390x844', '--seed 42 --size 390x844 --night'])
-    expect(asked({ tablet: true })).toEqual(['--seed 42 --size 390x844', '--seed 42 --tablet'])
+    expect(asked({})).toEqual(['--seed 42 --size 960x540', '--seed 42 --phone'])
+    expect(asked({ night: true, device: 'phone' })).toEqual(['--seed 42 --phone', '--seed 42 --phone --night'])
+    expect(asked({ device: 'phone-side' })).toEqual(['--seed 42 --phone', '--seed 42 --phone-side'])
+    expect(asked({ device: 'tablet' })).toEqual(['--seed 42 --phone', '--seed 42 --tablet'])
   })
 
   it('rides the default seed, the one named, or a row for each of several (#3153)', () => {
