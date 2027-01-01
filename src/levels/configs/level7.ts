@@ -102,7 +102,7 @@ const GAP_FILLERS = [
 /** A second bot at the foot of the first drop, for a wide, low screen that has shot the first by 18.6 s (#3302). Last in the list, so it moves no other wave's seeded slots, and well off the rails: nearer, it stood in one aim-assist circle with the drones at 19 s. */
 const DROP_BOT = lookBot(17, 225, -100)
 /** A ring high over the rails down the avenue as the car launches, clear of the bots on its kerbs (#2525), between the first bots and the V (#2461). */
-const START_LINE = { type: 'hoverDrone', count: 3, formation: 'ring', ...over(380, 0, 160, 3.2) } as const
+const START_LINE = { type: 'hoverDrone', count: 3, formation: 'ring', ...over(380, 0, 160, 3.2), weight: 0.01 } as const
 /**
  * Under the highway (21–23 s) its deck hides all but a band of street over the rails: the ring before Lockdown hangs low and
  * close in it, over the closed corner (#2104), more than the rider clears before the banner (#2291).
@@ -141,9 +141,9 @@ export const level7: LevelConfig = {
     waves: [
       // Each bot wave arrives with a repair drone over its street (#1613, `botRepair.hot.ts`): shot first, its bots stay down.
       { type: 'billboardBot', count: 12, waveLabel: 'Billboard Bots!', formationSpread: 4, within: [60, 1700], repairCrew: 1, weight: 0.4 },
-      { ...START_LINE, weight: 0.01 },
+      START_LINE,
       // For an upright phone at 2 s (#3307), which the V reaches late. In the paced list: a 0 s wave after it would send every wave before it at the start (`openingWave`).
-      { ...onLook('hoverDrone', 'ring', 0.3, 1, 600, 0, 130), weight: 0.59 },
+      onLook('hoverDrone', 'ring', 0.3, 1, 600, 0, 130, 0.59),
       { type: 'hoverDrone', count: 9, waveLabel: 'Drones Incoming!', formation: 'v', ...over(450, 120, 60, 3.2), spotter: true },
       { ...FILL_RING, ...over(450, 60, 130, 2) },
       { type: 'hoverDrone', count: 7, waveLabel: 'Surveillance Ring!', formation: 'ring', weight: 2.99, formationSpread: 2.5, spotter: true },
