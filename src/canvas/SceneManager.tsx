@@ -1,5 +1,7 @@
 import { Component, lazy, startTransition, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { giveUpRun } from '@/app/giveUpRun'
+import { posterCovers } from '@/app/poster'
+import { onPlayPress, playPressWaiting } from '@/app/rideAgain'
 import { houseRule, useGameStore } from '@/store/useGameStore'
 import { getLevelConfig } from '@/levels/LevelRegistry'
 import TitleScene from './TitleScene'
@@ -47,6 +49,13 @@ export default function SceneManager() {
   // several frames, while the old one keeps drawing, instead of in one long frame.
   const [level, setLevel] = useState(wanted)
   useEffect(() => startTransition(() => setLevel(wanted)), [wanted])
+  // PLAY pressed while the poster hides the title's scene (#3377): drawing it first would hold the ride up behind shaders
+  // nobody will see. Once a level has been up, the title's scene is wanted again.
+  const [skipTitle, setSkipTitle] = useState(playPressWaiting)
+  useEffect(() => onPlayPress(() => posterCovers() && setSkipTitle(true)), [])
+  useEffect(() => {
+    if (level || downloadFailed) setSkipTitle(false)
+  }, [level, downloadFailed])
   const biome = level ? getLevelConfig(level)?.biome : undefined
   const atmosphere = biome && atmosphereFor(biome, variant)
 
@@ -59,7 +68,7 @@ export default function SceneManager() {
           </Suspense>
         </LevelSceneBoundary>
       ) : (
-        <TitleScene />
+        !skipTitle && <TitleScene />
       )}
       <PostEffects
         bloom={level ? LEVEL_BLOOM : TITLE_BLOOM}
