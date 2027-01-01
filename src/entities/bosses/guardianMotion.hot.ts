@@ -21,8 +21,7 @@ export const GUARDIAN_RISE = {
 
 /**
  * The slam cycle: every `period` s from `first` it raises its fists (`raiseS`), smashes them down (`impactS`) and recovers
- * (`openS`, the window's length): its glyphs shut from `shutS` until they land (#1059), open the rest of the cycle. Shut for the whole slam,
- * a beginner had nothing of him to shoot for a second at a time (#3278).
+ * (`openS`, the window's length): its glyphs shut from `shutS` until they land (#1059), open the rest of the cycle. Shut all slam, a beginner had a second at a time with none of him to shoot (#3278).
  */
 export const GUARDIAN_SLAM: ExposureWindow & { tearS: readonly number[]; raiseS: number; shutS: number; impactS: number } = {
   first: 3.4,

@@ -24,7 +24,6 @@ describe('temple guardian motion', () => {
     expect(guardianShut(slam + GUARDIAN_SLAM.shutS - 0.01)).toBe(false)
     expect(guardianShut(slam + GUARDIAN_SLAM.raiseS)).toBe(true)
     expect(guardianShut(slam + GUARDIAN_SLAM.impactS + 0.01)).toBe(false)
-    // A slow player is never without him for 0.8 s (#3278).
     expect(GUARDIAN_RISE.riseS * GUARDIAN_RISE.openAt).toBeLessThan(0.6)
     expect(GUARDIAN_SLAM.impactS - GUARDIAN_SLAM.shutS).toBeLessThan(0.5)
   })
