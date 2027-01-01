@@ -49,8 +49,8 @@ const CHAMPIONS = [
   { level: 'level2', champion: desert, sights: [desertNight, desertRare], retimed: { sight: desertNight, froms: [19.1] } },
   { level: 'level3', champion: ocean, sights: [oceanNight, oceanRare] },
   { level: 'level4', champion: arctic, sights: [arcticNight, arcticRare], retimed: { sight: arcticRare, froms: [24.8] } },
-  { level: 'level5', champion: inferno, sights: [infernoNight, infernoRare], retimed: { sight: infernoRare, froms: [32] } },
-  { level: 'level6', champion: gym, sights: [gymNight, gymRare] },
+  { level: 'level5', champion: inferno, beginner: true, sights: [infernoNight, infernoRare], retimed: { sight: infernoRare, froms: [32] } },
+  { level: 'level6', champion: gym, beginner: true, sights: [gymNight, gymRare] },
   { level: 'level7', champion: city, sights: [cityRare], retimed: { sight: cityRare, froms: [24] } },
   { level: 'level8', champion: jungle, sights: [jungleNight, jungleRare], retimed: { sight: jungleNight, froms: [] } }, // none had to move
   { level: 'level9', champion: sky, sights: [skyNight, skyRare], retimed: { sight: skyNight, froms: [26.8] } },
@@ -215,10 +215,10 @@ describe('champions (#2648)', () => {
     expect(fight.takes(0)).toBe(false)
     const king = createFight(inferno)
     king.tick(0)
-    for (let n = 0; n < 2; n++) king.hit(0)
+    king.hit(0)
     expect(king.takes(0)).toBeUndefined()
     expect(king.takes(1)).toBe(true)
-    expect(king.state.left).toBeCloseTo(5 / 7)
+    expect(king.state.left).toBeCloseTo(4 / 5)
     king.tick(inferno.seconds)
     expect(king.takes(1)).toBeUndefined()
     expect(king.state).toMatchObject({ beaten: false, end: 0 })

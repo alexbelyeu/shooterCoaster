@@ -9,20 +9,24 @@ const ROCK = '#4a2414'
 const LAVA = '#ff5a1a'
 const EYE = '#ffe25a'
 
+/** His distance, size and moves against his modelled size: nearer than the golems that took a beginner's shots at him (#3331). */
+const NEAR = 0.5
+
 const box = (color: string, at: [number, number, number], size: [number, number, number], turn = 0) =>
   painted(new THREE.BoxGeometry(...size), color, at, [0, 0, turn])
 
-/** The bearers across the litter's pole. Seven hits in all: the golems that wade past in front of him take their share of the shots. */
-const BEARERS: readonly ChampionTarget[] = [2, 1, 2, 2].map((hits, i) => ({ x: 60 * i - 90, y: -72, radius: 31, hits }))
+/** The bearers across the litter's pole. Five hits in all: a beginner's one a second beats him (#3331). */
+const BEARERS: readonly ChampionTarget[] = [1, 1, 2, 1].map((hits, i) => ({ x: 60 * i - 90, y: -72, radius: 31, hits }))
 
 /** A king of the golems too grand to walk (#2648): four imps carry his throne. Each one shot tips it his way, and the last drops him. */
 export const champion: Champion = {
   label: 'Dethroned!',
-  from: 25.8,
-  seconds: 4.5, // its window ends before the phoenix's rise (`rareSight.ts`)
-  ahead: 290,
+  from: 25,
+  seconds: 5.3, // its window ends before the phoenix's rise (`rareSight.ts`)
+  ahead: 290 * NEAR,
   tempo: 0,
-  up: 25,
+  up: 25 * NEAR,
+  clear: 120 * NEAR,
   targets: BEARERS,
   build: () => [
     sunShaded(
@@ -68,7 +72,8 @@ export const champion: Champion = {
       imp.rotation.z = 0.12 * step + 9 * gone
     }
     // Up out of the lava as they come, off to the right if they get away.
-    body.position.set(end >= 0 ? 420 * away : 0, (end < 0 ? -260 * away : 0) - 9 * down - 330 * fall * fall, 0)
+    body.position.set(end >= 0 ? 420 * away : 0, (end < 0 ? -260 * away : 0) - 9 * down - 330 * fall * fall, 0).multiplyScalar(NEAR)
+    body.scale.setScalar(NEAR)
     body.rotation.z = 0.0028 * tip + 0.03 * jolt + 1.6 * fall
   },
   blast: { reach: 2, targets: 4 },

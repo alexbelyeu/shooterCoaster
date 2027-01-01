@@ -1,0 +1,2 @@
+- `src/levels/environments/biomes/volcanic/champion.ts`: the golem king rides at half his distance and size (`NEAR`): further off, golems and drakes nearer than him took a beginner's shots. He must be gone by 32 s, when the phoenix rises (#3331).
+- `src/levels/environments/biomes/gym/champion.ts`: the rat hangs at half his distance and size (`NEAR`) and must be gone by 30.3 s, when the ride's look leaves an upright phone's frame of him. A strong player beats him by 27.6 s, so a dust bunny at 30 s (`HUNG_DUST`) fills the second before the drop off the Shield (#3331).

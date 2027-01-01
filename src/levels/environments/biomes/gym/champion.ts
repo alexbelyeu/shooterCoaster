@@ -7,15 +7,19 @@ const FUR = '#4a4468'
 const PINK = '#ff7fa0'
 const CREAM = '#fff0d0'
 
+/** His distance, size and moves against his modelled size: nearer than the dust that took a beginner's shots at him (#3331). */
+const NEAR = 0.5
+
 /** Where each hit's chalk lands on him, in the order they come. */
-const CHALK = [[-32, 74], [30, 24], [4, 92], [-38, 20], [42, 66], [0, 6], [-8, 60]]
+const CHALK = [[-32, 74], [30, 24], [4, 92], [-38, 20], [42, 66]]
 
 /** A rat in the biggest chalk bag in the gym (#2655): every hit claps more chalk on him and swells his nose, till he sneezes himself out of it. */
 export const champion: Champion = {
   label: 'Bless You!',
-  from: 25.4, // the last climber gone out of view as he comes; done before the fire alarm
-  seconds: 4,
-  ahead: 270,
+  from: 24.8,
+  seconds: 5.4, // a beginner's five hits (#3331); from 30.3 s an upright phone's look leaves him
+  ahead: 270 * NEAR,
+  clear: 120 * NEAR,
   tempo: 2,
   up: 0,
   targets: [{ x: 0, y: 10, radius: 90, hits: CHALK.length }],
@@ -45,7 +49,7 @@ export const champion: Champion = {
     sunShaded(paintedBall(PINK, [0, 0, 0], [11, 10, 10])),
     ...CHALK.map(([x, y]) => paintedBall('#ffffff', [x, y, 34], [21, 18, 18])),
   ],
-  pose({ children, position, rotation }, { age, phase, left, jolt, fall, away }) {
+  pose({ children, position, rotation, scale }, { age, phase, left, jolt, fall, away }) {
     const [bag, rat, nose] = children
     const full = 1 - left
     bag.position.y = -700 * fall * fall
@@ -63,7 +67,8 @@ export const champion: Champion = {
     rotation.x = lean + 0.3 * jolt - 0.4 * full
     // Let down on his rope from the roof, on under the beam before the alarm, and hauled back up.
     const up = 420 * away * away + 70 * Math.max(0, 1 - age) - 55 * THREE.MathUtils.smoothstep(age, 1.1, 1.7)
-    position.set(5 + 14 * Math.sin(phase), up * Math.cos(lean), up * Math.sin(lean))
+    position.set(5 + 14 * Math.sin(phase), up * Math.cos(lean), up * Math.sin(lean)).multiplyScalar(NEAR)
+    scale.setScalar(NEAR)
     rotation.z = 0.06 * Math.sin(phase)
   },
   burst: nightBurst(['#ffffff', CREAM], 'chalk', { up: 30 }),
