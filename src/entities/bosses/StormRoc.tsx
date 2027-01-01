@@ -40,9 +40,9 @@ import {
   ROCK_KEEL, ROC_NIGHT, nightHold, rockGlow,
 } from './stormRocMotion.hot'
 
-/** Its sails' shudder: each wing's pitch per unit of `RocPose.flap`. */
 /** Where a bolt is aimed: passed whole, `ROC_THROW` would ship as an object (#3328). */
 const THROW_AIM = { side: ROC_THROW.side, drop: ROC_THROW.drop }
+/** Its sails' shudder: each wing's pitch per unit of `RocPose.flap`. */
 const SAIL_SHUDDER = 0.14
 /** Ball lightning leaves its core this far in front of it. */
 const BOLT_FROM = new THREE.Vector3(0, ROC_LAYOUT.chestGem[1], ROC_LAYOUT.chestGem[2] + 110)

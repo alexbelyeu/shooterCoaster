@@ -28,7 +28,7 @@ import { firstSlot, pickPerch, type Perch, type PerchConfig, type PerchInput } f
 import { flatForward } from './bossAim.hot'
 import { approachAngle, smooth, windowAmount } from './bossCycle.hot'
 import {
-  LAKE_HEAT, TITAN_BEAT, TITAN_BREAK_POINTS, TITAN_DEFEAT, TITAN_HEAVE, TITAN_NEAR_PERCH, TITAN_PERCH, TITAN_PHONE_FIRST_PERCH, TITAN_PHONE_PERCH, TITAN_PHONE_PLUNGE, TITAN_PHONE_STRIDE, TITAN_PLUNGE, TITAN_RISE, TITAN_THROWS, TITAN_WADE, crackGlow, defeatHeat, defeatSink, openPulse,
+  BEAT_WINDOW, LAKE_HEAT, TITAN_BREAK_POINTS, TITAN_DEFEAT, TITAN_HEAVE, TITAN_NEAR_PERCH, TITAN_PERCH, TITAN_PHONE_FIRST_PERCH, TITAN_PHONE_PERCH, TITAN_PHONE_PLUNGE, TITAN_PHONE_STRIDE, TITAN_PLUNGE, TITAN_RISE, TITAN_THROWS, TITAN_WADE, crackGlow, defeatHeat, defeatSink, openPulse,
   poundAmount, poundBetween, riseOffset, strideAngle, titanShut, wadeStep, type Point2,
 } from './titanMotion.hot'
 import { SURGE, SURGE_NIGHT, crownCrusted, crownHeat, crustedGap, followLook, rideDepth, startSurge, surgeCrest, surgeSide, surgeDue, surgeHeat, surgeStep, type Surge } from './titanSurge.hot'
@@ -274,7 +274,7 @@ export default function MagmaTitan(props: BossProps) {
       const climbing = age - riseFrom < riseS * TITAN_RISE.openShare
       shutOnBeat(frame, heartLive, climbing || plunging)
       const pound = fighting ? poundAmount(age) : 0
-      const open = fighting ? windowAmount(TITAN_BEAT, age) : 0
+      const open = fighting ? windowAmount(BEAT_WINDOW, age) : 0
       if (fighting && poundBetween(age - dt, age)) {
         shake(POUND_TRAUMA)
         throwCompany(TITAN_THROWS.pound, root)
