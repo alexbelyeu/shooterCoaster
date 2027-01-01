@@ -40,6 +40,13 @@ const SECOND_LIFT_AT = 34
 const spares = (count: number) => onLook('balloon', 'line', 1, count, 600, 0, 40)
 
 /**
+ * Two for an upright phone over the start of the lift hill (#3307), between the opening row and the carousel's ring. Taken from the loop's way out, as the Barker's
+ * Call pays a fifth of the balloons' points: a count that isn't a multiple of five makes `maxScore` a fraction. Near the end of the list, so they move few other waves' seeded slots.
+ */
+const CLIMB_AT = 2
+const CLIMB_BALLOONS = onLook('balloon', 'line', 1, 2, 750, 0, 40)
+
+/**
  * On the turn that swings the Blimp out of sight (#3120), two to his right (#3146): in view
  * from 45.4 s until he is back (46.2 s). One he drifts in front of, or nearer than the wheel's last loose balloon (~520 off),
  * so that one is left over, costs a hit on him later and he falls up to 3 s late.
@@ -100,7 +107,7 @@ export const level1: LevelConfig = {
       { type: 'balloon', count: 8, spill: true, weight: 14 },
     ],
     boss: 'goldenBlimp',
-  }), [RAIL_RINGS_AT, { type: 'balloon', count: 5, formation: 'ring', formationOrigin: RAIL_RINGS }], [[TUNNEL_BALLOONS_AT], { type: 'balloon', count: 8, tunnel: true }], [[LOOP_UP_AT], { type: 'balloon', count: 8, waveLabel: 'Loop the Loop!', loop: 'up' }], [[LOOP_DOWN_AT], { type: 'balloon', count: 8, loop: 'down' }], [[LOOP_OUT_AT], { type: 'balloon', count: 9, loop: 'out' }], [[FAR_TURN_AT], FAR_TURN[0]], [[FAR_TURN_AT], FAR_TURN[1]], [[TURN_BALLOONS_AT], TURN_BALLOONS[0]], [[TURN_BALLOONS_AT], TURN_BALLOONS[1]], [[TOW_BALLOONS_AT], TOW_BALLOONS], [[CREST_AT], spares(2)], [[PICNIC_AT], spares(4)], [[SECOND_LIFT_AT], spares(2)]),
+  }), [RAIL_RINGS_AT, { type: 'balloon', count: 5, formation: 'ring', formationOrigin: RAIL_RINGS }], [[TUNNEL_BALLOONS_AT], { type: 'balloon', count: 8, tunnel: true }], [[LOOP_UP_AT], { type: 'balloon', count: 8, waveLabel: 'Loop the Loop!', loop: 'up' }], [[LOOP_DOWN_AT], { type: 'balloon', count: 8, loop: 'down' }], [[LOOP_OUT_AT], { type: 'balloon', count: 7, loop: 'out' }], [[FAR_TURN_AT], FAR_TURN[0]], [[FAR_TURN_AT], FAR_TURN[1]], [[TURN_BALLOONS_AT], TURN_BALLOONS[0]], [[TURN_BALLOONS_AT], TURN_BALLOONS[1]], [[TOW_BALLOONS_AT], TOW_BALLOONS], [[CREST_AT], spares(2)], [[PICNIC_AT], spares(4)], [[SECOND_LIFT_AT], spares(2)], [[CLIMB_AT], CLIMB_BALLOONS]),
   starThresholds: STAR_SHARES,
   environment: { treeCount: 120 },
 }

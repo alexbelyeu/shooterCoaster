@@ -1,0 +1,6 @@
+- `src/levels/configs/level1.ts`: `CLIMB_BALLOONS`, two at 2 s on the look, cover an upright phone's 4.1-4.5 s on every seed (#3307). They came out of the loop's way out (seven now); thinning the opening row or the carousel's ring opens a gap at 3 or 8 s instead. The balloons before the boss stay a multiple of five, as `barkerCallBonus` pays a fifth of their points and a fractional `maxScore` breaks the challenge link.
+- `src/levels/configs/level2.ts`: two of the crows of 1 s come at 0 s, or an upright phone has nothing at 2.1-2.8 s on some days; one crow at 25 s hangs at eye height for 26.8 s (#3307).
+- `src/levels/configs/level6.ts`: two dusts at 18 s and three at 19 s carry an upright phone from 19.9 to 21 s. They came from 26 and 30 s, the only stretch with dust to spare: fewer at 9, 12 or 33-35 s leaves more of the ride with one target (#3307).
+- `src/levels/configs/level7.ts`: one drone on the look at 0 s covers an upright phone at 2 s (#3307).
+- `src/levels/configs/shared.ts`: never give `withWavesAt` a wave at 0 s: `openingWave` mounts every wave up to the last one at 0 s as the ride starts, so the whole level would come at once. Put it in the paced list, with a small `weight` before it (#3307).
+- `src/levels/configs/level9.ts`: single kites 900 ahead at 32 and 36 s outlast the nearer ones, for an upright phone's 34.3 and 38.3 s (#3307).

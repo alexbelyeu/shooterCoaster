@@ -115,7 +115,7 @@ export const level7: LevelConfig = {
   description: "The power goes out, the drones don't",
   order: 7,
   biome: 'city',
-  // 165 drones (28 of them the Helicopter's escorts, 15 the fill rings, 5 Street Sweep's lead, 19 the stragglers, 12 the gap fillers, 3 the start line) and 22 bots, 2915, + 50 drones shot blind (the V's, the lift rings' and
+  // 165 drones (28 of them the Helicopter's escorts, 14 the fill rings, one at 2 s, 5 Street Sweep's lead, 19 the stragglers, 12 the gap fillers, 3 the start line) and 22 bots, 2915, + 50 drones shot blind (the V's, the lift rings' and
   // the drop rings' but their spotters, #1404), 500, + 2 repair drones and the 4 bots their kits rebuild (#1613), 130,
   // + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 4065, + tricks = 4625, + the champion = 4745, + the encore's prizes (#2695) = 4865
   maxScore: 165 * 15 + 22 * 20 + 50 * 10 + 2 * 25 + 60 + 60 + 400 + 16 * 35 + 40 * REPAIR.kits + CHAMPION.score + ENCORE_POINTS,
@@ -141,11 +141,13 @@ export const level7: LevelConfig = {
     waves: [
       // Each bot wave arrives with a repair drone over its street (#1613, `botRepair.hot.ts`): shot first, its bots stay down.
       { type: 'billboardBot', count: 12, waveLabel: 'Billboard Bots!', formationSpread: 4, within: [60, 1700], repairCrew: 1, weight: 0.4 },
-      { ...START_LINE, weight: 0.6 },
+      { ...START_LINE, weight: 0.01 },
+      // For an upright phone at 2 s (#3307), which the V reaches late. In the paced list: a 0 s wave after it would send every wave before it at the start (`openingWave`).
+      { ...onLook('hoverDrone', 'ring', 0.3, 1, 600, 0, 130), weight: 0.59 },
       { type: 'hoverDrone', count: 9, waveLabel: 'Drones Incoming!', formation: 'v', ...over(450, 120, 60, 3.2), spotter: true },
       { ...FILL_RING, ...over(450, 60, 130, 2) },
       { type: 'hoverDrone', count: 7, waveLabel: 'Surveillance Ring!', formation: 'ring', weight: 2.99, formationSpread: 2.5, spotter: true },
-      { ...FILL_RING, ...over(330, 120, 30, 1.4), weight: 0.01 },
+      { ...FILL_RING, ...over(330, 120, 30, 1.4), weight: 0.01, count: 2 },
       { type: 'hoverDrone', count: 8, waveLabel: 'Rooftop Patrol!', formation: 'ring', weight: 2, ...over(550, 60, 130, 1.4), spotter: true },
       { type: 'hoverDrone', count: 6, formation: 'ring', weight: 2.5, ...over(400, -60, 130, 2), spotter: true },
       { ...FILL_RING, ...over(280, -60, 90, 0.9), weight: 1.5 },
