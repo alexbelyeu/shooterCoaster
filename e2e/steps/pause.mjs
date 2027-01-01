@@ -2,6 +2,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { imageStats, looksBlank, waitFrames, waitVisible } from '../pageChecks.mjs'
+import { BROWSER_PHONE, BROWSER_PHONE_SIDE } from '../rideFigures.mjs'
 import { OUT, SEED, SHOT_TIMEOUT } from '../smokeConfig.mjs'
 import { NOT_LOADED, getStats, startLevelReady } from './level.mjs'
 import { rebindPause } from './menus.mjs'
@@ -268,7 +269,7 @@ export async function pauseCardLayout(page) {
 /** The longest turn line Pass the Gun writes on the card (`stageLine` in PauseScreen.tsx). */
 const LONGEST_TURN = 'WWW has the gun, turn 4 of 4'
 
-/** The pause card at its widest: a five-digit score under every level name, with the stars and with the longest turn line, on six phone sizes (#2582, #2588, #3252). */
+/** The pause card at its widest: a five-digit score under every level name, with the stars and with the longest turn line, on eight phone sizes (#2582, #2588, #3252, #3326). */
 export async function widestPauseCard(page) {
   const problems = []
   const { cards, ...was } = await page.evaluate((turn) => {
@@ -287,6 +288,8 @@ export async function widestPauseCard(page) {
     [568, 320],
     [667, 375],
     [844, 390, 'mobile-pause-landscape-widest.png'],
+    [BROWSER_PHONE.width, BROWSER_PHONE.height, 'mobile-pause-browser.png'],
+    [BROWSER_PHONE_SIDE.width, BROWSER_PHONE_SIDE.height, 'mobile-pause-browser-side.png'],
   ]) {
     await page.setViewportSize({ width, height })
     await waitFrames(page, 1, { minMs: 200, maxMs: 8000 })
