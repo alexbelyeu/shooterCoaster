@@ -5,7 +5,6 @@
 import type { HeightFunction as Ground } from '@/utils/terrainNoise'
 import { BLIMP_LAYOUT, blimpHullRadius } from './bossSpecs'
 import { BLIMP_WEAVE, weaveAcross, weaveUp } from './blimpMotion.hot'
-import { BLIMP_HANDOFF } from './blimpTow.hot'
 
 export const BLIMP_HOVER = {
   /** It rides with the coaster, `ahead` of the eye (a fixed boss would be behind the rider within seconds), crossing `side` each way over `crossSeconds`. */
@@ -32,7 +31,8 @@ export interface BlimpPose {
   /** Its local x in the world (`root.rotation.y`): the rider's right, so it flies broadside. */
   rx: number
   rz: number
-  pitch: number
+  /** Its lean about its long axis (`root.rotation.x`): under 0 its belly turns to the rider. */
+  lean: number
   roll: number
   /** `root.scale.y`: 1 aloft, less as it deflates on the ground. */
   squash: number
@@ -61,24 +61,22 @@ for (const s of [-1, 1]) {
 for (const x of [34, 72]) HULL_POINTS.push(x, -FIN, 0, x, 0, FIN, x, 0, -FIN)
 
 const BALLOON_POINTS: number[][] = []
-for (const [x, y] of balloons) BALLOON_POINTS.push([x, y - BALLOON_HALF[1], 0, x - BALLOON_HALF[0], y, 0, x + BALLOON_HALF[0], y, 0])
+for (const [x, y] of balloons) BALLOON_POINTS.push([x, y - BALLOON_HALF[1], 0, x - BALLOON_HALF[0], y, 0, x + BALLOON_HALF[0], y, 0, x, y, BALLOON_HALF[0], x, y, -BALLOON_HALF[0]])
 
-/** The least origin y with every local point in `points` `clearance` over `ground`, turned as three.js turns the root (Euler XYZ). */
+/** The least origin y with every local point in `points` `clearance` over `ground`, turned as three.js turns the root (Euler YXZ). */
 export function pointsFloor(points: readonly number[], ground: Ground, p: BlimpPose, clearance: number, dx = 0, dz = 0): number {
   const cr = Math.cos(p.roll)
   const sr = Math.sin(p.roll)
-  const cp = Math.cos(p.pitch)
-  const sp = Math.sin(p.pitch)
+  const cl = Math.cos(p.lean)
+  const sl = Math.sin(p.lean)
   let floor = -Infinity
   for (let i = 0; i < points.length; i += 3) {
     const ly = points[i + 1] * p.squash
     const lz = points[i + 2]
     const x1 = points[i] * cr - ly * sr
     const y1 = points[i] * sr + ly * cr
-    const wx = x1 * p.rx - lz * p.rz
-    const wz = x1 * p.rz + lz * p.rx
-    const wy = y1 * cp - wz * sp
-    floor = Math.max(floor, ground(p.x + dx + wx, p.z + dz + y1 * sp + wz * cp) + clearance - wy)
+    const z1 = y1 * sl + lz * cl
+    floor = Math.max(floor, ground(p.x + dx + x1 * p.rx - z1 * p.rz, p.z + dz + x1 * p.rz + z1 * p.rx) + clearance - y1 * cl + lz * sl)
   }
   return floor
 }
@@ -127,36 +125,14 @@ export const BALLOONS_X = -150
 /** Then the gondola sits this far beside the rider's line of sight, so the grapple's hook near the car doesn't cover its target (#1889). */
 const GONDOLA_ASIDE = 80
 
-/** The local x midway between the outermost of its gas cells and gondola still up; beaten, the side it crashes on. */
-function hullPartsX(hp: readonly number[]): number {
-  const gondola = hp[balloons.length + cells.length] > 0
-  let low = gondola ? hullX : Infinity
-  let high = gondola ? hullX : -Infinity
-  for (let i = 0; i < cells.length; i++) {
-    if (hp[balloons.length + i] <= 0) continue
-    low = Math.min(low, cells[i][0])
-    high = Math.max(high, cells[i][0])
-  }
-  return low > high ? hullX - BLIMP_HANDOFF.side : (low + high) / 2
-}
-
-/**
- * Local x an upright tablet centres as it settles (#3240), towards the tail so the hull comes down right of the hill: less far
- * once its left cell is gone, or its right one is off the edge.
- */
-const LOW_CENTRE = { leftCell: 40, rest: 120 } as const
-
 /**
  * Local x it centres in the view on its tow place. `balloonsX` is its crossing's (`lineEndX` for a narrow view or as
- * it settles), or null with none left; `settling` holds from just before the set-down on: over the hill left of the track
- * the blimp would sit above a wide frame (`BLIMP_HANDOFF`), while a narrow one is tall enough for it but loses its right
- * cell off the edge if the hull stands aside (#3015); `low` is an upright tablet's (`LOW_CENTRE`).
+ * it settles), or null with none left: then the middle of its hull as it settles, turned and near enough for both gas
+ * cells to fit an upright phone (`BELLY_DOWN`, #3329).
  */
-export function towCentre(balloonsX: number | null, narrow: boolean, settling: boolean, hp: readonly number[], low = false): number {
+export function towCentre(balloonsX: number | null, narrow: boolean, settling: boolean): number {
   if (balloonsX !== null) return narrow || settling ? balloonsX : (balloonsX + BALLOONS_X) / 2
-  if (!settling) return hullX + GONDOLA_ASIDE
-  if (low) return hp[balloons.length] > 0 ? LOW_CENTRE.leftCell : LOW_CENTRE.rest
-  return narrow ? hullPartsX(hp) : hullX - BLIMP_HANDOFF.side
+  return settling ? hullX : hullX + GONDOLA_ASIDE
 }
 
 /**

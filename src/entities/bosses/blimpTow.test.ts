@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
 import { BLIMP_PRIZE } from '@/levels/scoring'
 import { BLIMP_HATCH } from './blimpMotion.hot'
-import { CREW_LOBS, flyBeat, BLIMP_HOOK, grappleReach, hookPoint, stretchGrapple } from './blimpTow.hot'
+import { BELLY_DOWN, CREW_LOBS, flyBeat, BLIMP_HOOK, grappleReach, hookPoint, stretchGrapple } from './blimpTow.hot'
 
 describe('the grapple before the catch (#1888)', () => {
   const from = 0.87
@@ -54,9 +54,9 @@ describe('the grapple before the catch (#1888)', () => {
 })
 
 describe('the fight over the tow changes as it goes (#2359)', () => {
-  const beatAt = (u: number, weight = 1, centre = 0) => {
+  const beatAt = (u: number, weight = 1, centre = 0, low = 0) => {
     const at = new THREE.Vector3()
-    const turn = flyBeat(at, u, weight, 0, -1, centre)
+    const turn = flyBeat(at, u, weight, 0, -1, centre, low, low * BELLY_DOWN.turn)
     return { ahead: -at.z, up: at.y, right: at.x, turn }
   }
 
@@ -85,6 +85,13 @@ describe('the fight over the tow changes as it goes (#2359)', () => {
       last = b
     }
     expect(beatAt(0.6, 0).ahead).toBeCloseTo(0)
+  })
+
+  it('comes down near and turned for the set-down, whatever beat it is on (#3329)', () => {
+    for (const u of [0.6, 0.75, 1]) {
+      const b = beatAt(u, 1, 0, 1)
+      expect([b.ahead, b.up, b.turn]).toEqual([BELLY_DOWN.ahead, BELLY_DOWN.up, BELLY_DOWN.turn].map((v) => expect.closeTo(v)))
+    }
   })
 
   it('turns about the point the rider looks at', () => {

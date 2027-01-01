@@ -60,16 +60,16 @@ export function crippledPitch(since: number): number {
 }
 
 /**
- * The hand-off back onto the rails (#1890). From `lowers` units before the tow's end the carrier swings its hull to `side`
- * units right of the rider's line of sight and comes down to `clearance` over the ground: the drop off the tow's end pitches
- * the view about 25° down, and over the hill left of the track, at its flying clearance, it would sit above the frame. From
+ * The hand-off back onto the rails (#1890). From `lowers` units before the tow's end the Golden Blimp comes down to
+ * `clearance` over the ground (`BELLY_DOWN`): the drop off the tow's end pitches the view about 25° down, and at its flying
+ * clearance it would sit above the frame. From
  * the second the car touches the rails the hook holds it `hold` s more, then opens and its line whips `whipUp` units up and
- * away towards the blimp as it reels in over `whipSeconds`. Beaten, the blimp then drifts `back` towards the rider as it
+ * away towards the blimp as it reels in over `whipSeconds`. Beaten, the blimp then drifts `on` ahead as it
  * falls (time constant `driftTau`) and crashes there: in level 1's finale, clear of the rails
  * and in the view while the car rides on to its turn home (`blimpMotion.test.ts`). Not beaten,
  * the Golden Blimp stays on its tow place and leads the car home (#3024), and the carrier climbs away at `climb` units a second squared.
  */
-export const BLIMP_HANDOFF = { lowers: 90, side: 150, clearance: 5, hold: 0.4, whipSeconds: 0.6, whipUp: 60, back: 150, driftTau: 0.7, climb: 50 } as const
+export const BLIMP_HANDOFF = { lowers: 140, clearance: 5, hold: 0.4, whipSeconds: 0.6, whipUp: 60, on: 100, driftTau: 0.7, climb: 50 } as const
 
 /** How far through the whip `since` s after the set-down: 0 still held … 1 reeled in. Fast at first, a whip's crack. */
 export function whipProgress(since: number): number {
@@ -77,7 +77,7 @@ export function whipProgress(since: number): number {
   return 1 - (1 - u) * (1 - u)
 }
 
-/** How much of its drift (`back`) a crashing blimp has made, `sinceFall` s after it began to fall: 0 … 1. */
+/** How much of its drift (`on`) a crashing blimp has made, `sinceFall` s after it began to fall: 0 … 1. */
 export function crashDrift(sinceFall: number): number {
   return sinceFall <= 0 ? 0 : 1 - Math.exp(-sinceFall / BLIMP_HANDOFF.driftTau)
 }
@@ -100,7 +100,7 @@ export const CREW_LOBS = [2, 2.2, 2.4, 5, 5.2, 5.4, 6.4, 6.8, 7.2, 7.6] as const
  * How it fights to shake the car off (#2359), by the share of the tow ridden: [share, units further ahead, higher, to the
  * right, radians its nose turns away from the rider], eased between. It hauls the car away on its tow place, swoops in close
  * across the view, climbs off with its tail to the rider, then drops low in front of the car, swinging its broadside past, and is on its tow
- * place again for the set-down (`BLIMP_HANDOFF`). Only it moves: the car's own swing is the track's (`rideComfort.ts`).
+ * place again as `BELLY_DOWN` takes over for the set-down. Only it moves: the car's own swing is the track's (`rideComfort.ts`).
  */
 export const TOW_BEATS = [
   [0.05, 0, 0, 0, 0],
@@ -111,20 +111,28 @@ export const TOW_BEATS = [
   [0.87, 0, 0, 0, 0],
 ] as const
 
-/** Moves `at`, a blimp's tow place (`towAnchor`, its local x `centre` in the view), by its beat at share `u`, `weight` of it; returns its turn. */
-export function flyBeat(at: THREE.Vector3, u: number, weight: number, hx: number, hz: number, centre: number): number {
+/**
+ * The Golden Blimp sets the car down and leads it home from here (#3329), in the terms of `TOW_BEATS`: near, skimming the lawn,
+ * leaning its belly to the rider, so it flies lower still and its cells and gondola face him, and, its balloons gone, turned off the
+ * hill. On its tow place the rider's dipped view left it behind the score and its own bar.
+ */
+export const BELLY_DOWN = { ahead: -260, up: -200, turn: 0.7, lean: -0.9 } as const
+
+/** Moves `at`, a blimp's tow place (`towAnchor`, its local x `centre` in the view), by its beat at share `u`, `weight` of it, `low` of the way to `BELLY_DOWN` with `veer` of turn there; returns its turn. */
+export function flyBeat(at: THREE.Vector3, u: number, weight: number, hx: number, hz: number, centre: number, low: number, veer: number): number {
   let i = 1
   while (i < TOW_BEATS.length - 1 && u > TOW_BEATS[i][0]) i++
   const a = TOW_BEATS[i - 1]
   const b = TOW_BEATS[i]
   const k = THREE.MathUtils.smoothstep(u, a[0], b[0])
-  const m = (1 - k) * weight
-  const n = k * weight
-  const turn = a[4] * m + b[4] * n
+  const held = weight * (1 - low)
+  const m = (1 - k) * held
+  const n = k * held
+  const turn = a[4] * m + b[4] * n + veer
   // It turns about `centre`, so that stays where the rider is looking.
   const across = a[3] * m + b[3] * n + centre * (1 - Math.cos(turn))
-  const along = a[1] * m + b[1] * n - centre * Math.sin(turn)
-  at.set(at.x + hx * along - hz * across, at.y + a[2] * m + b[2] * n, at.z + hz * along + hx * across)
+  const along = a[1] * m + b[1] * n + BELLY_DOWN.ahead * low - centre * Math.sin(turn)
+  at.set(at.x + hx * along - hz * across, at.y + a[2] * m + b[2] * n + BELLY_DOWN.up * low, at.z + hz * along + hx * across)
   return turn
 }
 
