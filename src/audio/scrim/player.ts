@@ -150,7 +150,7 @@ export function playScore(id: string, from = 0): void {
   if (current) fadeOut(current)
   const start = now() + SCORE_START_DELAY_S
   const bus = openMusicBus(busName(id), start)
-  const synth = createSynth(coreFor(audioContext()), bus.gain, { voicing: 'game' })
+  const synth = createSynth(coreFor(audioContext()), bus.gain)
   // The intro plays every layer; the loop opens on the game's intensity.
   const intensity = from < song.intro.dur ? MAX_INTENSITY : targetIntensity
   const track: Track = {

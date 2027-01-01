@@ -147,6 +147,9 @@ voice march  brass  vol=0.44 pan=-0.25 layer=chain50
 Every instrument the synth plays. `src/audio/scrim/palette.test.ts` checks this list
 against the synth and the compiler both ways, and the ranges below against `lintRanges`.
 
+`oboe`, `bassoon`, `rain`, `clave`, `guiro` and `tomhi` are in `src/audio/scrim/spareInstruments.ts`, which only
+`npm run audio:render` loads: a game score that uses one moves it to `synth.ts` first (`scores.test.ts` checks).
+
 From Scrimshaw, unchanged (`reference/scrimshaw-llm-prompt.md` says what each one is;
 their ranges are in `scrim/lint.ts`):
 
