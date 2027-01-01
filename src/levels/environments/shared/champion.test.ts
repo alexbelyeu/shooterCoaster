@@ -51,10 +51,10 @@ const CHAMPIONS = [
   { level: 'level4', champion: arctic, beginner: true, sights: [arcticNight, arcticRare], retimed: [{ sight: arcticRare, froms: [24.8] }] },
   { level: 'level5', champion: inferno, sights: [infernoNight, infernoRare], retimed: [{ sight: infernoRare, froms: [32] }] },
   { level: 'level6', champion: gym, sights: [gymNight, gymRare] },
-  { level: 'level7', champion: city, sights: [cityRare], retimed: [{ sight: cityRare, froms: [24] }] },
+  { level: 'level7', champion: city, beginner: true, sights: [cityRare], retimed: [{ sight: cityRare, froms: [24] }] },
   { level: 'level8', champion: jungle, beginner: true, sights: [jungleNight, jungleRare], retimed: [{ sight: jungleNight, froms: [] }] }, // none had to move
-  { level: 'level9', champion: sky, sights: [skyNight, skyRare], retimed: [{ sight: skyNight, froms: [26.8] }] },
-  { level: 'level10', champion: mine, sights: [mineRare], retimed: [{ sight: mineRare, froms: [29.4] }] },
+  { level: 'level9', champion: sky, beginner: true, sights: [skyNight, skyRare], retimed: [{ sight: skyNight, froms: [28.3] }] },
+  { level: 'level10', champion: mine, beginner: true, sights: [mineRare], retimed: [{ sight: mineRare, froms: [30.3] }] },
 ]
 
 /** A level's ride: its rails (tunnels on them), the rider's frame at level second `t`, and how far he has ridden. */
@@ -212,7 +212,7 @@ describe('champions (#2648)', () => {
     expect(fight.takes(0)).toBeUndefined()
     fight.tick(0.1)
     expect(fight.takes(0)).toBe(true)
-    fight.tick(1.7)
+    fight.tick(1.2)
     expect(fight.takes(0)).toBe(false)
     const king = createFight(inferno)
     king.tick(0)
