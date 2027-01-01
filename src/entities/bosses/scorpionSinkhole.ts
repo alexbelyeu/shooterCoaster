@@ -69,8 +69,13 @@ export const PLOUGH_HARM = 0.4
 /** The stinger's hits kept back `t` s into the furrow (#2424): a gun faster than three hits a second finds it shut in between, so it lasts a phone's long wait and still falls in the sinkhole. */
 export const ploughSpare = (t: number) => Math.max(2.5, 9 - 1.5 * t)
 
-/** What a shot takes off the stinger in a sinkhole open from `from`, for a scorpion that burrowed at `ridden` (#3233): a late rider had no furrow to shoot at and has less of the hole. */
-export const holeHarm = (ridden: number, from: number) => Math.min(2, 1 + Math.max(0, ridden - from) / 0.02)
+/** What a shot takes off the stinger in the second of `HOLES`: four shots for the whole of it, as a beginner at one a second has six seconds there (#3359). */
+const LAST_HOLE_HARM = 2.5
+
+/** What a shot takes off the stinger in `HOLES[hole]`, for a scorpion that burrowed at `ridden` (#3233): a late rider had no furrow to shoot at and has less of the hole. */
+export function holeHarm(hole: 0 | 1, ridden: number, view: 0 | 1): number {
+  return hole ? LAST_HOLE_HARM : Math.min(2, 1 + Math.max(0, ridden - HOLES[0].fromT[view]) / 0.02)
+}
 
 /** How deep it is: `sunk` 0..1 of its burrow, `sinceDive` s after it dived for the sinkhole (< 0: not yet); `under` when it goes from hole to hole. */
 export function sinkDepth(sunk: number, sinceDive: number, under: boolean): number {

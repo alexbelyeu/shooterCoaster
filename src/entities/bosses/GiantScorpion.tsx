@@ -245,7 +245,7 @@ export default function GiantScorpion(props: BossProps) {
     let diveFrom = -1
     let inFunnel = false
     /** Which of `HOLES` (#2335). */
-    let holeAt = 0
+    let holeAt: 0 | 1 = 0
     /** Out of the first hole for the second, deep under and shut. */
     let between = false
     /** What a shot takes off its stinger in the sinkhole (`holeHarm`). */
@@ -376,7 +376,7 @@ export default function GiantScorpion(props: BossProps) {
         throat.z = lastZ
         stand.on = false
         holeAt = firstHole(ridden, view)
-        harm = holeHarm(ridden, HOLES[holeAt].fromT[view])
+        harm = holeHarm(holeAt, ridden, view)
       }
       const waiting = fighting && burrowFrom >= 0
       // Its second chance (#2335): the ride past the first hole, it burrows again there (so after `diveFrom`), the hole closing, for the second.
@@ -384,6 +384,7 @@ export default function GiantScorpion(props: BossProps) {
         if (burrowFrom <= diveFrom) burrowFrom = age
         if (age >= burrowFrom + SINKHOLE.diveS) {
           holeAt = 1
+          harm = holeHarm(holeAt, ridden, view)
           between = true
           inFunnel = false
           diveFrom = funnelOpen = -1

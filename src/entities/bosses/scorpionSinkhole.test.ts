@@ -144,9 +144,17 @@ describe('scorpionSinkhole', () => {
   it('falls in five shots to a rider who broke its claws 2.5 s late, in nine to one on time (#3233)', () => {
     const stinger = GIANT_SCORPION.weakPoints.find((w) => w.id === 'stinger')!
     const [from] = HOLES[0].fromT
-    expect(Math.ceil(stinger.hp / holeHarm(from - 0.02, from))).toBe(9)
-    expect(Math.ceil(stinger.hp / holeHarm(from + 0.0195, from))).toBe(5)
-    expect(holeHarm(1, from)).toBe(2)
+    expect(Math.ceil(stinger.hp / holeHarm(0, from - 0.02, 0))).toBe(9)
+    expect(Math.ceil(stinger.hp / holeHarm(0, from + 0.0195, 0))).toBe(5)
+    expect(holeHarm(0, 1, 0)).toBe(2)
+  })
+
+  it('falls to one hit a second in the last hole, wide or upright, with a second and a half to spare (#3359)', () => {
+    const stinger = GIANT_SCORPION.weakPoints.find((w) => w.id === 'stinger')!
+    for (const view of [0, 1] as const) {
+      const upAt = reaches(HOLES[1].fromT[view]) + SINKHOLE.diveS
+      expect(upAt + Math.ceil(stinger.hp / holeHarm(1, 0.92, view)), `view ${view}`).toBeLessThan(RUN_SECONDS - 1.5)
+    }
   })
 
   it('opens from the dive', () => {
