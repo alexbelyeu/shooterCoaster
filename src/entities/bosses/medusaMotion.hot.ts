@@ -39,12 +39,18 @@ export function bodyPlacement(age: number, lean: number, duck: number, out: { y:
 
 /**
  * How far across (her units, + to the rider's right) she comes to hold her face on a narrow view: its middle at `x` across it (NDC),
- * `distance` from the eye (her units), `halfWidth` the view's half width per unit of distance.
+ * `distance` from the eye (her units), `halfWidth` the view's half width per unit of distance, `prowl` the side she prowls to (`prowlSide`).
  */
-export function craneAcross(x: number, distance: number, halfWidth: number): number {
+export function craneAcross(x: number, distance: number, halfWidth: number, prowl = 0): number {
   const { within, most } = MEDUSA_CRANE
-  const past = x - Math.max(-within, Math.min(within, x))
+  const past = x - (prowl * within || Math.max(-within, Math.min(within, x)))
   return Math.max(-most, Math.min(most, -past * distance * halfWidth))
+}
+
+/** The side of a narrow view she prowls to at `age` seconds of a night's fight: -1 left, 1 right, 0 none (`MEDUSA_CRANE.prowlAt`). */
+export function prowlSide(age: number): number {
+  const [left, right, until] = MEDUSA_CRANE.prowlAt
+  return age < left || age >= until ? 0 : age < right ? -1 : 1
 }
 
 /** How much further out of the star she stands (her units, negative drawn back) at `age` seconds of her fight, `staring` once her side snakes are shot. */
