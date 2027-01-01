@@ -54,7 +54,8 @@ const SOLID = {
       vColor *= mix(1.0, max(bright, 0.06) / bright, big);
       if (body > 1.5) transformed = 0.5 * (body > 2.5 ? position / dot(abs(position), vec3(1.0)) : normalize(position));
       else if (body < 1.0) transformed = mix(position, 0.5 * normalize(position), big);
-      vColor *= mix(1.0, 0.8 + 0.4 * normalize(mat3(instanceMatrix) * transformed).y, body < 1.0 ? big : 1.0);
+      float lit = 0.8 + 0.4 * normalize(mat3(instanceMatrix) * transformed).y;
+      vColor *= body < 1.0 ? mix(1.0, min(lit, 1.0), big) : lit;
     }`,
 }
 
