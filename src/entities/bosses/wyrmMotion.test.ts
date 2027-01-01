@@ -1,15 +1,20 @@
 import { describe, expect, it } from 'vitest'
 import { createEchoPings, emitPing } from '@/combat/echo'
+import type { Point3 } from '@/utils/vec3'
 import { MINE_WYRM } from './bossSpecs'
+import { HEAD_RADIUS, SEGMENT_RADIUS } from './wyrmAssets'
 import { COIL_BEATS, COIL_LUNGE, COIL_RISE } from './wyrmCoil.hot'
 import {
-  HEART_WEAVE, HUNT_PERIOD, Stage, WYRM_FRAME, WYRM_HEAR, WYRM_HEART, WYRM_HUNT, WYRM_RISE, biteBetween, clampToFrame, crystalsShut,
-  earFlare, heartLight, heartWeave, huntAt, lungeReach, pickLungeTarget, rearAmount, sinkDepth, tellBegan, type HuntState,
+  CRYSTAL_SEGMENTS, HEART_WEAVE, HUNT_PERIOD, Stage, WYRM_FRAME, WYRM_HEAR, WYRM_HEART, WYRM_HUNT, WYRM_RISE, archAmount, archWay, biteBetween, bodyBends, bodyPoint,
+  clampToFrame, crystalsShut,
+  earFlare, heartLight, heartWeave, huntAt, lungeReach, pickLungeTarget, rearAmount, segmentGirth, segmentT, sinkDepth, tailAt, tellBegan, type HuntState,
 } from './wyrmMotion.hot'
 
 const hunt = (age: number): HuntState => huntAt({ stage: Stage.Idle, k: 0, cycle: -1 }, age)
 const cam = { x: 0, y: 200, z: 0 }
 const north = { x: 0, z: -1 }
+/** Its head's middle to its first segment (`MineWyrm.tsx`). */
+const NECK = SEGMENT_RADIUS * 0.9
 
 describe('mine wyrm motion', () => {
   it('hunts in a cycle: waits, rears, strikes, bites, draws back, dives', () => {
@@ -31,6 +36,45 @@ describe('mine wyrm motion', () => {
     for (let i = 0; i < steps; i++) if (!crystalsShut(hunt(WYRM_HUNT.first + (i / steps) * HUNT_PERIOD))) open++
     expect(open / steps).toBeGreaterThan(0.75)
     expect(crystalsShut(hunt(WYRM_HUNT.first + HUNT_PERIOD - WYRM_HUNT.diveS / 2))).toBe(true)
+  })
+
+  /** How far past his head's middle, as the rider sees it, each back crystal stands with his head at a strike's end for `aim`. */
+  const crystalsPastHead = (aim: Point3, tail: number, arch: number) => {
+    const head = clampToFrame({ ...aim }, cam, north)
+    const away = Math.hypot(head.x, head.y - cam.y, head.z)
+    const face = { x: -head.x / away, y: (cam.y - head.y) / away, z: -head.z / away }
+    const neck = { x: head.x - face.x * NECK, y: head.y - face.y * NECK, z: head.z - face.z * NECK }
+    const [root, b, c, p] = Array.from({ length: 4 }, () => ({ x: 0, y: 0, z: 0 }))
+    tailAt(root, cam, north, tail, () => 0)
+    bodyBends(b, c, root, neck, face, north, archWay({ right: 0, up: 0 }, head, cam, north, tail), arch)
+    return CRYSTAL_SEGMENTS.map((i) => {
+      bodyPoint(p, root, b, c, neck, segmentT(i))
+      p.y += SEGMENT_RADIUS * segmentGirth(i) * 0.95
+      const along = -(p.x * face.x + (p.y - cam.y) * face.y + p.z * face.z)
+      return (Math.sqrt(p.x ** 2 + (p.y - cam.y) ** 2 + p.z ** 2 - along ** 2) / along) * away
+    })
+  }
+
+  it('arches its back clear of its head in a strike, at the car or at an echo, so no crystal hides behind it (#3297)', () => {
+    const echoes = [cam, { x: 0, y: 550, z: -900 }, { x: 60, y: 260, z: -900 }, { x: -700, y: 300, z: -900 }, { x: 700, y: 300, z: -1200 }, { x: 0, y: 150, z: -1300 }]
+    for (const aim of echoes) for (const tail of [-1, 1]) {
+      expect(Math.min(...crystalsPastHead(aim, tail, 1))).toBeGreaterThan(HEAD_RADIUS)
+    }
+    expect(Math.max(...crystalsPastHead(cam, 1, 0))).toBeLessThan(HEAD_RADIUS)
+  })
+
+  it('opens a missed crystal again within 1.5 s: only its dive takes one away, its back up before a strike and to the end of it (#3297)', () => {
+    let arch = 0
+    let gone = 0
+    let longest = 0
+    for (let t = WYRM_HUNT.first; t < WYRM_HUNT.first + 3 * HUNT_PERIOD; t += 1 / 60) {
+      const h = hunt(t)
+      arch = archAmount(arch, h, 1 / 60)
+      const behindHead = h.stage >= Stage.Lunge && h.stage <= Stage.Back && arch < 0.9
+      gone = crystalsShut(h) || behindHead ? gone + 1 / 60 : 0
+      longest = Math.max(longest, gone)
+    }
+    expect(longest).toBeLessThan(1.5)
   })
 
   it('bites once a hunt and latches what it heard once a tell', () => {
