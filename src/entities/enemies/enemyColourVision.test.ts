@@ -245,10 +245,10 @@ function moonlitFeather(paint: string, birdMoon: number, share: number): number 
 }
 
 /** A feather beside the car by day with no sun on it, as `FEATHER_LIGHT_APPLY` draws it; `share` is what its plane takes of the light. */
-function shadedFeather(paint: string, { wash, own }: birds.FeatherShade, share: number): number {
-  const lit = (w: number, feather: number) => (w + own * feather * (1 - 0.8 * feather)) * share
+function shadedFeather(paint: string, shade: birds.FeatherShade, share: number): number {
+  const lit = (w: number, feather: number) => (w + shade.w * feather * (1 - 0.8 * feather)) * share
   const [r, g, b] = hexToLinear(hex(paint))
-  return linearToHex([lit(wash.r, r), lit(wash.g, g), lit(wash.b, b)])
+  return linearToHex([lit(shade.x, r), lit(shade.y, g), lit(shade.z, b)])
 }
 
 const lightness = (c: number) => linearToOklab(hexToLinear(c))[0]
@@ -280,10 +280,10 @@ describe.each([
 })
 
 describe.each([
-  ['crow', 'desert', P.CROW_BODY, birds.CROW_SHADE],
-  ['skua', 'arctic', P.SKUA_BODY, birds.SKUA_SHADE],
+  ['crow', 'desert', P.CROW_BODY, desert.CROW_SHADE],
+  ['skua', 'arctic', P.SKUA_BODY, arctic.SKUA_SHADE],
 ] as const)('the %s in its own shade by day (#3271)', (id, biome, paint, shade) => {
-  const shaded = [1, birds.FEATHER_DAY.under].map((share) => shadedFeather(paint, shade, share))
+  const shaded = [1, birds.FEATHER_SHADE_UNDER].map((share) => shadedFeather(paint, shade, share))
 
   it('is no black cut-out: lighter than black, its lit planes apart from those turned away', () => {
     const [lit, away] = shaded.map(lightness)

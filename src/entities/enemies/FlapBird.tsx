@@ -42,6 +42,8 @@ type FlapBirdProps = EnemyProps & {
    * toucan's run with a spider clutch (#1612, `toucanCarry.hot.ts`). Its slip away waits while it does.
    */
   steer?: (position: THREE.Vector3, delta: number) => number | null
+  /** What daylight gives its painted feathers in the shade, up close; none for a bird bright enough without it. */
+  shade?: FeatherShade
   onHit?: () => void
   killBonus?: () => KillBonus | null
 } & (
@@ -49,8 +51,6 @@ type FlapBirdProps = EnemyProps & {
       /** Its feathers, painted, with the crow's wings (`aWing`), and its unlit eyes. */
       body: THREE.BufferGeometry
       eyes: THREE.BufferGeometry
-      /** What daylight gives its shaded feathers up close; none for a bird bright enough without it. */
-      shade?: FeatherShade
     }
   | {
       /** A rigged model in their place (the Blender crow, `BlenderCrow.tsx`), posed by `pose` from the flap phase each frame. */
@@ -68,7 +68,7 @@ type FlapBirdProps = EnemyProps & {
  */
 export default function FlapBird(props: FlapBirdProps) {
   const pose = 'model' in props ? props.pose : undefined
-  const { steer } = props
+  const { steer, shade } = props
   // One speed for the whole flock, or its V stretches apart.
   const { heading, moving } = useMarch(props.motion)
   const own = useEnemyRandom(props.id, (rng) => ({
@@ -82,7 +82,6 @@ export default function FlapBird(props: FlapBirdProps) {
   const flap = useMemo(() => ({ value: new THREE.Vector2() }), [])
   // Only the painted-feather bird draws it; a rigged `model` brings its own materials.
   const isModel = 'model' in props
-  const shade = 'model' in props ? undefined : props.shade
   const featherMat = useMemo(() => (isModel ? null : createBirdFeatherMaterial(flap, shade)), [flap, isModel, shade])
   useDispose(featherMat)
   const rigRef = useRef<THREE.Group>(null)

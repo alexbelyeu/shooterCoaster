@@ -29,37 +29,24 @@ function featherPlate(
 ): THREE.BufferGeometry {
   const pos: number[] = []
   const col: number[] = []
-  const h = thick / 2
-  const at = ([i, up]: Corner) => new THREE.Vector3(outline[i][0], up ? h : -h, outline[i][1])
-  // Wound to face `outward`: triangulateShape's winding depends on the outline's.
-  const tri = (a: Corner, b: Corner, c: Corner, outward: THREE.Vector3) => {
-    const pa = at(a)
-    const n = at(b).sub(pa).cross(at(c).sub(pa))
-    for (const k of n.dot(outward) >= 0 ? [a, b, c] : [a, c, b]) {
-      const [x, z] = outline[k[0]]
-      pos.push(x, k[1] ? h : -h, z)
-      const colour = k[1] ? top(x, z) : under
+  const ring = outline.map(([x, z]) => new THREE.Vector2(x, z))
+  const tri = (corners: Corner[], flip: boolean) => {
+    for (const [i, up] of flip ? corners.reverse() : corners) {
+      const { x, y: z } = ring[i]
+      pos.push(x, (up ? thick : -thick) / 2, z)
+      const colour = up ? top(x, z) : under
       col.push(colour.r, colour.g, colour.b)
     }
   }
-  const up = new THREE.Vector3(0, 1, 0)
-  const down = new THREE.Vector3(0, -1, 0)
-  for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(outline.map(([x, z]) => new THREE.Vector2(x, z)), [])) {
-    tri([a, true], [b, true], [c, true], up)
-    tri([a, false], [b, false], [c, false], down)
+  // The faces come wound one way whichever way the outline runs; the edges follow it (a left wing's mirrors the right's).
+  for (const face of THREE.ShapeUtils.triangulateShape(ring, [])) {
+    for (const up of [true, false]) tri(face.map((i) => [i, up]), up)
   }
-  let area = 0
-  outline.forEach(([x0, z0], i) => {
-    const [x1, z1] = outline[(i + 1) % outline.length]
-    area += x0 * z1 - x1 * z0
-  })
-  const turn = Math.sign(area)
-  outline.forEach(([x0, z0], i) => {
-    const j = (i + 1) % outline.length
-    const [x1, z1] = outline[j]
-    const out = new THREE.Vector3((z1 - z0) * turn, 0, -(x1 - x0) * turn)
-    tri([i, true], [j, true], [j, false], out)
-    tri([i, true], [j, false], [i, false], out)
+  const clockwise = THREE.ShapeUtils.isClockWise(ring)
+  ring.forEach((_, i) => {
+    const j = (i + 1) % ring.length
+    tri([[i, true], [j, true], [j, false]], clockwise)
+    tri([[i, true], [j, false], [i, false]], clockwise)
   })
   const g = geometryOf({ position: pos, color: col })
   g.computeVertexNormals()
@@ -198,23 +185,19 @@ export const CROW_RIM = { color: '#a8bce0', intensity: 0.4, power: 3.5 }
 /** Moonlit feathers (#3074): a flock flying in takes all of the light (from `far` units), a crow beside the car only `near` of it, or it would pass for a dove. */
 export const FEATHER_MOON = { colour: new THREE.Color('#bcc6ea'), wash: 0.2, own: 0.75, under: 0.55, near: 0.45, far: 1200 }
 
-/** Bounced daylight on a dark bird's shaded feathers (#3271): `wash` over them all, and `own` of their own colour. */
-export interface FeatherShade { wash: THREE.Color; own: number }
+/**
+ * Bounced daylight on a dark bird's shaded feathers (#3271): xyz a linear colour washed over them all, w the share of their own.
+ * Each bird's is in its world's own assets (`CROW_SHADE`, `SKUA_SHADE`), not here: this module counts as shared JS.
+ */
+export type FeatherShade = THREE.Vector4
 
-/** Blue-black: a crow's paint is too dark for any share of it to show, so the wash carries it. */
-export const CROW_SHADE: FeatherShade = { wash: new THREE.Color('#2a344e'), own: 0.4 }
-/** Brown under level 4's blue light, which leaves a brown feather black. */
-export const SKUA_SHADE: FeatherShade = { wash: new THREE.Color('#1c120b'), own: 1.7 }
-const NO_SHADE: FeatherShade = { wash: new THREE.Color(0), own: 0 }
-
-/** The shade lift is whole within `near` units and gone by `far`, where a dark bird stands out best; a plane turned from the bounce takes `under` of it. */
-export const FEATHER_DAY = { near: 250, far: 900, under: 0.3 }
+/** What a plane turned from the bounce takes of it. */
+export const FEATHER_SHADE_UNDER = 0.3
 
 const FEATHER_LIGHT_PARS = /* glsl */ `
 uniform float uBirdMoon;
 uniform vec3 uMoonWash;
-uniform vec3 uShadeWash;
-uniform float uShadeOwn;
+uniform vec4 uShade;
 `
 const FEATHER_LIGHT_APPLY = /* glsl */ `
 {
@@ -223,17 +206,17 @@ const FEATHER_LIGHT_APPLY = /* glsl */ `
   // Clamped: a vertex colour can land just below 0 at a triangle's edge, and its root would be NaN by day too.
   vec3 feather = clamp(diffuseColor.rgb, 0.0, 1.0);
   vec3 moonlit = uMoonWash + ${FEATHER_MOON.own.toFixed(2)} * sqrt(feather) * (1.0 - 0.5 * feather);
-  totalEmissiveRadiance += moonlit * (uBirdMoon * mix(${FEATHER_MOON.under.toFixed(2)}, 1.0, moonUp) * mix(${FEATHER_MOON.near.toFixed(2)}, 1.0, moonFar));
-  // By day only: the moon is 0.
-  float shade = step(uBirdMoon, 0.0) * (1.0 - smoothstep(${FEATHER_DAY.near.toFixed(1)}, ${FEATHER_DAY.far.toFixed(1)}, length(vViewPosition)));
+  moonlit *= uBirdMoon * mix(${FEATHER_MOON.under.toFixed(2)}, 1.0, moonUp) * mix(${FEATHER_MOON.near.toFixed(2)}, 1.0, moonFar);
+  // By day only (the moon is 0); gone by 900 units, where a dark bird stands out best.
+  float shade = step(uBirdMoon, 0.0) * (1.0 - smoothstep(250.0, 900.0, length(vViewPosition)));
   // Off to one side, or a body seen from below is all one tone.
-  float bounce = smoothstep(0.1, 0.9, 0.5 + 0.5 * dot(normal, normalize(viewMatrix[1].xyz + vec3(0.9, 0.0, 0.3))));
-  totalEmissiveRadiance += (uShadeWash + uShadeOwn * feather * (1.0 - 0.8 * feather)) * (shade * mix(${FEATHER_DAY.under.toFixed(2)}, 1.0, bounce));
+  float bounce = smoothstep(-0.8, 0.8, dot(normal, normalize(viewMatrix[1].xyz + vec3(0.9, 0.0, 0.3))));
+  totalEmissiveRadiance += moonlit + (uShade.rgb + uShade.a * feather * (1.0 - 0.8 * feather)) * (shade * mix(${FEATHER_SHADE_UNDER}, 1.0, bounce));
 }
 `
 
 /** One bird's feathers (crow, toucan or skua), flapping by `flap` (arm, hand radians) and lifted by day by `shade`; every instance shares one program. */
-export function createBirdFeatherMaterial(flap: { value: THREE.Vector2 }, shade = NO_SHADE): THREE.MeshPhysicalMaterial {
+export function createBirdFeatherMaterial(flap: { value: THREE.Vector2 }, shade: FeatherShade = new THREE.Vector4(0, 0, 0, 0)): THREE.MeshPhysicalMaterial {
   return withCrowWings(withEmissivePatch(withRim(new THREE.MeshPhysicalMaterial({
     vertexColors: true,
     metalness: 0.1,
@@ -245,8 +228,7 @@ export function createBirdFeatherMaterial(flap: { value: THREE.Vector2 }, shade 
   }), CROW_RIM), 'feather-light', {
     uBirdMoon: BIRD_MOON,
     uMoonWash: { value: FEATHER_MOON.colour.clone().multiplyScalar(FEATHER_MOON.wash) },
-    uShadeWash: { value: shade.wash },
-    uShadeOwn: { value: shade.own },
+    uShade: { value: shade },
   }, FEATHER_LIGHT_PARS, FEATHER_LIGHT_APPLY), flap)
 }
 
