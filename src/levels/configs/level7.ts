@@ -99,8 +99,8 @@ const GAP_FILLERS = [
   lookRing(21, 1, 330, -300, 40, 1),
   lookRing(18, 1, 230, -300, 110, 0.3),
 ]
-/** A second bot at the foot of the first drop, for a wide, low screen that has shot the first by 18.6 s (#3302). Last in the list, so it moves no other wave's seeded slots. */
-const DROP_BOT = lookBot(17, 225, -45)
+/** A second bot at the foot of the first drop, for a wide, low screen that has shot the first by 18.6 s (#3302). Last in the list, so it moves no other wave's seeded slots, and well off the rails: nearer, it stood in one aim-assist circle with the drones at 19 s. */
+const DROP_BOT = lookBot(17, 225, -100)
 /** A ring high over the rails down the avenue as the car launches, clear of the bots on its kerbs (#2525), between the first bots and the V (#2461). */
 const START_LINE = { type: 'hoverDrone', count: 3, formation: 'ring', ...over(380, 0, 160, 3.2) } as const
 /**
