@@ -1175,7 +1175,7 @@ describe('medal stats (#879)', () => {
   })
 
   it("times the boss from its arrival to its defeat in game seconds, once", () => {
-    const hud = { name: 'Boss', hp: [1], maxHp: [1], defeated: false }
+    const hud = { name: 'Boss', hp: [1], maxHp: [1], harm: 1, defeated: false }
     advanceGameTime(40)
     store().setBoss(hud)
     advanceGameTime(5)
