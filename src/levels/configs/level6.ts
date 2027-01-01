@@ -29,8 +29,9 @@ const hungDust = (count: number, ahead: number, side: number, up: number, weight
   { ...onLook('dustBunny', 'line', 1.5, count, ahead, side, up, weight), scale: 1.6 }
 )
 /**
- * After the opening's own rows (#2515, the roster's): over the climb to the Flame, into the dark cave and out to Alaska, off the
- * drop, either side of the champion (25 s: far off and high, where he doesn't hide them, #3241), over the climb out of the pit and round the helix's pan onto the Medusa from 33 s (a row lands 1.4 to 2 s after its second,
+ * After the opening's own rows (#2515, the roster's): over the climb to the Flame, into the dark cave, on its left wall where
+ * the turn inside ends (15 s: an upright phone had nothing else for a second, #3274) and out to Alaska, off the drop, either side of
+ * the champion (26 s: over his head, where neither he nor the Shield's walls hide them, #3274), over the climb out of the pit and round the helix's pan onto the Medusa from 33 s (a row lands 1.4 to 2 s after its second,
  * #2541, one dust at a time, so a lone row is shot as it lands and an iPad needs the next one landing behind it, #3178), and in the
  * fight either side of her head, clear of her curls and mostly further off than her snakes, so some are left when the last of a set
  * is shot (#2950). Before the Medusa the car turns left at ~50 degrees a second, so the rows from 36 to 39 s hang well left of the look
@@ -42,11 +43,13 @@ const HUNG_DUST = ([
   [[7], 2, 900, 200, 160],
   [[9], 2, 900, -100, 100],
   [[12], 3, 700, -100, 1],
-  [[17], 2, 900, -250, 200],
-  [[18], 2, 900, -150, 225],
+  [[15], 1, 870, 0, 50],
+  [[15], 1, 790, 0, 1],
+  [[17], 1, 900, -250, 200],
+  [[18], 1, 900, -150, 225],
   [[19], 2, 800, 130, 150],
-  [[25], 1, 1100, -225, 425],
-  [[25], 1, 1100, 250, 450],
+  [[26], 1, 800, -100, 240],
+  [[26], 1, 800, 100, 240],
   [[30], 1, 900, 230, 1],
   [[31], 1, 700, -70, 60],
   [[33], 3, 900, 0, 100],
