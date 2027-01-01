@@ -119,7 +119,7 @@ const SPIDERS: BossProjectileKind = {
  * Swallowed (#1419): with its eyes broken it lunges and drops its head across the rails at the straight's end (`guardianThroat.ts`) and
  * the car rides into its mouth, its heart glowing in the back of its throat. Beaten there, it cracks round the car, wrenches
  * its head back off the rails and topples back into the ground (#2004); missed, or its eyes left unbroken (#3096), it holds its
- * head further back along the rails, its face ahead of the car to the run's end. Beaten standing, it crumbles into the ground. A cloud of dust rolls out over the ride either way, and
+ * head further back along the rails, then heaves it nearer (#3333), its face ahead of the car to the run's end. Beaten standing, it crumbles into the ground. A cloud of dust rolls out over the ride either way, and
  * the run ends on its fall (`endsRun`).
  */
 export default function TempleGuardian(props: BossProps) {
@@ -209,8 +209,8 @@ export default function TempleGuardian(props: BossProps) {
           // Off the wade's last stride.
           if (next === 'second' || next === 'near') pound()
           else shake(RISE_TRAUMA)
+          if (next === 'dive' || next === 'surge') hurl(jawRef.current)
           if (next === 'dive') {
-            hurl(jawRef.current)
             shed(lipRef.current)
             shed(lipRef.current)
           }
@@ -265,7 +265,7 @@ export default function TempleGuardian(props: BossProps) {
         at.y = placed ? damp(y, footing(broken, narrow ? ground : ground - GUARDIAN_WIDE_SINK, bank.y), 1 / SINK_TAU, dt) : ground
       } else {
         _p.set(pose.x + along[0] * back, pose.y + along[1] * back + up, pose.z + along[2] * back + (narrow ? 0 : side))
-        at.lerpVectors(from, _p, stance === 'recoiled' ? throatRecoil(since) / GUARDIAN_THROAT_DEFEAT.recoil : bow)
+        at.lerpVectors(from, _p, lunge < 1 ? bow : throatRecoil(since) / GUARDIAN_THROAT_DEFEAT.recoil)
       }
 
       const raise = slamming ? slamRaise(clock) : 0
