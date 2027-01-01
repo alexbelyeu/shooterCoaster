@@ -3,22 +3,25 @@ import type { Champion } from '../../shared/champion'
 import { nightBurst } from '../../shared/nightSight'
 import { eyes, mergePainted, painted, paintedBall, sunShaded } from '../../shared/paintedParts'
 
-const HIDE = '#b4553c'
+/** Dark against the snow: lighter, his arrival and his stay read as one picture (#3330). */
+const HIDE = '#702618'
 const CREAM = '#ffe2c4'
 const DARK = '#301418'
 const ICE = '#9fe8ff'
 
 /** The floe's blocks, left (below 0) to right, in the order his hits snap them off: the outermost first. */
-const BLOCKS = [-2.5, 2.5, -1.5, 1.5, -0.5, 0.5]
+const BLOCKS = [-2, 2, -1, 1, 0]
 
-/** How much nearer and smaller he is than he was drawn: as big in the frame, but in front of the skuas and snowmen that took his shots (#3201). */
-const SCALE = 0.6
+/** How much nearer he is than he was drawn: in front of the skuas and snowmen that took his shots (#3201, #3330). */
+const SCALE = 0.45
+/** Drawn a little over that scale: any smaller, a slow shot's picture holds for over 4.5 s. */
+const SIZE = 1.25 * SCALE
 
 /** A walrus too fat for his floe (#2655): every hit snaps a block off its end, till he sits on nothing. */
 export const champion: Champion = {
   label: 'Thin Ice!',
   from: 18,
-  seconds: 4, // gone before the mammoth's block comes up the ridge
+  seconds: 5.2, // five hits for a beginner's one a second (#3330), and leaving as the mammoth's block comes up the ridge
   ahead: 260 * SCALE,
   tempo: 1.6,
   up: -20 * SCALE,
@@ -59,7 +62,7 @@ export const champion: Champion = {
     BLOCKS.forEach((_, i) => (children[2 + i].position.y = -900 * Math.max(0, BLOCKS.length * (1 - left) - jolt - i)))
     // Beaten, he hangs there long enough to look down.
     position.set(16 * Math.sin(phase), 10 * Math.sin(2 * phase) - 340 * away - 700 * Math.max(0, fall - 0.4) ** 2, 0).multiplyScalar(SCALE)
-    scale.setScalar(SCALE)
+    scale.setScalar(SIZE)
     rotation.z = 0.25 * panic * Math.sin(3 * phase)
   },
   burst: nightBurst(['#ffffff', ICE], 'shatter'),

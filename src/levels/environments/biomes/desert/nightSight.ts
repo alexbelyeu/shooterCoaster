@@ -14,7 +14,7 @@ export const nightSight: NightSight = {
   visits: [
     { from: 6.4, at: 11, side: 0, up: 120 },
     { from: 19.1, at: 21.5, side: -50, up: 90 },
-    { from: 29, at: 32.7, side: 0, up: 110 },
+    { from: 29.5, at: 33.4, side: 0, up: 110 },
   ],
   radius: 34,
   // Its tail trails up the slope behind it, pale gold thinning to blue.
