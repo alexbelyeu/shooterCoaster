@@ -114,14 +114,14 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it('the finales and maxScores: Blimp 5012, Giant Scorpion 4730, Kraken 7224, Yeti 4205, Magma Titan 5296, Medusa 4711, Helicopter 4735, Temple Guardian 5145, Sky Harbour 4500, Mine Wyrm 5620', () => {
+  it('the finales and maxScores: Blimp 5012, Giant Scorpion 4730, Kraken 7224, Yeti 4205, Magma Titan 5440, Medusa 4711, Helicopter 4735, Temple Guardian 5145, Sky Harbour 4500, Mine Wyrm 5620', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
       ['level1', 'goldenBlimp', 5012],
       ['level2', 'giantScorpion', 4730],
       ['level3', 'kraken', 7224],
       ['level4', 'yeti', 4205],
-      ['level5', 'magmaTitan', 5296],
+      ['level5', 'magmaTitan', 5440],
       ['level6', 'medusa', 4711],
       ['level7', 'helicopter', 4735],
       ['level8', 'templeGuardian', 5145],
@@ -147,8 +147,8 @@ describe('LevelRegistry', () => {
       // of the lull before it (#2259) by the boss.
       const delays = level.enemies.filter((w) => spreadsAlongRide(w) && !inFight(level, w) && !inLull(level, w)).map((w) => w.spawnDelay ?? 0)
       expect(delays[0]).toBe(0)
-      // Level 1's rings over the rails (#2466), level 2's crows to the boss (#2509), level 4's cave skuas (#2727, #3149) and the one in the ridge's dip (#3201), level 5's embers on an upright phone's look (#3175), level 7's lead of Street Sweep (#2736) and its four rings before the lull (#3095), level 8's temple extras (#2690) and the four ahead of The Flock (#3019) and level 10's five over the first turn (#2776) and six over the lift (#2906) come after the paced waves in the list, between them in time.
-      const paced = delays.slice(0, delays.length - ({ level1: 5, level2: 2, level4: 5, level5: 12, level7: 6, level8: 4, level10: 2 }[level.id] ?? 0))
+      // Level 1's rings over the rails (#2466), level 2's crows to the boss (#2509), level 4's cave skuas (#2727, #3149) and the one in the ridge's dip (#3201), level 5's embers on an upright phone's look (#3175), level 7's lead of Street Sweep (#2736) and its four rings before the lull (#3095), level 8's temple extras (#2690), the five over the rails in the temple cut and the two before the bridge (#3266) and the four ahead of The Flock (#3019) and level 10's five over the first turn (#2776) and six over the lift (#2906) come after the paced waves in the list, between them in time.
+      const paced = delays.slice(0, delays.length - ({ level1: 5, level2: 2, level4: 5, level5: 12, level7: 6, level8: 8, level10: 2 }[level.id] ?? 0))
       expect([...paced].sort((a, b) => a - b)).toEqual(paced)
       const finaleAt = level.boss ? level.boss.at : delays[delays.length - 1]
       const waves = level.boss ? delays : delays.slice(0, -1)
@@ -178,6 +178,8 @@ describe('LevelRegistry', () => {
     const { heave, pound, dive } = TITAN_THROWS
     expect(thrown).toEqual([
       ['emberWisp', heave], ['emberWisp', pound], ['emberWisp', pound], ['emberWisp', pound], ['emberWisp', dive], ['infernalDrake', pound], ['infernalDrake', dive], ['infernalDrake', dive],
+      // For a rider still fighting him in the last five seconds (#3273).
+      ['emberWisp', dive], ['emberWisp', dive], ['emberWisp', dive],
     ])
     // The lake heaving through his tell (#2470).
     const heaved = level5.enemies.filter((w) => w.releasedBy === TITAN_THROWS.heave)

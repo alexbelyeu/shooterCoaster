@@ -12,7 +12,7 @@ import { shippedLevel } from '@/levels/shippedLevels'
 import { OVERFLOW } from '@/levels/environments/biomes/volcanic/overflow'
 import { createHeightFunction, createTerrainSurface, getTerrainMeshSize, sampleTrackPath } from '@/utils/terrainNoise'
 import {
-  TITAN_BEAT, TITAN_DEFEAT, TITAN_OPEN_GLOW, TITAN_NEAR_PERCH, TITAN_PERCH, TITAN_PHONE_FIRST_PERCH, TITAN_PHONE_PERCH, TITAN_PLUNGE, TITAN_RISE, TITAN_WADE, crackGlow, defeatHeat, defeatSink, openPulse,
+  TITAN_BEAT, TITAN_DEFEAT, TITAN_OPEN_GLOW, TITAN_NEAR_PERCH, TITAN_PERCH, TITAN_PHONE_FIRST_PERCH, TITAN_PHONE_PERCH, TITAN_PHONE_PLUNGE, TITAN_PLUNGE, TITAN_RISE, TITAN_WADE, crackGlow, defeatHeat, defeatSink, openPulse,
   poundAmount, poundBetween, riseOffset, titanShut, wadeStep,
 } from './titanMotion.hot'
 
@@ -158,6 +158,14 @@ describe('the plunge (#2511)', () => {
     expect(windowAmount(TITAN_PLUNGE, TITAN_PLUNGE.first + TITAN_PLUNGE.downS)).toBe(1)
     expect(windowAmount(TITAN_PLUNGE, upAt + 0.7)).toBe(0)
     for (let t = upAt + 0.7; t < 25; t += 0.1) expect(windowAmount(TITAN_PLUNGE, t)).toBe(0)
+  })
+
+  it('on an upright phone its wall goes up behind him, higher than him, and is down before he opens his chest (#3273)', () => {
+    const [phone] = TITAN_PHONE_PERCH.slots
+    // The lip curls over `SURGE.crest` in front of the wall's middle.
+    expect(TITAN_PHONE_PLUNGE.ahead - SURGE.crest).toBeGreaterThan(phone[0])
+    expect(TITAN_PHONE_PLUNGE.crest / TITAN_PHONE_PLUNGE.ahead).toBeGreaterThan(TITAN_WADE.crownSlope)
+    expect(windowAmount(TITAN_PHONE_PLUNGE, TITAN_BEAT.first + TITAN_BEAT.period)).toBe(0)
   })
 
   it('climbs out nearer the car, his heart still over the lake; further off on an upright phone', () => {

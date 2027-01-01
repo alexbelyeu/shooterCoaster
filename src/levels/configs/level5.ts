@@ -34,6 +34,9 @@ const PAST_THE_KING = { ahead: 1000, side: 320, up: 0 }
 const embersOver = (count: number, ahead: number, side: number, up: number) => ({ type: 'emberWisp', count, formation: 'ring', ...over(ahead, side, up, 0.6) }) as const
 const embersAhead = (count: number, ahead: number, up: number) => onLook('emberWisp', 'ring', 0.6, count, ahead, 0, up)
 
+/** The surge's last company, for a rider still fighting him (#3273): over the wave's crest beyond him, so shots go to his crown first. */
+const SURGE_EMBERS = { type: 'emberWisp', count: 4, formation: 'line', formationSpread: 2.6, formationOrigin: { ahead: 900, side: 0, up: 450, onLook: true }, releasedBy: 'titan:dive' } as const
+
 export const level5: LevelConfig = {
   id: 'level5',
   name: 'Inferno',
@@ -41,8 +44,8 @@ export const level5: LevelConfig = {
   nightDescription: 'The volcano blows rings of blue fire',
   order: 5,
   biome: 'volcanic',
-  // 3696 + the Magma Titan's vents, heart and reward (bossSpecs.ts) = 4376, + "Uncorked!" (the volcano's plug, #1379) = 4496, + tricks = 5056, + the champion = 5176, + the encore's prizes (#2695) = 5296
-  maxScore: 133 * 12 + 20 * 18 + 24 * 35 + 15 * 60 + 3 * 60 + 500 + 16 * 35 + UNCORKED.score + CHAMPION.score + ENCORE_POINTS,
+  // 3840 + the Magma Titan's vents, heart and reward (bossSpecs.ts) = 4520, + "Uncorked!" (the volcano's plug, #1379) = 4640, + tricks = 5200, + the champion = 5320, + the encore's prizes (#2695) = 5440
+  maxScore: 145 * 12 + 20 * 18 + 24 * 35 + 15 * 60 + 3 * 60 + 500 + 16 * 35 + UNCORKED.score + CHAMPION.score + ENCORE_POINTS,
   message: 'You conquered the Inferno!',
   nextLevel: 'level6',
   // The ride kit's (#867, `infernoTrack.ts`).
@@ -123,7 +126,8 @@ export const level5: LevelConfig = {
   [[47], thrown(2, 'titan:pound')],
   [[41], thrown(2, 'titan:dive')],
   [[41], { ...TITAN_DRAKES, releasedBy: 'titan:pound' }],
-  [[41, 48], { ...TITAN_DRAKES, releasedBy: 'titan:dive' }]),
+  [[41, 48], { ...TITAN_DRAKES, releasedBy: 'titan:dive' }],
+  [[55, 57, 58], SURGE_EMBERS]),
   // The crater's lava bombs (#1377), each into the thickest knot of enemies ahead: two up the lift among the ember spirals, six
   // over the plain's golems and drakes, the last landing as the Magma Titan arrives (each flies `LAVA_BOMB.flightS`, 4 s).
   // One is the drakes' (#1387), the 28 s bomb, flung short of the rails unless the rider shoots it first, and before the Titan's
