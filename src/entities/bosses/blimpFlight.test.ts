@@ -145,8 +145,9 @@ describe('the Golden Blimp never dips into the ground (#1737)', () => {
  * The last 8 s of an unbeaten blimp, `hp` left on it, in a view of `aspect`; by `night` only the balloons its lamp lights are
  * open. The `longest` stretch (s) with no open part in the view, the share of it with one `clear` under the boss bar, whose foot
  * is at `bar` (NDC), the share of its hull `below` that at 54 and 56 s with its gondola, and the least `gap` under it.
+ * `beatenAt`: it is beaten then, flops where it is and deflates; `fallen` is the mean share of its hull below the bar over the 1.5 s after.
  */
-function rideTheEnding(hp: readonly number[], aspect: number, night = false, bar = 1) {
+function rideTheEnding(hp: readonly number[], aspect: number, night = false, bar = 1, beatenAt = Infinity) {
   const dt = 1 / 30
   const pose: BlimpPose = { x: 0, z: 0, rx: 1, rz: 0, lean: 0, roll: 0, squash: 1, hp }
   const heading = { x: 0, z: 0, rate: 0, lastX: 0, lastZ: 0 }
@@ -167,6 +168,7 @@ function rideTheEnding(hp: readonly number[], aspect: number, night = false, bar
   let clear = 0
   let least = Infinity
   const below: number[] = []
+  const fallen: number[] = []
   let lamp = 0
   let low = 0
   for (let s = RUN_SECONDS - 9; s < RUN_SECONDS; s += dt) {
@@ -188,20 +190,24 @@ function rideTheEnding(hp: readonly number[], aspect: number, night = false, bar
     centre = first ? wanted : centre + (wanted - centre) * (1 - Math.exp(-dt / tau))
     towAnchor(place, camera.position, heading.x, heading.z, look, centre)
     low += ((settling ? 1 : 0) - low) * k
-    pose.lean = BELLY_DOWN.lean * low
+    const down = s >= beatenAt
+    if (down) pose.squash = Math.max(0.3, 1 - (0.7 * (s - beatenAt)) / 0.8)
+    pose.lean = down ? pose.lean * (1 - k) : BELLY_DOWN.lean * low
     const turn = flyBeat(place, towShare, 1, heading.x, heading.z, centre, low, towing ? 0 : BELLY_DOWN.turn * low)
     const yaw = Math.atan2(-heading.x, -heading.z) + turn
     pose.rx = Math.cos(yaw)
     pose.rz = -Math.sin(yaw)
+    if (down) place.set(pose.x, place.y, pose.z)
     const vx = first ? 0 : (place.x - pose.x) / dt
     const vz = first ? 0 : (place.z - pose.z) / dt
     pose.x = place.x
     pose.z = place.z
-    y = flyHeight(first ? place.y : y, place.y, k, ground, pose, vx, vz, settling ? BLIMP_HANDOFF.clearance : undefined)
+    if (down) y = hullFloor(ground, pose, 0)
+    else y = flyHeight(first ? place.y : y, place.y, k, ground, pose, vx, vz, settling ? BLIMP_HANDOFF.clearance : undefined)
     if (s < RUN_SECONDS - 8) continue
     const project = (px: number, py: number) => {
       const toRider = py * Math.sin(pose.lean)
-      part.set(pose.x + pose.rx * px - pose.rz * toRider, y + py * Math.cos(pose.lean), pose.z + pose.rz * px + pose.rx * toRider).project(camera)
+      part.set(pose.x + pose.rx * px - pose.rz * toRider, y + py * Math.cos(pose.lean) * pose.squash, pose.z + pose.rz * px + pose.rx * toRider).project(camera)
       return Math.abs(part.x) < 1 && Math.abs(part.y) < 1 && part.z < 1
     }
     const up = open.filter((_, i) => !(night && towing) || lampLights(balloonsUp[i], lamp, hp, balloons.length))
@@ -209,6 +215,7 @@ function rideTheEnding(hp: readonly number[], aspect: number, night = false, bar
     steps++
     if (up.some(([px, py]) => project(px, py) && part.y < bar)) clear++
     if (!towing) least = Math.min(least, y - pointsFloor(DRAWN.carried, ground, pose, 0))
+    if (down && s < beatenAt + 1.5) fallen.push(HULL_SPOTS.filter(([px, py]) => project(px, py) && part.y < bar).length / HULL_SPOTS.length)
     if ([54, 56].some((at) => Math.abs(s - at) < dt / 2)) {
       const hull = HULL_SPOTS.filter(([px, py]) => (project(px, py), part.y < bar)).length / HULL_SPOTS.length
       project(hullX, gondolaY)
@@ -217,7 +224,7 @@ function rideTheEnding(hp: readonly number[], aspect: number, night = false, bar
     gap = seen ? 0 : gap + dt
     longest = Math.max(longest, gap)
   }
-  return { longest, clear: clear / steps, below, least }
+  return { longest, clear: clear / steps, below, least, fallen: fallen.reduce((sum, f) => sum + f, 0) / fallen.length }
 }
 
 describe('an unbeaten Golden Blimp leads the car home (#3024)', () => {
@@ -233,6 +240,11 @@ describe('an unbeaten Golden Blimp leads the car home (#3024)', () => {
       for (const share of ending.below) expect(share).toBeGreaterThan(0.3)
       // Leaning its belly out, it still clears the lawn.
       expect(ending.least).toBeGreaterThan(0)
+    })
+
+    // A hit a second beats it at 57 s of a run, whose slow-mo has the car ~0.8 s behind this full-speed ride.
+    it(`flops under the boss bar in ${phone} when a slow player beats it (#3358)`, () => {
+      expect(rideTheEnding([0, 0, 0, 0, 0, 0, 1, 0], width / height, false, 1 - (2 * foot) / height, 56.1).fallen).toBeGreaterThan(0.25)
     })
   }
 

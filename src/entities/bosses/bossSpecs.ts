@@ -41,6 +41,15 @@ export function blimpHullRadius(x: number): number {
 /** 5× a balloon, like EnemySpawner's bonus golden balloons. */
 const GOLDEN_BALLOON_SCORE = SCORE_VALUES.balloon * 5
 
+/**
+ * The Golden Blimp wears out part by part (#3358), so a hit a second brings him down at ~57 s, his fall still under the boss bar:
+ * his balloons first, then a hit breaks his gondola or tail cell, and last his nose cell, the one three hits a second
+ * are still on at 54 s. They are done with each part before its seconds come.
+ */
+const BALLOON_WORN = { lastS: 9, harm: 2 } as const
+const HULL_WORN = { lastS: 6, harm: 8 } as const
+export const LAST_CELL_WORN = { lastS: 5, harm: 8 } as const
+
 const blimpBalloons: WeakPointSpec[] = BLIMP_LAYOUT.balloons.map(([x, y], i) => ({
   id: `balloon-${i}`,
   radius: 62,
@@ -48,6 +57,7 @@ const blimpBalloons: WeakPointSpec[] = BLIMP_LAYOUT.balloons.map(([x, y], i) => 
   hp: 3,
   score: GOLDEN_BALLOON_SCORE,
   phase: 0,
+  worn: BALLOON_WORN,
 }))
 
 /** Phase 1 with the gondola: shown only once the blimp has the car on its cable, over the tow (`GoldenBlimp.tsx`). */
@@ -61,6 +71,7 @@ const blimpCells: WeakPointSpec[] = BLIMP_LAYOUT.cells.map(([x, y], i) => ({
   // Like the gondola: the fight's points are its balloons and reward, so `maxScore` stays as it was.
   score: 0,
   phase: 1,
+  worn: i ? LAST_CELL_WORN : HULL_WORN,
 }))
 
 export const GOLDEN_BLIMP: BossSpec = {
@@ -70,7 +81,7 @@ export const GOLDEN_BLIMP: BossSpec = {
   weakPoints: [
     ...blimpBalloons,
     ...blimpCells,
-    { id: 'gondola', radius: 60, offset: [BLIMP_LAYOUT.hullX, BLIMP_LAYOUT.gondolaY, 0], hp: 3, score: 0, phase: 1, glances: true },
+    { id: 'gondola', radius: 60, offset: [BLIMP_LAYOUT.hullX, BLIMP_LAYOUT.gondolaY, 0], hp: 3, score: 0, phase: 1, glances: true, worn: HULL_WORN },
   ],
 }
 

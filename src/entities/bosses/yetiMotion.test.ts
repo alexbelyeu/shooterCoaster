@@ -17,7 +17,7 @@ import { eventBus } from '@/core/EventBus'
 import { useGameStore } from '@/store/useGameStore'
 import { SNOWBALL_SPLAT_EVENT } from '@/ui/hud/SnowSplat'
 import {
-  THROW_S, YETI_FLURRY, YETI_RISE, YETI_LAST_ROAR, YETI_REEL_S, YETI_ROAR, YETI_THROW, YETI_WARNING, chestRetracted, elbowPose, fistPose, flurryBall, flurryT, flurryThrowT, leapAt,
+  THROW_S, YETI_FLURRY, YETI_RISE, YETI_LAST_ROAR, YETI_REEL_S, YETI_ROAR, YETI_THROW, YETI_WARNING, chestHarm, chestRetracted, elbowPose, fistPose, flurryBall, flurryT, flurryThrowT, leapAt,
   SLAB_STAND, YETI_BOARD_BY_S, YETI_FRAME, YETI_LEAP, YETI_SLAB, YETI_STAND, YETI_STANDS, YETI_LAST_FIST_IN, frameCeiling, openingRoarT, ridgeFit, opensWithThrow, packedFist, riseOffset, slabPose, throwArmAlive, throwSwing,
 } from './yetiMotion.hot'
 
@@ -132,6 +132,13 @@ describe('yetiMotion', () => {
     const arrives = 39.3
     const chestS = hpOf('chest') / 2
     expect(arrives + YETI_BOARD_BY_S + YETI_REEL_S + chestS).toBeLessThan(RUN_SECONDS - 1)
+  })
+
+  it('falls to one hit a second once its fists are given up, at its full eleven hits to a rider who broke them (#3359)', () => {
+    const arrives = 39.3
+    const shots = (boardAt: number) => Math.ceil(hpOf('chest') / chestHarm(boardAt))
+    expect(arrives + YETI_BOARD_BY_S + YETI_REEL_S + shots(YETI_BOARD_BY_S)).toBeLessThan(RUN_SECONDS - 2)
+    expect(shots(YETI_BOARD_BY_S - 0.1)).toBe(hpOf('chest'))
   })
 
   it('draws its last fist in towards its midline (#2005)', () => {

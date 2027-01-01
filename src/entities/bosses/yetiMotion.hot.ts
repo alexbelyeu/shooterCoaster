@@ -145,6 +145,11 @@ export const YETI_LEAP = { s: 0.9, height: 170, lean: 0.3 } as const
  */
 export const YETI_BOARD_BY_S = 10.6
 
+/** What a shot takes off its chest if it boarded at `boardAt` with a fist given up: a beginner at one shot a second has nine seconds aboard for its eleven hits (#3359). */
+export function chestHarm(boardAt: number): number {
+  return boardAt >= YETI_BOARD_BY_S ? 1.6 : 1
+}
+
 /**
  * The slab it tears off the floes: four chunks held before its fists, which are shut behind it. Broken down to `drops`
  * chunks, or held `holdS`, it hurls what is left at the rider.

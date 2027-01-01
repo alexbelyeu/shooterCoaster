@@ -18,7 +18,7 @@ import type { LobFlight } from './bossProjectile.hot'
 import { useBossProjectiles, type BossProjectileKind } from './bossProjectiles'
 import { WYRM_COIL, buildCoil, type CoilFrame } from './wyrmCoil'
 import {
-  COIL_BEATS, COIL_HEAD, beatOpen, coilAngle, coilFrame, coilPoint, coilPose, coilSegmentS, headDrop, headPose, heartInView,
+  COIL_BEATS, COIL_HEAD, beatOpen, coilAngle, coilFrame, coilHarm, coilPoint, coilPose, coilSegmentS, headDrop, headPose, heartInView,
   placeInView, pulseBetween, pulseTell, type CoilPose,
 } from './wyrmCoil.hot'
 import { MINE_WYRM, WYRM_ROCK } from './bossSpecs'
@@ -248,6 +248,7 @@ export default function MineWyrm(props: BossProps) {
     const coilRound = (frame: BossFrame, sinceCoil: number) => {
       const { root, parts, state, age, dt, sinceDefeat, retract } = frame
       const fighting = sinceDefeat < 0
+      frame.harm = coilHarm(sinceCoil)
       const seg = segRef.current
       const ridge = ridgeRef.current
       camera.getWorldDirection(_view)

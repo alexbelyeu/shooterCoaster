@@ -53,8 +53,8 @@ export function turnedPostcardSky({ atmosphere: { sky }, to }: TurnedRide): stri
   return `linear-gradient(${hex(sky.zenith)}, ${hex(sky.horizon)}${to === 'day' ? ' 55%' : ''})`
 }
 
-/** A world's still from its day ride (`npm run stills`, #2249); relative to the build's base, so the portal zip finds it too. */
-export const worldStill = (levelId: string) => `${import.meta.env.BASE_URL}worlds/${levelId}.webp`
+/** A world's still from its day ride (`npm run stills`, #2249), or a mode ticket's own (`rush`, `tour`, #3363); relative to the build's base, so the portal zip finds it too. */
+export const worldStill = (id: string) => `${import.meta.env.BASE_URL}worlds/${id}.webp`
 
 export function buildLevelCards(
   levels: readonly LevelSelectSource[],

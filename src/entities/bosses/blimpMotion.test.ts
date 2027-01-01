@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { BLIMP_HATCH, BLIMP_HATCH_DOORS, BLIMP_NIGHT, BLIMP_WEAVE, hatchShut, hatchSwing, hatchTell, lampAt, lampHome, lampLights, lampOnLine, litTau, litX, towStage, waitsForTow, weaveAcross, weaveUp } from './blimpMotion.hot'
-import { BELLY_DOWN, BLIMP_HANDOFF as H, BLIMP_TOW, CRIPPLED_DROP, CRIPPLED_LURCH, CRIPPLED_PITCH, LURCH_SECONDS, PITCH_SECONDS, crashDrift, crippledDrop, crippledPitch, escapeClimb, whipProgress } from './blimpTow.hot'
+import { BELLY_DOWN, BLIMP_HANDOFF as H, BLIMP_TOW, CRIPPLED_DROP, CRIPPLED_LURCH, CRIPPLED_PITCH, LURCH_SECONDS, PITCH_SECONDS, crippledDrop, crippledPitch, escapeClimb, whipProgress } from './blimpTow.hot'
 import { BLIMP_LAYOUT } from './bossSpecs'
 import { shippedLevel } from '@/levels/shippedLevels'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
@@ -171,16 +171,13 @@ describe('the hand-off back onto the rails (#1890)', () => {
     expect(whipProgress(10)).toBe(1)
   })
 
-  it('beaten, drifts as it falls, never past its drift; the carrier climbs away ever faster', () => {
-    expect(crashDrift(0)).toBe(0)
-    expect(crashDrift(H.driftTau)).toBeGreaterThan(0.6)
-    expect(crashDrift(10)).toBeLessThanOrEqual(1)
+  it('sends the carrier climbing away ever faster', () => {
     expect(escapeClimb(0)).toBe(0)
     expect(escapeClimb(2) - escapeClimb(1)).toBeGreaterThan(escapeClimb(1))
   })
 
-  // Level 1: let go at the tow's end, its hull in the line of sight near the car (`BELLY_DOWN`), it crashes `on` further
-  // ahead: clear of the rails and in the narrowest view (a portrait phone) while the car rides on.
+  // Level 1: let go at the tow's end, its hull in the line of sight near the car (`BELLY_DOWN`), it crashes there:
+  // clear of the rails and in the narrowest view (a portrait phone) while the car rides on.
   it("crashes in level 1 clear of the track and inside the rider's view", () => {
     const track = shippedLevel('level1').track
     const curve = createTrackCurve(track)
@@ -193,7 +190,7 @@ describe('the hand-off back onto the rails (#1890)', () => {
     const d = curve.getTangentAt(tow.to)
     const hx = d.x / Math.hypot(d.x, d.z)
     const hz = d.z / Math.hypot(d.x, d.z)
-    const ahead = BLIMP_TOW.ahead + BELLY_DOWN.ahead + H.on
+    const ahead = BLIMP_TOW.ahead + BELLY_DOWN.ahead
     const x = eye.x + hx * ahead
     const z = eye.z + hz * ahead
     // Along the hull, turned across the view: nowhere over the rails.

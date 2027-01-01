@@ -674,7 +674,7 @@ function DailyCardButton({ card, ref, focused, selected, onFocus, onClick }: Tic
 }
 
 interface ModeTicketProps extends TicketButtonProps {
-  /** `rush` or `tour`: the ticket's class (`level-card-<kind>`) and its `data-<kind>` open / locked. */
+  /** `rush` or `tour`: the ticket's class (`level-card-<kind>`), its `data-<kind>` open / locked and its picture. */
   kind: 'rush' | 'tour'
   title: string
   /** The stub's line: how many stages. */
@@ -707,7 +707,7 @@ function ModeTicket({ kind, title, count, desc, biome, unlocked, opens, bestLine
           <span className="level-ticket-title">{title}</span>
           <span className="level-ticket-date">{count}</span>
         </span>
-        <LevelPostcard biome={biome} />
+        <LevelPostcard biome={biome} still={worldStill(kind)} />
         <span className="level-card-body">
           {unlocked ? (
             <>
