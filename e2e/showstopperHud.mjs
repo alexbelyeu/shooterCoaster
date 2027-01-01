@@ -33,6 +33,8 @@ async function boxesOnScreen() {
     for (const a of document.getAnimations()) if (a.effect?.getComputedTiming().iterations !== Infinity) a.finish()
     return el
   }
+  // Before a boss it may hang elsewhere (upright phones, #3296), where no boss bar is.
+  const early = box('the hint before the boss', settled($('.hud-showstopper-hint')))
   // What only a boss, a pickup or a bystander brings, written in with its own classes.
   const standIns = document.createElement('div')
   standIns.innerHTML =
@@ -70,7 +72,7 @@ async function boxesOnScreen() {
   combo.classList.remove('is-won')
   word.data = was
   standIns.remove()
-  return { hint, rocket, beside, others, atRest, stamped, vw: innerWidth, vh: innerHeight }
+  return { hint, early, rocket, beside, others, atRest, stamped, vw: innerWidth, vh: innerHeight }
 }
 
 /**
@@ -90,8 +92,9 @@ export async function showstopperHudProblems(page, label, viewports, { stamp = f
     const meter = stamp ? [...b.atRest, ...b.stamped] : b.atRest
     for (const call of b.beside) problems.add(`${at}: ${call} is up with the Showstopper's hint`)
     for (const o of [...b.others, ...meter, b.rocket]) if (boxesTouch(b.hint, o)) problems.add(`${at}: the Showstopper's hint overlaps ${o.name} (${rectText(b.hint)} and ${rectText(o)})`)
+    for (const o of [...b.others.filter((o) => o.name !== 'the boss bar'), ...meter, b.rocket]) if (boxesTouch(b.early, o)) problems.add(`${at}: ${b.early.name} overlaps ${o.name} (${rectText(b.early)} and ${rectText(o)})`)
     for (const o of meter) if (boxesTouch(b.rocket, o)) problems.add(`${at}: the Showstopper's rocket overlaps ${o.name}`)
-    for (const o of [b.hint, b.rocket]) if (o.x < 0 || o.y < 0 || o.x + o.w > b.vw || o.y + o.h > b.vh) problems.add(`${at}: ${o.name} is outside the screen`)
+    for (const o of [b.hint, b.early, b.rocket]) if (o.x < 0 || o.y < 0 || o.x + o.w > b.vw || o.y + o.h > b.vh) problems.add(`${at}: ${o.name} is outside the screen`)
     if (Math.min(b.rocket.w, b.rocket.h) < TOUCH_TARGET) problems.add(`${at}: the rocket is under ${TOUCH_TARGET} px`)
     figures.push({ at, ...b })
   }

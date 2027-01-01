@@ -29,10 +29,10 @@ describe('clearOfBoards', () => {
 
 /** Each frame's signs as laid out (`.hud-combo-call`, `.hud-frenzy`, `.hud-combo`, `.hud-showstopper-hint`); `hudCallProblems` is the real-layout check. */
 const FRAMES: [w: number, h: number, signs: Box[]][] = [
-  [960, 540, [[380, 350, 200, 28], [345, 330, 270, 60], [400, 404, 160, 64], [273, 78, 415, 82]]],
-  [1280, 720, [[540, 530, 200, 28], [505, 510, 270, 60], [560, 584, 160, 64], [433, 78, 415, 82]]],
-  [390, 844, [[125, 710, 140, 20], [60, 622, 270, 60], [135, 764, 120, 64], [37, 182, 317, 82]]],
-  [844, 390, [[322, 200, 200, 28], [287, 12, 270, 60], [362, 254, 120, 64], [264, 78, 317, 82]]],
+  [960, 540, [[380, 350, 200, 28], [345, 330, 270, 60], [400, 404, 160, 64], [14, 135, 415, 82]]],
+  [1280, 720, [[540, 530, 200, 28], [505, 510, 270, 60], [560, 584, 160, 64], [14, 147, 415, 82]]],
+  [390, 844, [[125, 710, 140, 20], [60, 622, 270, 60], [135, 764, 120, 64], [14, 124, 317, 82]]],
+  [844, 390, [[322, 200, 200, 28], [287, 12, 270, 60], [362, 254, 120, 64], [14, 128, 235, 46]]],
 ].map(([w, h, boxes]) => [w, h, (boxes as number[][]).map(([x, y, bw, bh]) => grown({ x, y, w: bw, h: bh }, 12))] as [number, number, Box[]])
 
 describe.each(FRAMES)('the signs at %ix%i (#2941)', (w, h, signs) => {
@@ -63,7 +63,7 @@ describe.each(FRAMES)('the signs at %ix%i (#2941)', (w, h, signs) => {
 })
 
 it('leaves a boss hit clear of the signs on its own climb', () => {
-  expect(climbClearOf({ startY: 200, endY: 140 }, 100, 960, 540, FRAMES[0][2])).toEqual({ screenX: 100, startY: 200, endY: 140 })
+  expect(climbClearOf({ startY: 200, endY: 140 }, 700, 960, 540, FRAMES[0][2])).toEqual({ screenX: 700, startY: 200, endY: 140 })
 })
 
 it('drops points where the signs leave no room', () => {

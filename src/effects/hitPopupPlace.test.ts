@@ -65,10 +65,11 @@ describe('popupPlace', () => {
 
   /** The frames, and where the Showstopper's how-to line hangs in each (`.hud-showstopper-hint`, at its largest). */
   const frames: [w: number, h: number, touch: boolean, hint: Box][] = [
-    [960, 540, false, { x: 273, y: 78, w: 415, h: 82 }],
-    [1440, 900, false, { x: 513, y: 78, w: 415, h: 82 }],
-    [390, 844, true, { x: 37, y: 182, w: 317, h: 82 }],
-    [844, 390, true, { x: 264, y: 78, w: 317, h: 82 }],
+    [960, 540, false, { x: 14, y: 135, w: 415, h: 82 }],
+    [1440, 900, false, { x: 14, y: 148, w: 415, h: 82 }],
+    [390, 844, true, { x: 14, y: 124, w: 317, h: 82 }],
+    [390, 844, true, { x: 14, y: 662, w: 235, h: 46 }],
+    [844, 390, true, { x: 14, y: 128, w: 235, h: 46 }],
   ]
 
   it.each(
