@@ -12,7 +12,7 @@ import { useMarch } from './useMarch'
 import { useSlipAway } from './useSlipAway'
 import type { SlipAway } from './slipAway.hot'
 import { CARRION_STAGE, atSupper, carrionPose, createCarrion, joinFlock, leaveFlock, postCrow, type CarrionPose } from './carrion.hot'
-import { BIRD_EYE_MAT, CROW_FLINCH_MAT, createBirdFeatherMaterial, birdWingPose } from './birdEnemyAssets'
+import { BIRD_EYE_MAT, CROW_FLINCH_MAT, createBirdFeatherMaterial, birdWingPose, type FeatherShade } from './birdEnemyAssets'
 import { useDispose } from '../../levels/environments/shared/useDispose'
 
 /** Flap rates (radians of flap phase per game second) while hovering and in a dive. */
@@ -42,6 +42,8 @@ type FlapBirdProps = EnemyProps & {
    * toucan's run with a spider clutch (#1612, `toucanCarry.hot.ts`). Its slip away waits while it does.
    */
   steer?: (position: THREE.Vector3, delta: number) => number | null
+  /** What daylight gives its painted feathers in the shade, up close; none for a bird bright enough without it. */
+  shade?: FeatherShade
   onHit?: () => void
   killBonus?: () => KillBonus | null
 } & (
@@ -66,7 +68,7 @@ type FlapBirdProps = EnemyProps & {
  */
 export default function FlapBird(props: FlapBirdProps) {
   const pose = 'model' in props ? props.pose : undefined
-  const { steer } = props
+  const { steer, shade } = props
   // One speed for the whole flock, or its V stretches apart.
   const { heading, moving } = useMarch(props.motion)
   const own = useEnemyRandom(props.id, (rng) => ({
@@ -80,7 +82,7 @@ export default function FlapBird(props: FlapBirdProps) {
   const flap = useMemo(() => ({ value: new THREE.Vector2() }), [])
   // Only the painted-feather bird draws it; a rigged `model` brings its own materials.
   const isModel = 'model' in props
-  const featherMat = useMemo(() => (isModel ? null : createBirdFeatherMaterial(flap)), [flap, isModel])
+  const featherMat = useMemo(() => (isModel ? null : createBirdFeatherMaterial(flap, shade)), [flap, isModel, shade])
   useDispose(featherMat)
   const rigRef = useRef<THREE.Group>(null)
   const phase = useRef(flapOffset)
