@@ -31,10 +31,12 @@ const LOOP_OUT_AT = 30
 
 /**
  * Rows on the look (#3146), still up once a wide screen has cleared the waves round them: over the first drop's crest (14 s)
- * and into the turn past the picnic tables (20 s), the last left over for the second before the giraffe (#3270).
+ * and into the turn past the picnic tables (20 s), the last left over for the second before the giraffe (#3270). Two up the
+ * second lift outlast the fireworks that clear a slow player's view by night (#3303).
  */
 const CREST_AT = 12
 const PICNIC_AT = 18
+const SECOND_LIFT_AT = 34
 const spares = (count: number) => onLook('balloon', 'line', 1, count, 600, 0, 40)
 
 /**
@@ -48,6 +50,10 @@ const TURN_BALLOONS = [onLook('balloon', 'ring', 0.6, 1, 300, 340, 130), onLook(
 const FAR_TURN_AT = 43
 const FAR_TURN = [onLook('balloon', 'ring', 0.6, 1, 650, 560, 130), onLook('balloon', 'ring', 0.6, 1, 600, 640, 90)]
 
+/** For a slow player down to the Blimp's last towed balloon (#3303): under and beyond him, as he hides any higher or a closer pair. */
+const TOW_BALLOONS_AT = 51
+const TOW_BALLOONS = onLook('balloon', 'line', 2, 2, 720, 0, -150)
+
 export const level1: LevelConfig = {
   id: 'level1',
   name: 'Theme Park',
@@ -55,10 +61,10 @@ export const level1: LevelConfig = {
   nightDescription: 'Pop my fireworks',
   order: 1,
   biome: 'themePark',
-  // 149 balloons and 10 balloon animals (2137) + their 30 loose balloons and 10 bunches (640, `balloonSplit.ts`) + the
+  // 151 balloons and 10 balloon animals (2163) + their 30 loose balloons and 10 bunches (640, `balloonSplit.ts`) + the
   // Barker's Call's 455 (a fifth of the 175 balloons before the boss paid twice, `barkerCall.ts`) + the Golden Blimp's 5 golden balloons
-  // and reward (bossSpecs.ts) + the 25 prize balloons its crew lob and it spills (`BLIMP_PRIZE`) = 4332, + tricks = 4892, + the champion = 5012
-  maxScore: 149 * 13 + 10 * 20 + 30 * 13 + 10 * 25 + (175 * 13) / 5 + 5 * 65 + 400 + 25 * 15 + 16 * 35 + CHAMPION.score,
+  // and reward (bossSpecs.ts) + the 25 prize balloons its crew lob and it spills (`BLIMP_PRIZE`) = 4358, + tricks = 4918, + the champion = 5038
+  maxScore: 151 * 13 + 10 * 20 + 30 * 13 + 10 * 25 + (175 * 13) / 5 + 5 * 65 + 400 + 25 * 15 + 16 * 35 + CHAMPION.score,
   message: 'Well, that was easy...',
   nextLevel: 'level2',
   // The ride kit's classic (#863, `parkTrack.ts`): a station launch, a lift hill, camelbacks, past the Ferris wheel.
@@ -71,7 +77,7 @@ export const level1: LevelConfig = {
     waves: [
       // Out of the station, lines across the midway (#1192): a row to sweep, not a hoop that reads as one bunch from the platform.
       // Near and low, so at GO big balloons hang beside and under the wave's sign, not behind it (#2297).
-      { type: 'balloon', count: 19, waveLabel: 'Pop em!', formation: 'line', ...over(600, 0, 10, 1.6), weight: 3 },
+      { type: 'balloon', count: 17, waveLabel: 'Pop em!', formation: 'line', ...over(600, 0, 10, 1.6), weight: 3 },
       // Up the lift hill, a ring at 3, 7 and 10 s: the first in the great carousel's open middle (#2567), then up in the sky it
       // looks at, either side of the lift so its rails hide none of them. Each flies in before the last is popped; the 10 s
       // one is placed for the view over the top (#2412).
@@ -94,7 +100,7 @@ export const level1: LevelConfig = {
       { type: 'balloon', count: 8, spill: true, weight: 14 },
     ],
     boss: 'goldenBlimp',
-  }), [RAIL_RINGS_AT, { type: 'balloon', count: 5, formation: 'ring', formationOrigin: RAIL_RINGS }], [[TUNNEL_BALLOONS_AT], { type: 'balloon', count: 8, tunnel: true }], [[LOOP_UP_AT], { type: 'balloon', count: 8, waveLabel: 'Loop the Loop!', loop: 'up' }], [[LOOP_DOWN_AT], { type: 'balloon', count: 8, loop: 'down' }], [[LOOP_OUT_AT], { type: 'balloon', count: 9, loop: 'out' }], [[FAR_TURN_AT], FAR_TURN[0]], [[FAR_TURN_AT], FAR_TURN[1]], [[TURN_BALLOONS_AT], TURN_BALLOONS[0]], [[TURN_BALLOONS_AT], TURN_BALLOONS[1]], [[CREST_AT], spares(2)], [[PICNIC_AT], spares(4)]),
+  }), [RAIL_RINGS_AT, { type: 'balloon', count: 5, formation: 'ring', formationOrigin: RAIL_RINGS }], [[TUNNEL_BALLOONS_AT], { type: 'balloon', count: 8, tunnel: true }], [[LOOP_UP_AT], { type: 'balloon', count: 8, waveLabel: 'Loop the Loop!', loop: 'up' }], [[LOOP_DOWN_AT], { type: 'balloon', count: 8, loop: 'down' }], [[LOOP_OUT_AT], { type: 'balloon', count: 9, loop: 'out' }], [[FAR_TURN_AT], FAR_TURN[0]], [[FAR_TURN_AT], FAR_TURN[1]], [[TURN_BALLOONS_AT], TURN_BALLOONS[0]], [[TURN_BALLOONS_AT], TURN_BALLOONS[1]], [[TOW_BALLOONS_AT], TOW_BALLOONS], [[CREST_AT], spares(2)], [[PICNIC_AT], spares(4)], [[SECOND_LIFT_AT], spares(2)]),
   starThresholds: STAR_SHARES,
   environment: { treeCount: 120 },
 }
