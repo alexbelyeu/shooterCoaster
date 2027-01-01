@@ -513,7 +513,7 @@ export default function StormRoc(props: BossProps) {
       deathStyle={ROC_PART_DEATH_STYLE}
       defeatBurst={encore.burst}
     >
-      <instancedMesh ref={bolts} args={[ROC_BOLT_GEO, ROC_GLOW_MAT, ROC_THROW.pool]} visible={active} frustumCulled={false} count={0} />
+      <instancedMesh ref={bolts} args={[ROC_BOLT_GEO, ROC_GEM_MAT, ROC_THROW.pool]} visible={active} frustumCulled={false} count={0} />
       <mesh ref={rockMesh} geometry={ROC_ROCK_GEO} material={ROC_ROCK_MAT} scale={ROC_CARRY.rockRadius} visible={false} />
     </BossBase>
   )
