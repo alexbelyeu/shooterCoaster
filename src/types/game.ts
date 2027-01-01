@@ -68,5 +68,7 @@ export interface BossHud {
   /** Hp left / total per weak point, in spec order: one bar segment each. */
   hp: readonly number[]
   maxHp: readonly number[]
+  /** Hp the last hit took (`applyHit`'s `harm`): 1, but for the Giant Scorpion in the sand. */
+  harm: number
   defeated: boolean
 }
