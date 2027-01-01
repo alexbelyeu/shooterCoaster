@@ -352,6 +352,7 @@ export default function Yeti(props: BossProps) {
           }
         }
       }
+      if (slabAt >= 0 && age - slabAt >= YETI_SLAB.holdS) slabAt = -1
       const shielded = slabAt >= 0
       const packed = night && fighting ? packedFist(throwArm, thrown, nextArm, leftAlive, rightAlive) : -1
       for (let i = 0; i < FISTS.length; i++) retract(FISTS[i], age < YETI_RISE.openS || shielded || packed === i)

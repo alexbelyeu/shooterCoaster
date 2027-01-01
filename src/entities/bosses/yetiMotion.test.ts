@@ -315,9 +315,11 @@ describe('the slab (#2414)', () => {
     expect(YETI_SLAB.pool).toBeGreaterThan(YETI_SLAB.drops)
   })
 
-  it('is held long enough for a player at 2 hits a second to break it', () => {
-    const heldS = YETI_STANDS[SLAB_STAND + 1].at - YETI_STANDS[SLAB_STAND].at - YETI_LEAP.s
-    expect(heldS).toBeGreaterThan((YETI_SLAB.pool - YETI_SLAB.drops) / 2)
+  it('hides the Yeti for under 0.8 s, and is hurled before it leaves the stand (#3301)', () => {
+    const standS = YETI_STANDS[SLAB_STAND + 1].at - YETI_STANDS[SLAB_STAND].at - YETI_LEAP.s
+    expect(YETI_SLAB.holdS).toBeGreaterThan(YETI_SLAB.riseS)
+    expect(YETI_SLAB.holdS).toBeLessThan(0.8)
+    expect(standS).toBeGreaterThan(YETI_SLAB.holdS)
   })
 
   it('comes up from the floes to stand before its fists, a chunk in each quarter', () => {
