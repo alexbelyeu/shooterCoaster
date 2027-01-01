@@ -219,9 +219,8 @@ export function layoutHeroTower(): { tiers: Tower[]; neon: NeonSign[] } {
   return { tiers, neon }
 }
 
-
+/** The neon round the Big Screen (#1409), standing proud of it front and back. */
 function screenFrame(out: NeonSign[]): void {
-  /** The neon round the Big Screen (#1409), standing proud of it front and back. */
   const bar = 4
   const depth = 6
   const y = BIG_SCREEN.y
