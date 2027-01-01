@@ -11,7 +11,7 @@ import { ROC_CARRY } from './stormRocMotion.hot'
 // in the sky's world chunk; the dormant boss is mounted with the level, so ShaderWarmup's scene pass compiles it.
 // +z faces the rider, +y up, the root the middle of its central cell. A layered box kite: red and cream sails on a dark
 // timber frame, the raiders' navy and yellow flags, iron chains and brass claws, and everything that glows (its storm
-// lanterns, its core, the lightning down its tails and its ball lightning) in one cyan-white.
+// lanterns, its core, the lightning down its tails and its ball lightning) in cyan.
 
 const RED = '#d8262c'
 const RED_DARK = '#a81c22'
@@ -201,25 +201,22 @@ export const ROC_CHEST_GEM_GEO = mergePainted([
   ...[[0, 0], [Math.PI / 2, 0], [0, Math.PI / 2]].map(([x, y]) => painted(new THREE.TorusGeometry(50, 3.5, 4, 16), IRON, [0, 0, 0], [x, y, 0])),
 ])
 
-/**
- * A lantern or the core open between its sails' shudders: burning cyan-white, its glow (`emissiveIntensity`) pulsed by
- * the boss every frame. Its rim is there for `uKey` alone (`rocAfterDark`), and draws nothing by day.
- */
+/** Tinted, or the sun on top of the gem's key clips it to one flat white (#3361). */
+const GEM_DAY = '#8cc4e8'
+
+/** A lantern or the core open between its sails' shudders: a paler glow would clip its facets and hoops to one flat white (#3305, #3361); its rim is there for the camera's key alone. */
 export const ROC_GEM_MAT = withRim(new THREE.MeshStandardMaterial({
   vertexColors: true,
-  emissive: GLOW,
+  color: GEM_DAY,
+  emissive: '#0d6098',
   roughness: 0.3,
   flatShading: true,
-}), { intensity: 0, fog: 1 })
+}), { intensity: 0, fog: 1, key: 0.5 })
 
-/**
- * By night all its glow clipped to one flat white and its cloth was unlit from below (#3305): a key light from the camera
- * shades the lit gem's facets and brass over a deep cyan, and gives the sails and spars their colours back.
- */
+/** By night the camera's key gives the sails and spars their colours back from below (#3305), and no sun clips the gem. */
 export function rocAfterDark(night: boolean): void {
   ROC_MAT.userData.rim.uKey.value = night ? 0.25 : 0
-  ROC_GEM_MAT.userData.rim.uKey.value = night ? 0.5 : 0
-  ROC_GEM_MAT.emissive.set(night ? '#0d6098' : GLOW)
+  ROC_GEM_MAT.color.set(night ? '#ffffff' : GEM_DAY)
 }
 
 /** Shut while its sails shudder (and the core but while a claw is full): dull, a storm-blue ember. */
