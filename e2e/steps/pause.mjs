@@ -31,7 +31,7 @@ const frozenState = (page) => page.evaluate(() => {
   }
 })
 
-/** Loads a first Showstopper and waits its how-to line out, then counts each time the line is hung again; false if it never hung or never left. */
+/** Loads a first Showstopper and waits its how-to line out (false if it never came or went), then counts its returns in `__SC_LINES__`. */
 const showstopperLineTold = async (page) => {
   await page.evaluate(() => {
     window.__SC_TEST__.showstopperFired = false

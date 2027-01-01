@@ -41,7 +41,7 @@ export default function Showstopper() {
   useEffect(watchShowstopperFired, [])
 
   useEffect(() => {
-    // Fired: the next one loaded is told again.
+    // Firing one ends the line for good; this is for the smoke, which unloads one unfired and loads the next.
     if (!moment) useGameStore.setState({ showstopperTold: 0 })
   }, [moment])
 
