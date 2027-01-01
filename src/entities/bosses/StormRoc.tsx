@@ -35,7 +35,7 @@ import { flatForward, lookSlope, followHeading } from './bossAim.hot'
 import { aimPoint } from './bossProjectile.hot'
 import { smooth } from './bossCycle.hot'
 import {
-  PRESS_AT_S, ROC, ROC_CARRY, ROC_FALL, ROC_THROW, boltAt, carryAt, chestOpen, flyManoeuvre, followCourse, landingIndex, lanternsShut, passedCamera,
+  ROC, ROC_CARRY, ROC_FALL, ROC_THROW, boltAt, carryAt, chestOpen, flyManoeuvre, followCourse, landingIndex, lanternsShut, passedCamera, pressSeconds,
   spanLandingIndex, islandGrabAt, rockAt, rockFallSeconds, rocAnchor, rocPose, type CarryState, type Course, type Manoeuvre, type NightHold, type RocPose,
   ROCK_KEEL, ROC_NIGHT, nightHold, rockGlow,
 } from './stormRocMotion.hot'
@@ -162,7 +162,7 @@ export default function StormRoc(props: BossProps) {
     const heading = { x: 0, z: -1 }
     /** The camera's pitch it hangs at (`lookSlope`), eased like its heading so a camera shake doesn't shake it. */
     let slope = 0
-    const flight: Manoeuvre = { move: 'hang', u: 0, dir: 1, lantern: 1 }
+    const flight: Manoeuvre = { move: 'hang', u: 0, dir: 1, lantern: 1, missed: false }
     const course: Course = { x: 0, y: 0, ahead: ROC.ahead, roll: 0, yaw: 0, pitch: 0, gem: 0 }
     let wasMove = flight.move
     let nextThrow = 2
@@ -319,8 +319,8 @@ export default function StormRoc(props: BossProps) {
       carryAt(_carry, fighting && !wings ? flight.u : -1)
       if (fighting) followCourse(course, flight, age, ROC_LAYOUT.wingGem[0], dt, !placed)
       rocPose(_pose, age, course, flight, sinceDefeat)
-      // It fights back (#1059): its lanterns shut in a gust, then its core while the rock it let go falls.
-      const shut = fighting && (wings ? lanternsShut(flight, age) : !chestOpen(_carry, rockHeld || rockFalling, night, age >= PRESS_AT_S))
+      // It fights back (#1059): its lanterns shut in a gust (one it outlasted stays lit), then its core while the rock it let go falls.
+      const shut = fighting && (wings ? lanternsShut(flight, age) : !chestOpen(_carry, rockHeld || rockFalling, night, pressSeconds(flight, age) >= 0))
       retract('wing-gem-r', shut || flight.lantern < 0)
       retract('wing-gem-l', shut || flight.lantern > 0)
       retract('chest-gem', shut)
@@ -395,7 +395,7 @@ export default function StormRoc(props: BossProps) {
         }
         if (night) {
           root.localToWorld(rockPos.copy(CORE))
-          nightHold(_hold, age, rockPos.distanceTo(_cam))
+          nightHold(_hold, pressSeconds(flight, age), rockPos.distanceTo(_cam))
           rockRadius = _hold.radius
           rockPos.addScaledVector(_at.subVectors(_cam, rockPos).normalize(), _hold.front).y += ROCK_MID * rockRadius + _hold.over
         } else root.localToWorld(rockPos.copy(TALON))
