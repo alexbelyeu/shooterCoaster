@@ -18,6 +18,7 @@ export function setSkyTime(t: number): void {
 export const chainLight: ChainLight = { lit: { value: 0 }, at: [0, 1, 2, 3, 4] }
 
 /** A GLSL float. */
+// Named `f` so `glslMinify.mjs` (NUMBER_HELPERS) shortens the locals; a bare `${X}` in a template stops that.
 const f = (n: number) => n.toFixed(1)
 
 const beams = /* glsl */ `

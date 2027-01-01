@@ -17,6 +17,7 @@ import { patchShader } from '../../shared/patchShader'
  */
 
 /** A GLSL float. A method called on a constant object's field would keep the whole object in the build (#3328). */
+// Named `f` so `glslMinify.mjs` (NUMBER_HELPERS) shortens the locals; a bare `${X}` in a template stops that.
 const f = (n: number) => n.toFixed(1)
 /** The windows' and shops' colours, and a shopfront's own hash: the towers draw the shops, the wet street mirrors them (#2357). */
 const SHOPS = /* glsl */ `
