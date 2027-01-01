@@ -7,35 +7,55 @@ import { STEP_LEVELS } from '../e2e/shards.mjs'
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 
 const DESKTOP_SIZE = '960x540'
-/** An upright iPad (Air, 10th generation). */
-const TABLET_SIZE = '820x1180'
 /** What a review rides on; `touch`: as a touch player, `touchFirst()` true (#2518). */
 export const DESKTOP = { size: DESKTOP_SIZE, touch: false }
 export const PHONE = { size: PHONE_SIZE, touch: true }
-export const TABLET = { size: TABLET_SIZE, touch: true }
+/** The same phone held sideways (#3304). */
+export const PHONE_SIDE = { size: PHONE_SIZE.split('x').reverse().join('x'), touch: true }
+/** An upright iPad (Air, 10th generation). */
+export const TABLET = { size: '820x1180', touch: true }
+/** The touch shapes by name, as their flags (`--phone-side`) and folders (`level1-phone-side`) have it. */
+const DEVICES = { phone: PHONE, 'phone-side': PHONE_SIDE, tablet: TABLET }
+const DEVICE_FLAGS = Object.keys(DEVICES).map((name) => `--${name}`)
 /** The levels with a turned-over ride (a Night Ride, level 7's Sunrise Ride): the nightly `night` step's. */
 export const NIGHT_LEVELS = STEP_LEVELS.night
 export const REVIEW_DEFAULTS = { seed: 1337, stepMs: 100, quality: 'low', fired: true, playerHits: PLAYER_HITS_PER_SECOND, capSeconds: 600 }
 
+/** The touch shape a command line names (`--phone-side` → `phone-side`), if any. */
+export function deviceFlag(argv) {
+  const named = DEVICE_FLAGS.filter((flag) => argv.includes(flag))
+  if (named.length > 1) throw new Error(`${named.join(' and ')}: want one of them`)
+  return named[0]?.slice(2)
+}
+
 /**
- * What a review rides on, from its flags. Any `--size` but the phone's rides as a mouse player, the tablet's included.
- * @param {{ size?: string, phone?: boolean, tablet?: boolean }} flags
+ * What a review rides on, from its flags. Any `--size` but the phone's rides as a mouse player, the other touch shapes' included.
+ * @param {{ size?: string, device?: string }} flags
  */
-export function reviewShape({ size, phone, tablet }) {
-  if (phone && tablet) throw new Error('--phone and --tablet: want one of them')
-  const device = phone ? PHONE : tablet ? TABLET : null
-  if (device && size !== undefined && size !== device.size) throw new Error(`--${phone ? 'phone' : 'tablet'} rides at ${device.size}; drop --size ${size}`)
-  if (device) return device
+export function reviewShape({ size, device }) {
+  if (device) {
+    const shape = DEVICES[device]
+    if (size !== undefined && size !== shape.size) throw new Error(`--${device} rides at ${shape.size}; drop --size ${size}`)
+    return shape
+  }
   const wanted = size ?? DESKTOP_SIZE
   if (!/^[1-9]\d*x[1-9]\d*$/.test(wanted)) throw new Error(`--size ${wanted}: want <width>x<height>`)
   return { size: wanted, touch: wanted === PHONE_SIZE }
 }
 
+/** The name of the touch shape at a size. */
+const deviceAt = (size) => Object.keys(DEVICES).find((name) => DEVICES[name].size === size)
+
+/** What to tell whoever rides a touch shape's size as a mouse player, whose HUD isn't the one a touch player sees (#3304). */
+export function mouseNote({ size, touch }) {
+  const device = deviceAt(size)
+  return device && !touch ? `riding ${size} as a mouse player; --${device} rides it as a touch one` : null
+}
+
 /** A shape's name in folders and table headings: its size when it has none. */
 function shapeName({ size, touch }) {
   if (size === DESKTOP_SIZE) return 'desktop'
-  if (size === PHONE_SIZE) return 'phone'
-  return touch && size === TABLET_SIZE ? 'tablet' : size
+  return (touch && deviceAt(size)) || size
 }
 
 /** The hits a second a review plays at, from its `--hits` flag (undefined when absent). */
@@ -110,21 +130,21 @@ export function reviewFolder(level, shape, variant = 'day', hits = REVIEW_DEFAUL
 
 /**
  * The two rides each cell of the table sets side by side, and what its heading calls them.
- * @param {{ night?: boolean, phone?: boolean, tablet?: boolean }} flags
+ * @param {{ night?: boolean, device?: string }} flags
  */
-export function tableRuns({ night, phone, tablet }) {
-  const shape = reviewShape({ phone, tablet })
+export function tableRuns({ night, device }) {
+  const shape = reviewShape({ device })
   if (night) {
     const on = shape.size === DESKTOP_SIZE ? '' : ` (${shapeName(shape)})`
     return { runs: ['day', 'night'].map((variant) => ({ ...shape, variant })), heading: `day / night, at ${shape.size}${on}` }
   }
-  const shapes = tablet ? [PHONE, TABLET] : [DESKTOP, PHONE]
+  const shapes = device && shape !== PHONE ? [PHONE, shape] : [DESKTOP, PHONE]
   return { runs: shapes.map((s) => ({ ...s, variant: 'day' })), heading: shapes.map((s) => `${shapeName(s)} ${s.size}`).join(' / ') }
 }
 
 /** The ride review's flags for one of the table's runs. */
 export function rideFlags({ size, touch, variant, seed }) {
-  return ['--seed', String(seed), ...(touch && size === TABLET_SIZE ? ['--tablet'] : ['--size', size]), ...(variant === 'night' ? ['--night'] : [])]
+  return ['--seed', String(seed), ...(touch ? [`--${deviceAt(size)}`] : ['--size', size]), ...(variant === 'night' ? ['--night'] : [])]
 }
 
 /** Whether a ride ended because its time ran out or it was told to stop (`launchBrowser`'s exit codes). */

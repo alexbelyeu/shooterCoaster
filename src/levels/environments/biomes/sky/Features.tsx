@@ -13,6 +13,7 @@ import { geometryOf, mergePainted } from '@/levels/environments/shared/paintedPa
 import { buildDotTexture } from '@/levels/environments/shared/lampGlow'
 import { createIslandTurfMaterial } from '@/levels/environments/shared/lawn'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
+import { rocAfterDark } from '@/entities/bosses/stormRocAssets'
 import { KITE_MAT } from '@/entities/enemies/skyEnemyAssets'
 import { setSkyTime, withBeams } from './beams'
 import FallSpray from './FallSpray'
@@ -145,6 +146,7 @@ export default function SkyFeatures({ track, atmosphere, breakableSpans, mechani
   // By night the kites are lit from the car too, or their red goes black under the blue moon (#2947)
   useEffect(() => {
     KITE_MAT.userData.rim.uKey.value = night ? KITE_KEY : 0
+    rocAfterDark(night)
   }, [night])
   const veilRef = useRef<THREE.Mesh>(null)
   const strike = useMemo(() => ({ level: 0, bearing: 0 }), [])

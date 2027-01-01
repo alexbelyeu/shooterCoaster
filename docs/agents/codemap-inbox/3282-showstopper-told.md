@@ -1,1 +1,0 @@
-- `src/ui/hud/Showstopper.tsx`: which of the how-to line's moments were told is the run's `showstopperTold` in `src/store/useGameStore.ts` (`FRESH_RUN`), as the HUD unmounts in a pause; the line and its timer run only while `playing`, not under Resume's countdown. The `hidden-pause` smoke step pins it (#3282).

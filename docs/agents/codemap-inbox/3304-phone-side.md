@@ -1,0 +1,1 @@
+- `scripts/reviewRun.mjs`: the touch shapes a review rides are `DEVICES`, by flag and folder name (`--phone`, `--phone-side` 844x390, `--tablet`; `deviceFlag`, one a run); `reviewShape` and `tableRuns` take the name as `device`, and `mouseNote` says when a touch shape's `--size` rides as a mouse player (#3304).

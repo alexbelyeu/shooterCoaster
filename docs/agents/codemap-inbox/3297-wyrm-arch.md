@@ -1,2 +1,0 @@
-- `src/entities/bosses/wyrmMotion.hot.ts`: the Mine Wyrm's back arches clear of his head while he rears and strikes (`WYRM_ARCH`, `archWay`, `archAmount`, `bodyBends`): straight behind it, the head hid a missed crystal from the strike to the end of the dive. `wyrmMotion.test.ts` pins that every crystal clears the head and is back within 1.5 s (#3297).
-- `src/levels/configs/level10.ts`: the Wyrm's late bats come at 47 s and, over his last heart where his head doesn't hide them, at 56 s (#3297).

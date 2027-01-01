@@ -1,3 +1,0 @@
-- `src/levels/environments/biomes/mine/lakeCrossing.ts`: `WAKERS` are the crystals that wake as the car comes near: the drift's vein (from the pit, 13 s, till it is past, 18 s) and the lake's gate (29.6 s till past); `wakerLight` is how lit, `wakerPlace` where (#3200, `lakeCrossing.test.ts`).
-- `src/levels/environments/biomes/mine/caveShell.ts`: `WAKER_LIGHT` (place, and how lit in w) is written by `Features.tsx`; `rockMaterial` lights the roof ice blue about it, `crystalMaterial` the crystals within 250 (`mineMaterials.ts`, #3200).
-- `src/levels/environments/biomes/mine/Features.tsx`: `SHAFT_MOUTH`'s strength decides how soon the climb up the trestle is a new picture on a phone: at 72 the climb to the shaft's foot read as one for 4.6 s, at 130 for 4.2 s (#3200).
