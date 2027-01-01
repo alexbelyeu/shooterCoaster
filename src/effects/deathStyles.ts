@@ -102,8 +102,8 @@ export const SHAPE_STRETCH: Record<ParticleShape, readonly [number, number, numb
   shard: [0.6, 1.4, 0.6],
 }
 
-/** How solid a glow shape is (#2859, `ParticleExplosion.tsx`): 0, or left out, a flat-coloured box; 0.5 the same, but shaded and rounded as it nears the camera (#3269); 1 a box shaded from above; 2 rounded and shaded; 3 cut to a crystal and shaded. */
-export const SHAPE_BODY: Partial<Record<ParticleShape, number>> = { spark: 0.5, feather: 0.5, confetti: 1, mote: 2, drop: 2, bead: 2, coin: 2, leaf: 2, shard: 3 }
+/** How solid a glow shape is (#2859, `ParticleExplosion.tsx`): 0, or left out, a flat-coloured box; 1 a box shaded from above; 2 rounded and shaded; 3 cut to a crystal and shaded. */
+export const SHAPE_BODY: Partial<Record<ParticleShape, number>> = { confetti: 1, mote: 2, drop: 2, bead: 2, coin: 2, leaf: 2, shard: 3 }
 
 /** The pool's mesh a layer draws in. */
 export type ParticleSetName = 'glow' | 'chunks' | 'dust'

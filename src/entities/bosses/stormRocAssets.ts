@@ -233,9 +233,9 @@ export const ROC_ARC_GEO = new THREE.BoxGeometry(1, 1, 1)
 export const ROC_ARC_SEGMENTS = 14
 export const ROC_ARCS = 2
 
-/** Ball lightning, spun as it flies, drawn in the lantern's lit material: a storm-blue ball in facets, a crooked hoop of lightning round it (#3269: all one white, it drew as a flat hexagon). */
+/** Ball lightning, spun as it flies, drawn in the lantern's lit material: a faceted ball with a crooked hoop round it, which tilts it off a flat hexagon (#3269). */
 export const ROC_BOLT_GEO = mergePainted([
-  painted(new THREE.IcosahedronGeometry(25, 0), '#3f9cf0'),
+  painted(new THREE.IcosahedronGeometry(25, 0), GLOW),
   painted(new THREE.TorusGeometry(25, 2.5, 3, 6), GLOW, [0, 0, 0], [1, 1, 0]),
 ])
 

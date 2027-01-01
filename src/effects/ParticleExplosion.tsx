@@ -41,21 +41,19 @@ const FAN = [0, 6, 4, 6, 8, 4, 8, 2, 4, 2, 0, 4]
 /**
  * Makes a glow piece as solid as its `body` (`SHAPE_BODY`): the box's corners pulled in to a ball or an octahedron, lighter to
  * its top and darker to its foot. One big on the screen (`big`, by its side's share of the frame) also lifts a near-black colour
- * off black, and a flat one rounds off (#3269). Capping a white one too read as flicker in the pacing probe.
+ * off black, (#3269). Capping a white one, or shading the flat sparks, read as flicker in the pacing probe.
  */
 const SOLID = {
   common: /* glsl */ `attribute float body;`,
   begin_vertex: /* glsl */ `
-    if (body > 0.0) {
+    if (body > 0.5) {
       float side = max(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz));
       float away = max(0.1, -(modelViewMatrix * vec4(instanceMatrix[3].xyz, 1.0)).z);
       float big = smoothstep(0.01, 0.018, 0.5 * side * min(projectionMatrix[0][0], projectionMatrix[1][1]) / away);
       float bright = max(max(vColor.r, vColor.g), max(vColor.b, 0.001));
       vColor *= mix(1.0, max(bright, 0.06) / bright, big);
       if (body > 1.5) transformed = 0.5 * (body > 2.5 ? position / dot(abs(position), vec3(1.0)) : normalize(position));
-      else if (body < 1.0) transformed = mix(position, 0.5 * normalize(position), big);
-      float lit = 0.8 + 0.4 * normalize(mat3(instanceMatrix) * transformed).y;
-      vColor *= body < 1.0 ? mix(1.0, min(lit, 1.0), big) : lit;
+      vColor *= 0.8 + 0.4 * normalize(mat3(instanceMatrix) * transformed).y;
     }`,
 }
 
