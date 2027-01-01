@@ -77,7 +77,7 @@ export function nearHighway(route: HighwayRoute, x: number, z: number, margin: n
 
 /** Distance from `c` to the nearest street centre line of `STREET_GRID` along the same axis. */
 function streetDistance(c: number): number {
-  const { pitch } = STREET_GRID
+  const pitch = STREET_GRID.pitch
   return Math.abs(pitch / 2 - Math.abs(c - Math.round(c / pitch) * pitch))
 }
 

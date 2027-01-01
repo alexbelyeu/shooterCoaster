@@ -7,7 +7,7 @@ import { clamp01 } from '@/utils/ease'
 import { SHRINE_MASK } from '@/levels/scoring'
 import { smoothstep } from '@/utils/ease'
 import type { Vec3 } from '@/utils/vec3'
-import { CLIFF, FALLS } from './config'
+import { CLIFF, CLIFF_RADIUS, FALLS, FALLS_SITE } from './config'
 import { CURTAIN } from './curtain'
 
 /** Each mask's collision target's id (the glyph's is `SLUICE_GLYPH_ID`). */
@@ -37,9 +37,8 @@ function aroundCliff<T extends Vec3>(bearing: number, radius: number, y: number,
 
 /** The gate on the cliff's top over the lip, a little round from the curtain's middle toward where the rider comes from; the slab rides `lift` up while the water runs. */
 export const GATE = {
-  bearing: CURTAIN.bearing + 14 * (Math.PI / 180),
-  radius: CLIFF.radius * 0.96,
-  foot: FALLS.ground + FALLS.drop + 30,
+  radius: CLIFF_RADIUS * 0.96,
+  foot: FALLS_SITE.y + FALLS.drop + 30,
   /** Between the posts, the slab's size, its glyph's radius (drawn) and its hit radius: the whole glyph and its rim. */
   width: 110,
   slabHeight: 70,
@@ -48,20 +47,21 @@ export const GATE = {
   glyphRadius: 26,
   hitRadius: 34,
 } as const
+export const GATE_BEARING = CURTAIN.bearing + 14 * (Math.PI / 180)
 
 /** The glyph's centre with the slab raised (open) and dropped (shut). */
 export function glyphCentre<T extends Vec3>(shut: number, out: T): T {
   const y = GATE.foot + GATE.slabHeight / 2 + GATE.lift * (1 - shut)
-  return aroundCliff(GATE.bearing, GATE.radius + 8, y, out)
+  return aroundCliff(GATE_BEARING, GATE.radius + 8, y, out)
 }
 
 /** The shrine's alcove behind the sheet, short of the run's middle: further round, the cliff's bulge hides it until the car is beside it. */
 export const SHRINE = {
-  bearing: CURTAIN.bearing - 8 * (Math.PI / 180),
   back: 203,
   halfWidth: 66,
   height: 92,
 } as const
+export const SHRINE_BEARING = CURTAIN.bearing - 8 * (Math.PI / 180)
 
 /** The masks on the shrine's back wall (as many as `SHRINE_MASK.count`, which `maxKills` counts): across (from its middle, toward the ride's way on positive) and up from the ground. */
 const MASK_AT: readonly [number, number][] = [
@@ -79,9 +79,9 @@ export const MASK_SIZE = { width: 20, height: 26, hitRadius: 15 } as const
 
 /** The back wall's middle on the ground, its across axis (`ax`, `az`) and its out axis toward the ride (`ox`, `oz`). */
 export const SHRINE_FRAME = (() => {
-  const ox = Math.sin(SHRINE.bearing)
-  const oz = Math.cos(SHRINE.bearing)
-  return { x: CLIFF.x + ox * SHRINE.back, y: FALLS.ground, z: CLIFF.z + oz * SHRINE.back, ax: oz, az: -ox, ox, oz }
+  const ox = Math.sin(SHRINE_BEARING)
+  const oz = Math.cos(SHRINE_BEARING)
+  return { x: CLIFF.x + ox * SHRINE.back, y: FALLS_SITE.y, z: CLIFF.z + oz * SHRINE.back, ax: oz, az: -ox, ox, oz }
 })()
 
 /** A point in the shrine's frame (`across` the wall, `up` from the ground, `out` from the back wall) in the world. */
@@ -150,7 +150,7 @@ export function wetAt(front: number, down: number): number {
 
 /** The sheet's `down` (0 the lip, 1 the foot) at world height `y`. */
 export function sheetDown(y: number): number {
-  return 1 - (y - FALLS.ground) / FALLS.drop
+  return 1 - (y - FALLS_SITE.y) / FALLS.drop
 }
 
 /**

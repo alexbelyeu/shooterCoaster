@@ -310,7 +310,9 @@ function trestleBent(t: ArcTable, i: number, beams: Beam[], lanterns: V3[], lit:
 
 /** The headframe over the lift's crest: two tall posts from the floor astride the rails, braced, the wheel's axle across them. */
 function headframe(beams: Beam[], lanterns: V3[]) {
-  const { x, y, z } = HEADFRAME
+  const x = HEADFRAME.x
+  const y = HEADFRAME.y
+  const z = HEADFRAME.z
   const floor = hallFloor(x, z)
   for (const s of [1, -1]) {
     beam(beams, [x + s * 150, floor, z], [x + s * 60, y + 30, z], 12)
@@ -333,7 +335,9 @@ const LINK_THICK = 2.2
 
 /** Chains off the headframe's ledgers, outboard of the lift, each down to a pulley block (and a drip off the block). */
 function headframeChains(beams: Beam[], pulleys: V3[], drips: Drip[]) {
-  const { x, y, z } = HEADFRAME
+  const x = HEADFRAME.x
+  const y = HEADFRAME.y
+  const z = HEADFRAME.z
   const floor = hallFloor(x, z)
   // Each: its ledger's share of the frame's height, how far out along it, and how long it hangs
   for (const [h, out, length] of [[0.75, 0.75, 150], [0.75, -0.9, 230], [0.45, 0.65, 110], [0.45, -0.7, 190]]) {

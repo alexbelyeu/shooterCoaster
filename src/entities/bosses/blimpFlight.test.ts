@@ -16,7 +16,7 @@ import { BLIMP_CELL_GEO, BLIMP_GONDOLA_GEO, BLIMP_HULL_GEO } from './blimpAssets
 import { BLIMP_LAYOUT } from './bossSpecs'
 import { leadHeading } from './bossAim.hot'
 import { BLIMP_NIGHT, lampAt, lampHome, lampLights, litTau, litX, towStage } from './blimpMotion.hot'
-import { BLIMP_HANDOFF, BLIMP_HEADING, BLIMP_TOW, flyBeat, towAnchor } from './blimpTow.hot'
+import { BELLY_DOWN, BLIMP_HANDOFF, BLIMP_HEADING, BLIMP_TOW, flyBeat, towAnchor } from './blimpTow.hot'
 import { BLIMP_FLOOR, BLIMP_HOVER, balloonsLeftX, flyHeight, hoverAnchor, hullFloor, lineEndX, towCentre, pointsFloor, type BlimpPose } from './blimpFlight.hot'
 
 const level = shippedLevel('level1')
@@ -49,13 +49,16 @@ function drawnPoints(withBalloons: boolean): number[] {
 }
 const DRAWN = { aloft: drawnPoints(true), carried: drawnPoints(false) }
 
+/** Spots over its hull as the rider sees it, local [x, y]. */
+const HULL_SPOTS = [-160, -80, 0, 80, 160].flatMap((dx) => [-40, 0, 40].map((y) => [hullX + dx, y]))
+
 /** The gap under its lowest drawn point, origin at `y`. */
 const gapUnder = (p: BlimpPose, y: number) => y - pointsFloor(p.hp.length ? DRAWN.aloft : DRAWN.carried, ground, p, 0)
 
 /** GoldenBlimp's frames from its arrival through the tow (balloons popped as it grapples), beaten as the tow lets go. */
 function rideTheFinale() {
   const dt = 1 / 60
-  const pose: BlimpPose = { x: 0, z: 0, rx: 1, rz: 0, pitch: 0, roll: 0, squash: 1, hp: BALLOONS_UP }
+  const pose: BlimpPose = { x: 0, z: 0, rx: 1, rz: 0, lean: 0, roll: 0, squash: 1, hp: BALLOONS_UP }
   const heading = { x: 0, z: 0, rate: 0, lastX: 0, lastZ: 0 }
   const eye = new THREE.Vector3()
   const look = new THREE.Vector3()
@@ -90,7 +93,7 @@ function rideTheFinale() {
       towAnchor(towAt, eye, heading.x, heading.z, look, centre)
       if (carried) {
         // Its beats (#2359) turn and move it over the rides.
-        const turn = flyBeat(towAt, (share - tow.from) / (tow.to - tow.from), 1, heading.x, heading.z, centre)
+        const turn = flyBeat(towAt, (share - tow.from) / (tow.to - tow.from), 1, heading.x, heading.z, centre, 0, 0)
         pose.rx = pose.rx * Math.cos(turn) + heading.x * Math.sin(turn)
         pose.rz = pose.rz * Math.cos(turn) + heading.z * Math.sin(turn)
       }
@@ -132,16 +135,20 @@ describe('the Golden Blimp never dips into the ground (#1737)', () => {
 
   it('climbs for a rise ahead before it is over it', () => {
     const slope = (x: number) => Math.max(0, x) * 0.5
-    const p: BlimpPose = { x: -400, z: 0, rx: 1, rz: 0, pitch: 0, roll: 0, squash: 1, hp: [] }
+    const p: BlimpPose = { x: -400, z: 0, rx: 1, rz: 0, lean: 0, roll: 0, squash: 1, hp: [] }
     const y = flyHeight(-1000, -1000, 0.1, slope, p, 500, 0)
     expect(y).toBeGreaterThan(hullFloor(slope, p, BLIMP_FLOOR.clearance) + 100)
   })
 })
 
-/** The longest stretch (s) of the last 8 s with no open part of an unbeaten blimp, `hp` left on it, in a view of `aspect`; by `night` only the balloons its lamp lights are open. */
-function longestOutOfTheEnding(hp: readonly number[], aspect: number, night = false): number {
+/**
+ * The last 8 s of an unbeaten blimp, `hp` left on it, in a view of `aspect`; by `night` only the balloons its lamp lights are
+ * open. The `longest` stretch (s) with no open part in the view, the share of it with one `clear` under the boss bar, whose foot
+ * is at `bar` (NDC), the share of its hull `below` that at 54 and 56 s with its gondola, and the least `gap` under it.
+ */
+function rideTheEnding(hp: readonly number[], aspect: number, night = false, bar = 1) {
   const dt = 1 / 30
-  const pose: BlimpPose = { x: 0, z: 0, rx: 1, rz: 0, pitch: 0, roll: 0, squash: 1, hp }
+  const pose: BlimpPose = { x: 0, z: 0, rx: 1, rz: 0, lean: 0, roll: 0, squash: 1, hp }
   const heading = { x: 0, z: 0, rate: 0, lastX: 0, lastZ: 0 }
   const camera = new THREE.PerspectiveCamera(fovForAspect(BASE_VERTICAL_FOV, aspect), aspect, 1, 5000)
   const look = new THREE.Vector3()
@@ -156,7 +163,12 @@ function longestOutOfTheEnding(hp: readonly number[], aspect: number, night = fa
   let centre = 0
   let gap = 0
   let longest = 0
+  let steps = 0
+  let clear = 0
+  let least = Infinity
+  const below: number[] = []
   let lamp = 0
+  let low = 0
   for (let s = RUN_SECONDS - 9; s < RUN_SECONDS; s += dt) {
     const first = y === 0
     const d = riddenAt(profile, s)
@@ -171,11 +183,13 @@ function longestOutOfTheEnding(hp: readonly number[], aspect: number, night = fa
     const settling = share > tow.to - BLIMP_HANDOFF.lowers / table.length
     const towShare = (share - tow.from) / (tow.to - tow.from)
     lamp = towShare > BLIMP_NIGHT.homeFrom ? lampHome(lamp, dt, balloons.length) : lampAt(s - at, balloons.length)
-    const wanted = towCentre(!towing ? null : night && aspect < 1 && !settling ? litX(lamp, hp, balloons) : aspect < 1 || settling ? lineEndX(hp, settling) : balloonsLeftX(hp), aspect < 1, settling, hp, aspect > 0.6 && aspect < 1)
+    const wanted = towCentre(!towing ? null : night && aspect < 1 && !settling ? litX(lamp, hp, balloons) : aspect < 1 || settling ? lineEndX(hp, settling) : balloonsLeftX(hp), aspect < 1, settling)
     const tau = night && aspect < 1 && towing ? litTau(centre, wanted, BLIMP_TOW.blendTau) : BLIMP_TOW.blendTau
     centre = first ? wanted : centre + (wanted - centre) * (1 - Math.exp(-dt / tau))
     towAnchor(place, camera.position, heading.x, heading.z, look, centre)
-    const turn = flyBeat(place, towShare, 1, heading.x, heading.z, centre)
+    low += ((settling ? 1 : 0) - low) * k
+    pose.lean = BELLY_DOWN.lean * low
+    const turn = flyBeat(place, towShare, 1, heading.x, heading.z, centre, low, towing ? 0 : BELLY_DOWN.turn * low)
     const yaw = Math.atan2(-heading.x, -heading.z) + turn
     pose.rx = Math.cos(yaw)
     pose.rz = -Math.sin(yaw)
@@ -185,18 +199,43 @@ function longestOutOfTheEnding(hp: readonly number[], aspect: number, night = fa
     pose.z = place.z
     y = flyHeight(first ? place.y : y, place.y, k, ground, pose, vx, vz, settling ? BLIMP_HANDOFF.clearance : undefined)
     if (s < RUN_SECONDS - 8) continue
-    const seen = open.some(([px, py], i) => {
-      if (night && towing && !lampLights(balloonsUp[i], lamp, hp, balloons.length)) return false
-      part.set(pose.x + pose.rx * px, y + py, pose.z + pose.rz * px).project(camera)
+    const project = (px: number, py: number) => {
+      const toRider = py * Math.sin(pose.lean)
+      part.set(pose.x + pose.rx * px - pose.rz * toRider, y + py * Math.cos(pose.lean), pose.z + pose.rz * px + pose.rx * toRider).project(camera)
       return Math.abs(part.x) < 1 && Math.abs(part.y) < 1 && part.z < 1
-    })
+    }
+    const up = open.filter((_, i) => !(night && towing) || lampLights(balloonsUp[i], lamp, hp, balloons.length))
+    const seen = up.some(([px, py]) => project(px, py))
+    steps++
+    if (up.some(([px, py]) => project(px, py) && part.y < bar)) clear++
+    if (!towing) least = Math.min(least, y - pointsFloor(DRAWN.carried, ground, pose, 0))
+    if ([54, 56].some((at) => Math.abs(s - at) < dt / 2)) {
+      const hull = HULL_SPOTS.filter(([px, py]) => (project(px, py), part.y < bar)).length / HULL_SPOTS.length
+      project(hullX, gondolaY)
+      below.push(part.y < bar ? hull : 0)
+    }
     gap = seen ? 0 : gap + dt
     longest = Math.max(longest, gap)
   }
-  return longest
+  return { longest, clear: clear / steps, below, least }
 }
 
 describe('an unbeaten Golden Blimp leads the car home (#3024)', () => {
+  /** The phones it is ridden on, and where the boss bar's foot is in each (`HUD.css` `.hud-boss`). */
+  const phones = [['Safari', 390, 664, 158], ['the installed app', 390, 844, 158], ['a phone held sideways', 844, 390, 65]] as const
+  for (const [phone, width, height, foot] of phones) {
+    it.each([['its gas cells', [0, 0, 0, 0, 0, 8, 5, 3]], ['its last cell', [0, 0, 0, 0, 0, 0, 5, 3]]])(`keeps %s under the boss bar in ${phone} (#3329)`, (_, hp) => {
+      const ending = rideTheEnding(hp, width / height, false, 1 - (2 * foot) / height)
+      // Its cells alone, all the way to the last second: a ride also has its open hatch to shoot.
+      expect(ending.clear).toBeGreaterThan(0.75)
+      expect(ending.below).toHaveLength(2)
+      // Along the bare track: the ride's own camera (`cameraRig.hot.ts`) shows over half of it there; on his tow place it was none.
+      for (const share of ending.below) expect(share).toBeGreaterThan(0.3)
+      // Leaning its belly out, it still clears the lawn.
+      expect(ending.least).toBeGreaterThan(0)
+    })
+  }
+
   const left: [string, number[]][] = [
     ['all five balloons', [3, 3, 3, 3, 3, 7, 7, 6]],
     ['the outer balloons', [3, 0, 0, 3, 3, 7, 7, 6]],
@@ -210,11 +249,11 @@ describe('an unbeaten Golden Blimp leads the car home (#3024)', () => {
   ]
   for (const [view, aspect] of [['an upright phone', 390 / 844], ['an upright tablet', 820 / 1180], ['a desktop', 16 / 9]] as const) {
     it.each(left)(`keeps %s in the view of ${view} for the last 8 s`, (_, hp) => {
-      expect(longestOutOfTheEnding(hp, aspect)).toBeLessThan(1)
+      expect(rideTheEnding(hp, aspect).longest).toBeLessThan(1)
     })
 
     it.each(left.slice(0, 4))(`keeps the one its lamp lights of %s in the view of ${view} for the last 8 s by night (#3039)`, (_, hp) => {
-      expect(longestOutOfTheEnding(hp, aspect, true)).toBeLessThan(1)
+      expect(rideTheEnding(hp, aspect, true).longest).toBeLessThan(1)
     })
   }
 
@@ -233,7 +272,7 @@ describe('the Golden Blimp crosses the view with the balloons still up (#2175)',
   })
 
   it('puts that local x on the crossing', () => {
-    const p: BlimpPose = { x: 0, z: 0, rx: 1, rz: 0, pitch: 0, roll: 0, squash: 1, hp: BALLOONS_UP }
+    const p: BlimpPose = { x: 0, z: 0, rx: 1, rz: 0, lean: 0, roll: 0, squash: 1, hp: BALLOONS_UP }
     hoverAnchor(p, 0, 0, 0, 0, -1, 0, () => 0)
     const tail = p.x
     hoverAnchor(p, 0, 0, 0, 0, -1, 0, () => 0, balloons[4][0])

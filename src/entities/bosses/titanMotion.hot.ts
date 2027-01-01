@@ -1,4 +1,4 @@
-import { clamp01, smooth, windowCycle } from './bossCycle.hot'
+import { clamp01, smooth, windowCycle, type ExposureWindow } from './bossCycle.hot'
 import type { PerchConfig } from './scorpionMotion.hot'
 
 /** The Magma Titan's motion, pure and allocation-free per frame. Local frame: +z faces the rider, +y up, +x its left; feet at y 0. */
@@ -12,6 +12,8 @@ export const TITAN_BEAT = {
   openS: 2.2,
   rampS: 0.3,
 } as const
+/** Its exposure window alone: passed whole, `TITAN_BEAT` would ship as an object (#3328). */
+export const BEAT_WINDOW: ExposureWindow = { first: TITAN_BEAT.first, period: TITAN_BEAT.period, openS: TITAN_BEAT.openS, rampS: TITAN_BEAT.rampS }
 
 /** The bus events level 5's fight waves are `releasedBy` (#2423): `configs/level5.ts` (startup JS) names them as strings, pinned by its test. */
 export const TITAN_THROWS = {
@@ -94,15 +96,15 @@ export const TITAN_PERCH: PerchConfig = {
 
 /** 0 at rest … 1 fist on its chest: two pounds at the start of the window. */
 export function poundAmount(t: number): number {
-  const u = windowCycle(TITAN_BEAT, t)
+  const u = windowCycle(BEAT_WINDOW, t)
   if (u < 0 || u >= TITAN_BEAT.poundS) return 0
   return Math.sin((u / TITAN_BEAT.poundS) * 2 * Math.PI) ** 2
 }
 
 /** Each pound's impact (the fists at the chest), for the thump and trauma. */
 export function poundBetween(prev: number, now: number): boolean {
-  const a = windowCycle(TITAN_BEAT, prev)
-  const b = windowCycle(TITAN_BEAT, now)
+  const a = windowCycle(BEAT_WINDOW, prev)
+  const b = windowCycle(BEAT_WINDOW, now)
   const q = TITAN_BEAT.poundS / 4
   return crossedInCycle(a, b, q) || crossedInCycle(a, b, 3 * q)
 }
@@ -113,7 +115,7 @@ export function poundBetween(prev: number, now: number): boolean {
  * and back. The crown never shuts.
  */
 export function titanShut(id: string, t: number, heartLive: boolean): boolean {
-  const u = windowCycle(TITAN_BEAT, t)
+  const u = windowCycle(BEAT_WINDOW, t)
   if (id === 'heart') return !(u >= 0 && u < TITAN_BEAT.openS)
   if (id === 'crown') return false
   return heartLive && u >= TITAN_BEAT.poundS && u < TITAN_BEAT.openS
@@ -141,14 +143,17 @@ export function crackGlow(hpFraction: number): number {
 export const TITAN_OPEN_GLOW = { min: 2.5, max: 4, hz: 1.4 } as const
 
 export function openPulse(age: number): number {
-  const { min, max, hz } = TITAN_OPEN_GLOW
+  const min = TITAN_OPEN_GLOW.min
+  const max = TITAN_OPEN_GLOW.max
+  const hz = TITAN_OPEN_GLOW.hz
   return min + (max - min) * (0.5 - 0.5 * Math.cos(age * hz * 2 * Math.PI))
 }
 
 /** Multiplies all its glow: 1 while it fights; on defeat down to black, one bright flash of the cracks, then dark as it sinks. */
 export function defeatHeat(sinceDefeat: number): number {
   if (sinceDefeat < 0) return 1
-  const { darkS, flashS } = TITAN_DEFEAT
+  const darkS = TITAN_DEFEAT.darkS
+  const flashS = TITAN_DEFEAT.flashS
   if (sinceDefeat < darkS) return 1 - smooth(sinceDefeat / darkS)
   const f = (sinceDefeat - darkS) / flashS
   return f < 1 ? 2.5 * Math.sin(f * Math.PI) : 0
@@ -162,7 +167,10 @@ export function riseOffset(age: number, riseS: number = TITAN_RISE.riseS): numbe
 
 export function defeatSink(sinceDefeat: number): number {
   if (sinceDefeat < 0) return 0
-  const { darkS, flashS, sinkS, sinkDepth } = TITAN_DEFEAT
+  const darkS = TITAN_DEFEAT.darkS
+  const flashS = TITAN_DEFEAT.flashS
+  const sinkS = TITAN_DEFEAT.sinkS
+  const sinkDepth = TITAN_DEFEAT.sinkDepth
   return -sinkDepth * smooth((sinceDefeat - darkS - flashS) / sinkS)
 }
 

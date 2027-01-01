@@ -22,7 +22,7 @@ import {
 } from './bloom'
 import { bloomGeometry } from './bloomGeometry'
 import { BLOOM_FRONT } from './jungleShaders'
-import { CLIFF, RIDE_EYE, templeToWorld } from './config'
+import { CLIFF, CLIFF_RADIUS, RIDE_EYE, templeToWorld } from './config'
 import { fireflies, godRays, onTemple } from './jungleLayout'
 import { tierHalfWidth } from './templeGeometry'
 
@@ -119,7 +119,7 @@ describe("level 8's Bloom (#1418)", () => {
       const p = { x: position.getX(v), y: position.getY(v), z: position.getZ(v) }
       expect(inClearing(sight, p)).toBe(false)
       expect(onTemple(p.x, p.z, 0)).toBe(false)
-      expect(Math.hypot(p.x - CLIFF.x, p.z - CLIFF.z)).toBeGreaterThan(CLIFF.radius * 1.1)
+      expect(Math.hypot(p.x - CLIFF.x, p.z - CLIFF.z)).toBeGreaterThan(CLIFF_RADIUS * 1.1)
     }
   })
 })

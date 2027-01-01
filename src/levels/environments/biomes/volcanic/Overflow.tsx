@@ -26,7 +26,8 @@ const FLOWS = { from: OVERFLOW.from - 3, seconds: 5 } as const
 /** The lake under the rivers' glow (1.7): it fills the plain's view, so it burns lower. */
 const SHEET_INTENSITY = 1.3
 /** A burning tree's flame: grows over `growS`, its height a share of the tree's, flickering by `flicker`; added over the sky, so a brighter colour clips to pale yellow (#2358). */
-const FLAME = { growS: 1.2, height: 0.9, width: 0.16, flicker: 0.12, color: new THREE.Color(0.5, 0.12, 0.01) } as const
+const FLAME = { growS: 1.2, height: 0.9, width: 0.16, flicker: 0.12 } as const
+const FLAME_COLOR = new THREE.Color(0.5, 0.12, 0.01)
 /** Its outline (radius, height), a tongue of fire that fades to nothing at the tip. */
 const TONGUE = [[0.5, 0], [1, 0.2], [0.4, 0.6], [0, 1]].map(([x, y]) => new THREE.Vector2(x, y))
 /** The sparks fly as the car is this far (track share) short of a valley's floor, so the rider sees them under the nose. */
@@ -69,7 +70,7 @@ export default function Overflow({ heightFn, groundFn, track, trees }: Pick<Mech
       // The flanks' streaks, as the volcano's own flows draw them.
       flowMat: createFlowMaterial(octaves),
       flameGeo,
-      flameMat: new THREE.MeshBasicMaterial({ color: FLAME.color, vertexColors: true, ...ADDITIVE, toneMapped: false }),
+      flameMat: new THREE.MeshBasicMaterial({ color: FLAME_COLOR, vertexColors: true, ...ADDITIVE, toneMapped: false }),
     }
   }, [groundFn, octaves])
   useDispose(assets)

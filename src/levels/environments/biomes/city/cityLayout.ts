@@ -3,7 +3,7 @@ import type { TourObstacle } from '@/track/introTour'
 import { buildTrackIndex, type TrackIndex } from '@/levels/environments/shared/trackClearance'
 import { trackExtent } from '@/levels/environments/shared/trackScatter'
 import { createRng, type Rng } from '@/utils/rng'
-import { BIG_SCREEN } from './bigScreen.hot'
+import { BIG_SCREEN, SCREEN_YAW } from './bigScreen.hot'
 import { LANDMARK_SITE, RIDE_TOWERS, SPIRE_HEIGHT, STREET_GRID } from './config'
 import { HIGHWAY, highwayObstacles, nearHighway } from './highwayLayout'
 
@@ -150,7 +150,8 @@ export function layoutCity(track: ArcTable, extent: number, seed = 7323): CityLa
     towers.push({ ...t, signTop: Math.max(0, ...hung.map((s) => s.y + s.h / 2)) })
   }
   for (const t of RIDE_TOWERS) build({ ...t, detail: 'full' }, signsFor(t, nearestTrackPoint(track, t.x, t.z), rng))
-  const { pitch, street } = STREET_GRID
+  const pitch = STREET_GRID.pitch
+  const street = STREET_GRID.street
   const lot = (pitch - street) / 2
   const reach = extent * CITY_REACH
   const n = Math.ceil(reach / pitch)
@@ -195,6 +196,7 @@ const TIERS = [
   { w: 190, h: 0.28 },
   { w: 120, h: 0.18 },
 ] as const
+const NEEDLE_AT = { x: LANDMARK_SITE.x, z: LANDMARK_SITE.z }
 const NEEDLE = { w: 10, h: SPIRE_HEIGHT * 0.12 }
 const CROWN = { h: 7, d: 4 }
 
@@ -209,20 +211,23 @@ export function layoutHeroTower(): { tiers: Tower[]; neon: NeonSign[] } {
     // A neon crown round the top of each tier, magenta and cyan in turn
     const color = i % 2 === 0 ? 'magenta' : 'cyan'
     for (const side of [0, 1, 2, 3]) {
-      neon.push(slab(LANDMARK_SITE, (side * Math.PI) / 2, 0, (t.w + CROWN.d) / 2, base - CROWN.h, t.w + CROWN.d * 2, CROWN.h, CROWN.d, color))
+      neon.push(slab(NEEDLE_AT, (side * Math.PI) / 2, 0, (t.w + CROWN.d) / 2, base - CROWN.h, t.w + CROWN.d * 2, CROWN.h, CROWN.d, color))
     }
   }
-  neon.push(slab(LANDMARK_SITE, 0, 0, 0, base + NEEDLE.h / 2, NEEDLE.w, NEEDLE.h, NEEDLE.w, 'amber'))
+  neon.push(slab(NEEDLE_AT, 0, 0, 0, base + NEEDLE.h / 2, NEEDLE.w, NEEDLE.h, NEEDLE.w, 'amber'))
   screenFrame(neon)
   return { tiers, neon }
 }
 
-/** The neon round the Big Screen (#1409), standing proud of it front and back. */
-export const SCREEN_FRAME = { bar: 4, depth: 6 } as const
 
 function screenFrame(out: NeonSign[]): void {
-  const { bar, depth } = SCREEN_FRAME
-  const { y, width, height, yaw } = BIG_SCREEN
+  /** The neon round the Big Screen (#1409), standing proud of it front and back. */
+  const bar = 4
+  const depth = 6
+  const y = BIG_SCREEN.y
+  const width = BIG_SCREEN.width
+  const height = BIG_SCREEN.height
+  const yaw = SCREEN_YAW
   const at = { x: LANDMARK_SITE.x + BIG_SCREEN.x, z: LANDMARK_SITE.z + BIG_SCREEN.z }
   for (const side of [-1, 1]) {
     out.push(
@@ -316,7 +321,7 @@ const STREETS_TRIED = 3
  * `offsets` off the street's centre line (`STREET_GRID`: those lines lie at odd multiples of half the pitch).
  */
 function acrossStreets(p: Point, reach: number, offsets: readonly number[], visit: (q: Point) => void): void {
-  const { pitch } = STREET_GRID
+  const pitch = STREET_GRID.pitch
   for (const alongX of [true, false]) {
     const nearest = Math.round((alongX ? p.z : p.x) / pitch - 0.5)
     for (let k = -reach; k <= reach; k++) {
@@ -462,7 +467,8 @@ export function crewPost(towers: readonly Tower[], index: TrackIndex, p: Point, 
 
 /** Which way the street under a spot runs (the one along x where two cross); null inside a block. */
 export function streetAxis(x: number, z: number): 'x' | 'z' | null {
-  const { pitch, street } = STREET_GRID
+  const pitch = STREET_GRID.pitch
+  const street = STREET_GRID.street
   const offLine = (c: number) => Math.abs(((c / pitch - 0.5) % 1 + 1.5) % 1 - 0.5) * pitch
   if (offLine(z) <= street / 2) return 'x'
   if (offLine(x) <= street / 2) return 'z'

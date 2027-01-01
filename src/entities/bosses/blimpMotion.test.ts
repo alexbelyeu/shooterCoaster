@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { BLIMP_HATCH, BLIMP_HATCH_DOORS, BLIMP_NIGHT, BLIMP_WEAVE, hatchShut, hatchSwing, hatchTell, lampAt, lampHome, lampLights, lampOnLine, litTau, litX, towStage, waitsForTow, weaveAcross, weaveUp } from './blimpMotion.hot'
-import { BLIMP_HANDOFF as H, BLIMP_TOW, CRIPPLED_DROP, CRIPPLED_LURCH, CRIPPLED_PITCH, LURCH_SECONDS, PITCH_SECONDS, crashDrift, crippledDrop, crippledPitch, escapeClimb, whipProgress } from './blimpTow.hot'
+import { BELLY_DOWN, BLIMP_HANDOFF as H, BLIMP_TOW, CRIPPLED_DROP, CRIPPLED_LURCH, CRIPPLED_PITCH, LURCH_SECONDS, PITCH_SECONDS, crashDrift, crippledDrop, crippledPitch, escapeClimb, whipProgress } from './blimpTow.hot'
 import { BLIMP_LAYOUT } from './bossSpecs'
 import { shippedLevel } from '@/levels/shippedLevels'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
@@ -179,10 +179,8 @@ describe('the hand-off back onto the rails (#1890)', () => {
     expect(escapeClimb(2) - escapeClimb(1)).toBeGreaterThan(escapeClimb(1))
   })
 
-  // Level 1: let go at the tow's end, 520 ahead of the rider with its hull about `side` right of the line of sight (a
-  // little short of it while it swings there), it crashes `back` nearer: clear of the rails and
-  // in the narrowest view (a portrait phone) while the car rides on. That phone centres the parts left
-  // instead (`towCentre`, #3015), so the hull may fall up to a cell's offset either side of the line of sight.
+  // Level 1: let go at the tow's end, its hull in the line of sight near the car (`BELLY_DOWN`), it crashes `on` further
+  // ahead: clear of the rails and in the narrowest view (a portrait phone) while the car rides on.
   it("crashes in level 1 clear of the track and inside the rider's view", () => {
     const track = shippedLevel('level1').track
     const curve = createTrackCurve(track)
@@ -195,23 +193,22 @@ describe('the hand-off back onto the rails (#1890)', () => {
     const d = curve.getTangentAt(tow.to)
     const hx = d.x / Math.hypot(d.x, d.z)
     const hz = d.z / Math.hypot(d.x, d.z)
-    const { hullX, cells } = BLIMP_LAYOUT
-    for (const swung of [H.side - 60, H.side - 30, H.side, 0, ...cells.map(([x]) => hullX - x)]) {
-      const x = eye.x + hx * (BLIMP_TOW.ahead - H.back) - hz * swung
-      const z = eye.z + hz * (BLIMP_TOW.ahead - H.back) + hx * swung
-      // Along the hull, across the view: nowhere over the rails.
-      for (const along of [-BLIMP_LAYOUT.hullRx, 0, BLIMP_LAYOUT.hullRx]) {
-        const near = Math.min(...rails.map((p) => Math.hypot(p.x - (x - hz * along), p.z - (z + hx * along))))
-        expect(near, `${swung} right, ${along} along`).toBeGreaterThan(2 * BLIMP_LAYOUT.hullR)
-      }
-      // In the view from its fall to after the crash, the car riding on.
-      for (const since of [0.5, 1, 1.5, 2, 2.5, 3]) {
-        const t = tAtDistance(table, riddenAt(profile, end + since))
-        const p = curve.getPointAt(t)
-        const f = curve.getTangentAt(t)
-        const off = Math.abs(Math.atan2(hzCross(f.x, f.z, x - p.x, z - p.z), f.x * (x - p.x) + f.z * (z - p.z))) * (180 / Math.PI)
-        expect(off, `${swung} right, ${since} s on`).toBeLessThan(MIN_HORIZONTAL_FOV / 2 - 5)
-      }
+    const ahead = BLIMP_TOW.ahead + BELLY_DOWN.ahead + H.on
+    const x = eye.x + hx * ahead
+    const z = eye.z + hz * ahead
+    // Along the hull, turned across the view: nowhere over the rails.
+    const yaw = Math.atan2(-hx, -hz) + BELLY_DOWN.turn
+    for (const along of [-BLIMP_LAYOUT.hullRx, 0, BLIMP_LAYOUT.hullRx]) {
+      const near = Math.min(...rails.map((p) => Math.hypot(p.x - (x + Math.cos(yaw) * along), p.z - (z - Math.sin(yaw) * along))))
+      expect(near, `${along} along`).toBeGreaterThan(2 * BLIMP_LAYOUT.hullR)
+    }
+    // In the view from its fall to after the crash, the car riding on.
+    for (const since of [0.5, 1, 1.5, 2, 2.5, 3]) {
+      const t = tAtDistance(table, riddenAt(profile, end + since))
+      const p = curve.getPointAt(t)
+      const f = curve.getTangentAt(t)
+      const off = Math.abs(Math.atan2(hzCross(f.x, f.z, x - p.x, z - p.z), f.x * (x - p.x) + f.z * (z - p.z))) * (180 / Math.PI)
+      expect(off, `${since} s on`).toBeLessThan(MIN_HORIZONTAL_FOV / 2 - 5)
     }
   })
 })

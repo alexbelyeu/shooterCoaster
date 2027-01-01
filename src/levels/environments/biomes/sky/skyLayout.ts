@@ -23,7 +23,9 @@ export function onTurf(isle: { x: number; z: number; radius: number }, x: number
 }
 
 /** Harbour Island's whole 14-gon, its bay included: the towers in the bay stand at the turf's height, on `BAY_ROCKS`. */
-export const onHarbourTurf = (x: number, z: number): boolean => onTurf(HARBOUR, x, z)
+/** The harbour's island alone: passed whole, `HARBOUR` would ship as an object (#3328). */
+const HARBOUR_ISLE = { x: HARBOUR.x, z: HARBOUR.z, top: HARBOUR.top, radius: HARBOUR.radius }
+export const onHarbourTurf = (x: number, z: number): boolean => onTurf(HARBOUR_ISLE, x, z)
 
 /**
  * Harbour Island's bay (#2908): how far out its shore lies, as a share of the plain 14-gon's, at each of the turf band's 42
@@ -108,7 +110,7 @@ export function skyLayout(track: ArcTable): SkyLayout {
   const rng = createRng(9172)
   const index = buildTrackIndex(track)
   const range = (r: readonly [number, number]) => r[0] + rng() * (r[1] - r[0])
-  const islands: Island[] = [HARBOUR, FALL_ISLE, ...JUMP_ISLES].map(({ x, z, top, radius }) => ({ x, z, top, radius, yaw: 0 }))
+  const islands: Island[] = [HARBOUR_ISLE, FALL_ISLE, ...JUMP_ISLES].map(({ x, z, top, radius }) => ({ x, z, top, radius, yaw: 0 }))
   const seeded = islands.length
   const clear = (x: number, z: number, radius: number) =>
     !index.near(x, z, radius + ISLANDS.offTrack) &&

@@ -27,9 +27,9 @@ export const BIG_SCREEN = {
   z: -235.5,
   width: 294,
   height: 165.4,
-  yaw: (3 * Math.PI) / 4,
-  normal: { x: Math.SQRT1_2, y: 0, z: -Math.SQRT1_2 },
 } as const
+export const SCREEN_YAW = (3 * Math.PI) / 4
+export const SCREEN_NORMAL = { x: Math.SQRT1_2, y: 0, z: -Math.SQRT1_2 } as const
 
 /** The feed's picture, a 16:9 render target, and how often it is drawn. */
 export const FEED_SIZE = { width: 192, height: 108 } as const
@@ -108,7 +108,7 @@ export interface ScreenSight {
 /** Whether drone `d`, between the eye and the screen, projects onto the screen widened by its body (#1520). */
 export function blocksScreen(sight: ScreenSight, d: Vec3Like): boolean {
   const { eye, centre } = sight
-  const n = BIG_SCREEN.normal
+  const n = SCREEN_NORMAL
   const toDrone = ahead(eye, d, n)
   const toPlane = ahead(eye, centre, n)
   if (toDrone * toPlane <= 0 || Math.abs(toDrone) >= Math.abs(toPlane)) return false

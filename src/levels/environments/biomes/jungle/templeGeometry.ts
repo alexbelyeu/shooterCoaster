@@ -35,7 +35,8 @@ export function buildTempleGeometry(): THREE.BufferGeometry {
   const h = TEMPLE.tierHeight
   const topY = TEMPLE.tiers * h
   const w = tierHalfWidth(0)
-  const { halfWidth: door, height } = TEMPLE_PASSAGE
+  const door = TEMPLE_PASSAGE.halfWidth
+  const height = TEMPLE_PASSAGE.height
   const front = -w - GATE.depth
   const back = -tierHalfWidth(2)
   const parts = [

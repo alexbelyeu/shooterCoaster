@@ -23,6 +23,8 @@ export const SHELL = {
 } as const
 
 /** `count` random directions and phases, their frequency rising from `f0` by `df`, their weights falling and summing to `share`. */
+const SHELL_CENTRE = { x: SHELL.x, y: SHELL.y, z: SHELL.z }
+
 function waves(seed: number, count: number, f0: number, df: number, share: number) {
   const rng = createRng(seed)
   const out = Array.from({ length: count }, (_, k) => {
@@ -48,7 +50,10 @@ function relief(dx: number, dy: number, dz: number): number {
 
 /** Distance from the shell's centre to its rock along unit direction (dx, dy, dz). */
 export function shellRadius(dx: number, dy: number, dz: number): number {
-  const { a, b, c, n } = SHELL
+  const a = SHELL.a
+  const b = SHELL.b
+  const c = SHELL.c
+  const n = SHELL.n
   const smooth = (Math.abs(dx / a) ** n + Math.abs(dy / b) ** n + Math.abs(dz / c) ** n) ** (-1 / n)
   return smooth * (1 + relief(dx, dy, dz))
 }
@@ -204,7 +209,7 @@ export function buildCaveShell(lights: readonly BakedLight[], detail = 20): THRE
   const pos = sphere.attributes.position
   for (let i = 0; i < pos.count; i++) {
     _mid.fromBufferAttribute(pos, i)
-    _mid.multiplyScalar(shellRadius(..._mid.toArray())).add(SHELL)
+    _mid.multiplyScalar(shellRadius(..._mid.toArray())).add(SHELL_CENTRE)
     pos.setXYZ(i, ..._mid.toArray())
   }
   const colors = new Float32Array(pos.count * 3)
@@ -214,7 +219,7 @@ export function buildCaveShell(lights: readonly BakedLight[], detail = 20): THRE
     const [a, b, c] = _corners
     _n.copy(b.sub(a).cross(c.sub(a))).normalize()
     const [x, y, z] = _mid.toArray()
-    _mid.sub(SHELL)
+    _mid.sub(SHELL_CENTRE)
     if (_n.dot(_mid) > 0) _n.negate()
     bakeRock(x, y, z, lights)
     _rock.multiplyScalar(Math.max(0.35, 1 - RECESS * relief(..._mid.normalize().toArray())))

@@ -4,7 +4,7 @@ import { shippedLevel } from '@/levels/shippedLevels'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { createHeightFunction, sampleTrackPath } from '@/utils/terrainNoise'
 import { wallNormal, wallPoint } from '@/entities/spawning/enemyPlacement'
-import { TEMPLE, TEMPLE_PASSAGE } from './config'
+import { TEMPLE, TEMPLE_SITE, TEMPLE_PASSAGE } from './config'
 import { tierHalfWidth } from './templeGeometry'
 import { CRAWL } from '@/entities/enemies/templeSpiderMotion'
 import { onTemple, RUIN_BURY, RUIN_DEPTH } from './jungleLayout'
@@ -31,7 +31,7 @@ describe("the temple's walls (#1195)", () => {
     for (const wall of TEMPLE_WALLS) {
       const n = wallNormal(wall)
       const mid = at(wall, 0.5, 0.5)
-      expect(n.x * (mid.x - TEMPLE.x) + n.z * (mid.z - TEMPLE.z), wall.id).toBeGreaterThan(0)
+      expect(n.x * (mid.x - TEMPLE_SITE.x) + n.z * (mid.z - TEMPLE_SITE.z), wall.id).toBeGreaterThan(0)
       expect(n.y, wall.id).toBeGreaterThan(0.3)
     }
   })
@@ -46,8 +46,8 @@ describe("the temple's walls (#1195)", () => {
       for (const fu of FRACTIONS) {
         for (const fv of FRACTIONS) {
           const p = at(wall, fu, fv)
-          const tier = Math.min(TEMPLE.tiers - 1, Math.floor((p.y - TEMPLE.ground) / h - 1e-6))
-          const d = ((p.x - TEMPLE.x) * n.x + (p.z - TEMPLE.z) * n.z) / flat
+          const tier = Math.min(TEMPLE.tiers - 1, Math.floor((p.y - TEMPLE_SITE.y) / h - 1e-6))
+          const d = ((p.x - TEMPLE_SITE.x) * n.x + (p.z - TEMPLE_SITE.z) * n.z) / flat
           worst = Math.max(worst, Math.abs(d - tierHalfWidth(Math.max(0, tier))))
         }
       }

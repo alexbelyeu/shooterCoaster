@@ -12,7 +12,7 @@ import {
   ROC_PART_DEATH_STYLE,
   ROC_THUNDER_DEATH_STYLE,
 } from '@/effects/worldDeathStyles/sky'
-import { BOSS_PROJECTILE_PREFIX, e2eBoss, isE2E, levelStepped } from '@/testing/e2eState'
+import { BOSS_PROJECTILE_PREFIX, e2eBoss, e2eWriters, isE2E, levelStepped } from '@/testing/e2eState'
 import { indexAtT } from '@/track/arcLength.hot'
 import { rideProgress } from '@/track/rideProgress.hot'
 import { breakSpanAt, breakableSpansOnShow } from '@/track/trackBreaks.hot'
@@ -41,6 +41,8 @@ import {
 } from './stormRocMotion.hot'
 
 /** Its sails' shudder: each wing's pitch per unit of `RocPose.flap`. */
+/** Where a bolt is aimed: passed whole, `ROC_THROW` would ship as an object (#3328). */
+const THROW_AIM = { side: ROC_THROW.side, drop: ROC_THROW.drop }
 const SAIL_SHUDDER = 0.14
 /** Ball lightning leaves its core this far in front of it. */
 const BOLT_FROM = new THREE.Vector3(0, ROC_LAYOUT.chestGem[1], ROC_LAYOUT.chestGem[2] + 110)
@@ -455,7 +457,7 @@ export default function StormRoc(props: BossProps) {
         if (!b.live) continue
         b.age += dt
         const s = b.age / ROC_THROW.flightS
-        boltAt(b.pos, b.from, aimPoint(_a, _cam, _right, _up, b.side, ROC_THROW), s, b.seed)
+        boltAt(b.pos, b.from, aimPoint(_a, _cam, _right, _up, b.side, THROW_AIM), s, b.seed)
         if (passedCamera(b.prevS, s)) flash(b.side, BOLT_TRAUMA)
         b.prevS = s
         if (s >= 1 + ROC_THROW.overshoot || !fighting) dropBolt(b)
@@ -468,13 +470,7 @@ export default function StormRoc(props: BossProps) {
 
   useEffect(() => {
     const { pool, rock, rockId } = fight
-    if (isE2E) {
-      e2eBoss.projectiles = () => {
-        const live = pool.filter((b) => b.live).map((b) => b.pos)
-        const mid = rock()
-        return mid ? [...live, mid] : live
-      }
-    }
+    if (isE2E) e2eWriters.rocShots(pool, rock)
     return () => {
       for (const b of pool) if (b.live) dropBolt(b)
       if (rock()) unregisterCollisionTarget(rockId)

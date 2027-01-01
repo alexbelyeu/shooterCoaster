@@ -9,7 +9,7 @@ import { roundCaster } from '@/levels/environments/shared/contactShadows'
 import { mergePainted } from '@/levels/environments/shared/paintedParts'
 import { createWaterfallMaterial } from '@/levels/environments/shared/waterfall'
 import { LAMP_WARM } from '@/levels/environments/shared/lampGlow'
-import { CLIFF, FALLS, RAVINE, TEMPLE } from './config'
+import { CLIFF, CLIFF_RADIUS, FALLS, FALLS_SITE, RAVINE, TEMPLE, TEMPLE_SITE } from './config'
 import Bloom from './Bloom'
 import { bloomSpan, guardianDusk } from './bloom'
 import { godRays, mistBanks } from './jungleLayout'
@@ -49,7 +49,7 @@ const MIST_DUSK = new THREE.Color(0xd89a3c)
 
 /** The waterfall's pool and the river down the ravine's floor, both water: one mesh. */
 function waterGeometry(): THREE.BufferGeometry {
-  const pool = new THREE.CircleGeometry(POOL_RADIUS, 32).rotateX(-Math.PI / 2).translate(FALLS.x, FALLS.ground + 3, FALLS.z)
+  const pool = new THREE.CircleGeometry(POOL_RADIUS, 32).rotateX(-Math.PI / 2).translate(FALLS_SITE.x, FALLS_SITE.y + 3, FALLS_SITE.z)
   const [dx, dz] = [RAVINE.bx - RAVINE.ax, RAVINE.bz - RAVINE.az]
   const river = new THREE.PlaneGeometry(Math.hypot(dx, dz), 2 * RAVINE.halfWidth * RIVER_WIDTH)
     .rotateX(-Math.PI / 2)
@@ -66,7 +66,7 @@ function cliffGeometry(): THREE.BufferGeometry {
     [FALLS.drop * 0.45, 1],
     [FALLS.drop, 1.08],
     [FALLS.drop + 30, 0.98],
-  ].map(([y, r]) => ({ y, r: CLIFF.radius * r }))
+  ].map(([y, r]) => ({ y, r: CLIFF_RADIUS * r }))
   return buildRingedRock(rings, 14, 0.05, 871, CLIFF_BANDS, CLIFF_MOSS, 12)
 }
 
@@ -78,7 +78,7 @@ function curtainGeometry(): THREE.BufferGeometry {
     const bearing = CURTAIN.bearing + pos.getX(i) * 2 * CURTAIN.halfSpan
     const h = (pos.getY(i) + 0.5) * FALLS.drop
     const r = curtainRadius(h)
-    pos.setXYZ(i, CLIFF.x + r * Math.sin(bearing), FALLS.ground + h, CLIFF.z + r * Math.cos(bearing))
+    pos.setXYZ(i, CLIFF.x + r * Math.sin(bearing), FALLS_SITE.y + h, CLIFF.z + r * Math.cos(bearing))
   }
   return g
 }
@@ -93,7 +93,7 @@ export default function JungleFeatures({ groundFn, track, speeds, atmosphere, me
   const glow = atmosphere.lampGlow ?? 0
   const night = glow > 0
   const a = useMemo(() => {
-    const cliff = cliffGeometry().translate(CLIFF.x, FALLS.ground, CLIFF.z)
+    const cliff = cliffGeometry().translate(CLIFF.x, FALLS_SITE.y, CLIFF.z)
     const when = night ? 'night' : 'day'
     const [haze, thickness] = MIST_LOOK[when]
     return {
@@ -111,7 +111,7 @@ export default function JungleFeatures({ groundFn, track, speeds, atmosphere, me
   }, [withSluice, withBridge, glow, night, track, speeds, groundFn, atmosphere])
   useDispose(a)
 
-  useContactShadows(useMemo(() => [roundCaster(TEMPLE.x, TEMPLE.z, TEMPLE.base * 1.3, 0.5)], []))
+  useContactShadows(useMemo(() => [roundCaster(TEMPLE_SITE.x, TEMPLE_SITE.z, TEMPLE.base * 1.3, 0.5)], []))
 
   useFrame(({ clock, camera }) => {
     const t = sceneSeconds(clock.elapsedTime)

@@ -9,7 +9,7 @@ import type { FallenGiant } from './fallenGiant'
 import { CLIFF } from './config'
 import { withFronds, wrapNormals } from './foliageGeometry'
 import { ROPE_BRIDGE, postFoot } from './ropeBridge'
-import { GATE, SHRINE, SHRINE_FRAME } from './sluice'
+import { GATE, GATE_BEARING, SHRINE, SHRINE_BEARING, SHRINE_FRAME } from './sluice'
 
 // Jungle Ruins' undergrowth, giants, vines and carved stone (#1193): vertex-coloured, a few dozen triangles each so a
 // thousand of them stay one cheap draw; the stone flat-shaded, the leaves soft (`foliageGeometry.ts`, #2014).
@@ -209,7 +209,7 @@ export function bridgePostsGeometry(): THREE.BufferGeometry {
 
 /** Level 8's sluice gate (#1416): where its slab stands, on the cliff's lip. */
 export function sluiceGateFoot(): THREE.Vector3 {
-  return new THREE.Vector3(CLIFF.x + Math.sin(GATE.bearing) * GATE.radius, GATE.foot, CLIFF.z + Math.cos(GATE.bearing) * GATE.radius)
+  return new THREE.Vector3(CLIFF.x + Math.sin(GATE_BEARING) * GATE.radius, GATE.foot, CLIFF.z + Math.cos(GATE_BEARING) * GATE.radius)
 }
 
 /**
@@ -225,13 +225,13 @@ export function sluiceStoneGeometry(): THREE.BufferGeometry {
       paintedBox(STONE, [0, GATE.postHeight + 8, 0], [GATE.width + 56, 16, 30]),
       paintedBox(STONE_DARK, [0, GATE.postHeight + 23, 0], [44, 14, 22]),
       paintedBox(MOSS, [0, GATE.postHeight + 17.5, 0], [GATE.width + 60, 3, 32]),
-    ]).applyMatrix4(pose(sluiceGateFoot().toArray(), [0, GATE.bearing, 0])),
+    ]).applyMatrix4(pose(sluiceGateFoot().toArray(), [0, GATE_BEARING, 0])),
     mergePainted([
       paintedBox(STONE_DARK, [0, 4, 9], [2 * SHRINE.halfWidth + 30, 8, 26]),
       paintedBox(STONE, [-(SHRINE.halfWidth + 7), SHRINE.height / 2, 6], [14, SHRINE.height, 12]),
       paintedBox(STONE, [SHRINE.halfWidth + 7, SHRINE.height / 2, 6], [14, SHRINE.height, 12]),
       paintedBox(STONE, [0, SHRINE.height + 7, 6], [2 * SHRINE.halfWidth + 40, 14, 18]),
       paintedBox('#b8892a', [0, SHRINE.height + 2, 15], [2 * SHRINE.halfWidth + 16, 4, 2]),
-    ]).applyMatrix4(pose(vec(SHRINE_FRAME).toArray(), [0, SHRINE.bearing, 0])),
+    ]).applyMatrix4(pose(vec(SHRINE_FRAME).toArray(), [0, SHRINE_BEARING, 0])),
   ])
 }

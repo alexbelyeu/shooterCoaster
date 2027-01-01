@@ -37,13 +37,12 @@ function turnAbout(out: THREE.Matrix4, at: THREE.Vector3, x: number, y: number, 
  * neck and each hand off its arm; the left wing is mirrored (the right one's matrix between two mirrors).
  */
 export function poseDrake(out: THREE.Matrix4[], pose: DrakePose): void {
-  const P = DRAKE_PART
-  out[P.body].identity()
-  turnAbout(out[P.neck], NECK, pose.neckX, pose.neckY, 0)
-  out[P.jaw].multiplyMatrices(out[P.neck], turnAbout(_m, JAW, pose.jaw, 0, 0))
-  turnAbout(out[P.tail], TAIL, pose.tailX, pose.tailY, 0)
-  turnAbout(out[P.rightArm], SHOULDER, 0, 0, pose.arm)
-  out[P.rightHand].multiplyMatrices(out[P.rightArm], turnAbout(_m, ELBOW, 0, 0, pose.hand))
-  out[P.leftArm].multiplyMatrices(MIRROR, out[P.rightArm]).multiply(MIRROR)
-  out[P.leftHand].multiplyMatrices(MIRROR, out[P.rightHand]).multiply(MIRROR)
+  out[DRAKE_PART.body].identity()
+  turnAbout(out[DRAKE_PART.neck], NECK, pose.neckX, pose.neckY, 0)
+  out[DRAKE_PART.jaw].multiplyMatrices(out[DRAKE_PART.neck], turnAbout(_m, JAW, pose.jaw, 0, 0))
+  turnAbout(out[DRAKE_PART.tail], TAIL, pose.tailX, pose.tailY, 0)
+  turnAbout(out[DRAKE_PART.rightArm], SHOULDER, 0, 0, pose.arm)
+  out[DRAKE_PART.rightHand].multiplyMatrices(out[DRAKE_PART.rightArm], turnAbout(_m, ELBOW, 0, 0, pose.hand))
+  out[DRAKE_PART.leftArm].multiplyMatrices(MIRROR, out[DRAKE_PART.rightArm]).multiply(MIRROR)
+  out[DRAKE_PART.leftHand].multiplyMatrices(MIRROR, out[DRAKE_PART.rightHand]).multiply(MIRROR)
 }

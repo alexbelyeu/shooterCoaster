@@ -11,8 +11,8 @@ import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { joinEnemy } from '@/entities/spawning/joinEnemy'
 import { SLIP_THE_MOORINGS } from '@/levels/scoring'
 import { useGameStore } from '@/store/useGameStore'
-import { e2eMoorings, isE2E } from '@/testing/e2eState'
-import { mergePainted, painted, vec } from '../../shared/paintedParts'
+import { e2eMoorings, e2eWriters, isE2E } from '@/testing/e2eState'
+import { mergePainted, painted } from '../../shared/paintedParts'
 import { prizeTarget, propTarget } from '../../shared/prizeTarget'
 import {
   BAIL_OUT,
@@ -44,7 +44,7 @@ const SLACK = { seconds: 0.6, hang: 0.7 } as const
 const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0)
 const UP = new THREE.Vector3(0, 1, 0)
 const ONE = new THREE.Vector3(1, 1, 1)
-const MAST = vec(MAST_HEAD)
+const MAST = new THREE.Vector3(MAST_HEAD.x, MAST_HEAD.y, MAST_HEAD.z)
 
 /** A toy wooden crate under a striped canopy, its middle at the origin (docs/levels/level9.md "Slip the moorings"). */
 function buildCrate(): THREE.BufferGeometry {
@@ -189,16 +189,7 @@ function createRun(drawnBy: () => THREE.Object3D | null) {
     }
     mesh.instanceMatrix.needsUpdate = true
     mesh.visible = falling > 0
-    if (isE2E) {
-      /* eslint-disable sc/no-hot-path-alloc -- only under `?e2e=1` */
-      Object.assign(e2eMoorings, {
-        cut: state.cut.filter(Boolean).length,
-        releasedAt: state.releasedAt,
-        falling,
-        shot: crates.filter((c) => c.leftAt < 0).length,
-      })
-      /* eslint-enable sc/no-hot-path-alloc */
-    }
+    if (isE2E) e2eWriters.moorings(state, crates, falling)
   }
   return { targets: [...shackles, ...crates], frame }
 }

@@ -152,8 +152,11 @@ export function surgeHeat(sinceDefeat: number): number {
   return sinceDefeat < 0 ? 1 : 1 - clamp01(sinceDefeat / SURGE.crustS)
 }
 
+/** `SURGE`'s share of `rideDepth`: passed whole, `SURGE` would ship as an object (#3328). */
+const SURGE_DEPTH = { depth: SURGE.depth, crownSlope: SURGE.crownSlope }
+
 /** His root under the lake: `depth`, or deeper once he is so near (`distance` from the rider) that his crown would stand over `crownSlope`. */
-export function rideDepth(distance: number, eyeOverLake: number, { depth, crownSlope }: { depth: number; crownSlope: number } = SURGE): number {
+export function rideDepth(distance: number, eyeOverLake: number, { depth, crownSlope }: { depth: number; crownSlope: number } = SURGE_DEPTH): number {
   return Math.max(depth, TITAN_BODY.crown[1] - eyeOverLake - crownSlope * distance)
 }
 
