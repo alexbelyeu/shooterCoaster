@@ -21,8 +21,8 @@ const BEARERS: readonly ChampionTarget[] = [1, 1, 2, 1].map((hits, i) => ({ x: 6
 /** A king of the golems too grand to walk (#2648): four imps carry his throne. Each one shot tips it his way, and the last drops him. */
 export const champion: Champion = {
   label: 'Dethroned!',
-  from: 25,
-  seconds: 5.3, // its window ends before the phoenix's rise (`rareSight.ts`)
+  from: 24.8,
+  seconds: 5.5, // its window ends before the phoenix's rise (`rareSight.ts`)
   ahead: 290 * NEAR,
   tempo: 0,
   up: 25 * NEAR,
