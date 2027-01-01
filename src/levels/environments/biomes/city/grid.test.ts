@@ -154,10 +154,10 @@ describe("the sunrise's smoke (#3180)", () => {
   })
 
   it('clears off the sun behind the Helicopter, half by his first seconds and then all, never a jump (#3302)', () => {
-    expect(smokeLeft(SMOKE_CLEARS.from)).toBe(1)
-    expect(smokeLeft(SMOKE_CLEARS.to)).toBe(SMOKE_CLEARS.left)
-    expect(smokeLeft(SMOKE_CLEARS.out.to)).toBe(0)
-    for (let t = SMOKE_CLEARS.from; t < 60; t += 0.1) {
+    expect(smokeLeft(SMOKE_CLEARS.half)).toBe(1)
+    expect(smokeLeft(SMOKE_CLEARS.all)).toBe(0.5)
+    expect(smokeLeft(SMOKE_CLEARS.all + 2)).toBe(0)
+    for (let t = SMOKE_CLEARS.half; t < 60; t += 0.1) {
       const step = smokeLeft(t) - smokeLeft(t + 0.1)
       expect(step).toBeGreaterThanOrEqual(0)
       expect(step).toBeLessThan(0.05)
