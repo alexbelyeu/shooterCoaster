@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { DARE_RULES } from '@/levels/dailyRules'
-import { secondsLeft, useGameStore } from '@/store/useGameStore'
+import { comboTime, gameTime } from '@/core/gameClock'
+import { runPace, secondsLeft, useGameStore } from '@/store/useGameStore'
+import type { RunMode } from '@/types/game'
+import { resetComboRuntime, tickCombo } from './comboRuntime.hot'
 import { FRENZY, LAST_KILL } from './comboTiers'
 import { endSlowMo, requestSlowMo, resetSlowMo, setTimeScaleOverride, tickSlowMo, timeScaleOverride } from './slowMo.hot'
 
@@ -112,6 +115,35 @@ describe('Full Steam (#2652)', () => {
     store().setPhase('results')
     endSlowMo()
     expect(store().timeScale).toBe(1)
+  })
+
+  it('holds the car back for as many level seconds as the plain ride, so the waves meet it where they were laid (#3335)', () => {
+    const DT = 1 / 120
+    const heldBack = (mode: RunMode) => {
+      store().startRun('level1', { mode })
+      store().setPhase('playing')
+      resetSlowMo()
+      resetComboRuntime()
+      const pace = runPace(mode)
+      let level = 0
+      let starts = 0
+      for (; level < 30; level += DT * pace) {
+        // The chain is dropped and back at 5x every other frame: a frenzy comes as often as its cooldown lets one.
+        const frenzied = store().frenzy
+        const frame = Math.round(level / (DT * pace))
+        useGameStore.setState({ combo: { ...store().combo, count: frame % 2 ? 50 : 0, lastKillTime: comboTime() } })
+        tickCombo(DT)
+        if (frenzied === 'off' && store().frenzy === 'on') starts++
+        tickSlowMo(DT)
+      }
+      return { lag: level - gameTime(), starts }
+    }
+    const plain = heldBack({ mode: 'campaign' })
+    const steam = heldBack({ mode: 'campaign', rule })
+    expect(plain.starts).toBe(3)
+    expect(steam.starts).toBe(plain.starts)
+    expect(plain.lag).toBeGreaterThan(1)
+    expect(Math.abs(steam.lag - plain.lag)).toBeLessThan(0.05)
   })
 
   it('counts 60 seconds of level time as the 45 its rider has', () => {

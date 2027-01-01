@@ -3,7 +3,7 @@ import { runPace, useGameStore } from '@/store/useGameStore'
 import { FRENZY, frenzyStage, slowMoScale } from './comboTiers'
 import { isFeedbackHeld } from './hitFeedback'
 
-/** Real playing seconds since each envelope started; Infinity when it isn't running. */
+/** Seconds since each envelope started, at the ride's pace (`tickSlowMo`); Infinity when it isn't running. */
 let frenzyT = Infinity
 let lastKillT = Infinity
 let override: number | null = null
@@ -33,12 +33,17 @@ export function timeScaleOverride(): number | null {
   return override
 }
 
+/**
+ * `delta`: playing seconds. The envelopes run at the run's pace: a slow-mo holds the car back while level time runs on, so on
+ * real seconds Full Steam's held it back a third longer and the waves and the boss met it short of where they were laid (#3335).
+ */
 export function tickSlowMo(delta: number): void {
+  const step = delta * runPace(useGameStore.getState().runMode)
   // e2e holdFeedback holds the frenzy deep, flash on, for the screenshot.
   if (frenzyT < FRENZY.durationS && isFeedbackHeld())
     frenzyT = Math.min(Math.max(frenzyT, FRENZY.easeS), FRENZY.durationS - FRENZY.easeS)
-  else frenzyT += delta
-  lastKillT += delta
+  else frenzyT += step
+  lastKillT += step
   apply()
 }
 

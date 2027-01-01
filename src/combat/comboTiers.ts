@@ -41,7 +41,7 @@ export function keptAliveAt(count: number, lastKillTime: number, now: number): n
   return count > 0 && !comboExpired(count, lastKillTime, now) ? now : lastKillTime
 }
 
-/** Slow-mo on entering the top tier. Seconds are real (playing) time, not game time. */
+/** Slow-mo on entering the top tier. Seconds are real (playing) time at the ride's pace (`tickSlowMo`), not game time. */
 export const FRENZY = {
   durationS: 1.5,
   timeScale: 0.35,
@@ -69,7 +69,7 @@ export function frenzyStage(t: number): FrenzyStage {
   return t > FRENZY.durationS - FRENZY.easeS ? 'out' : 'on'
 }
 
-/** Slow-mo on the level's last enemy going down. Seconds are real (playing) time. */
+/** Slow-mo on the level's last enemy going down. Seconds are the frenzy's. */
 export const LAST_KILL = {
   durationS: 1.5,
   timeScale: 0.1,
