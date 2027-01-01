@@ -16,6 +16,8 @@ import { patchShader } from '../../shared/patchShader'
 // The dive into the storm (#2207): finer billows near the rider, so the sea rushing up reads as cloud, not a flat sheet,
 // and as the storm closes in (`DARKNESS`) the sea turns the storm's colours and, close to the rider, tears into wisps.
 
+/** A GLSL float. A method called on a constant object's field would keep the whole object in the build (#3328). */
+const fixed = (n: number) => n.toFixed(1)
 /** The hole torn in it (#1400): its mean radius, written by `PartingClouds` each frame from the ride (`cloudParting.ts`), 0 while it is whole. */
 export const CLOUD_HOLE = { value: 0 }
 
@@ -91,7 +93,7 @@ const holeBody = /* glsl */ `
 float rimLight = 0.0;
 float rimShade = 0.0;
 if (uHoleRadius > 0.0) {
-  vec2 off = vCloudPos.xz - vec2(${PARTING.x.toFixed(1)}, ${PARTING.z.toFixed(1)});
+  vec2 off = vCloudPos.xz - vec2(${fixed(PARTING.x)}, ${fixed(PARTING.z)});
   float d = length(off);
   vec2 dir = off / max(d, 1.0);
   float edge = holeEdge(dir);

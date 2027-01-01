@@ -7,7 +7,7 @@ import { buildTrackIndex, trackFrameAt, type TrackIndex } from '@/levels/environ
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { smoothstep } from '@/utils/ease'
 import { createRng } from '@/utils/rng'
-import { CLIFF, GUARDIAN_SITE, inCloister, RIDE_EYE } from './config'
+import { CLIFF, CLIFF_RADIUS, GUARDIAN_SITE, inCloister, RIDE_EYE } from './config'
 import { besideRails, onTemple, type FlyScatter, type Prop, type ShaftScatter } from './jungleLayout'
 
 // The Bloom (#1418), level 8's mid-run twist, pure: the car's run through the temple wakes it. As the car leaves the
@@ -112,7 +112,7 @@ export interface Arch {
 const ARCH = { spacing: 62, half: 52, crown: { min: 20, max: 30 }, lift: 6, lifts: 9, foot: 5.5, top: 1.8, segments: 16, footFlare: 8 } as const
 /** The feet keep this far (plan) from every rail and support, and the arches this far from the cliff under the falls. */
 const FOOT_OFF_RAILS = 18
-const CLIFF_CLEAR = CLIFF.radius * 1.1 + 30
+const CLIFF_CLEAR = CLIFF_RADIUS * 1.1 + 30
 /** No arch this near before the cloister's gate: the Guardian's face over it is seen whole. */
 const GATE_VIEW = 150
 

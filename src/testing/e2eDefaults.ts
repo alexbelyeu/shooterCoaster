@@ -3,6 +3,8 @@
  * `?e2e=1`, so players never download it (#3328): without the flag the counters are empty objects nobody writes or reads.
  */
 import * as THREE from 'three'
+import { RUN_SECONDS } from '@/levels/pacing'
+import { useGameStore } from '@/store/useGameStore'
 import { withPreviewWorlds } from './previewWorlds'
 import { hashString } from '@/utils/rng'
 import type { EnemyType, LevelConfig, RideBeat } from '@/types/level'
@@ -190,6 +192,36 @@ const stopStep = { frame: NaN, delta: NaN, step: 0 }
 const STOP_EPSILON = 1e-6
 
 const writers = {
+  // What one world reports (#3328): its chunk ships only the call.
+  sluice(run: object, dryFront: number, dryAt: number | null, masksLive: boolean, masksShot: number) {
+    Object.assign(e2eSluice, run, { dryFront, dryAt, masksLive, masksShot })
+  },
+  sluiceMounted(hitsToShut: number, glyph: typeof e2eSluice.glyph) {
+    Object.assign(e2eSluice, { mounted: true, hitsToShut, glyph })
+  },
+  bridgeMounted() {
+    Object.assign(e2eBridge, { mounted: true, cuts: 0, cutAt: null, fell: 0, escaped: 0 })
+  },
+  moorings(run: { cut: readonly boolean[]; releasedAt: number | null }, crates: readonly { leftAt: number }[], falling: number) {
+    Object.assign(e2eMoorings, { cut: run.cut.filter(Boolean).length, releasedAt: run.releasedAt, falling, shot: crates.filter((c) => c.leftAt < 0).length })
+  },
+  /** The Storm Roc's live bolts, and the rock it carries while that can be shot. */
+  rocShots(pool: readonly { live: boolean; pos: THREE.Vector3 }[], rock: () => THREE.Vector3 | null) {
+    e2eBoss.projectiles = () => {
+      const live = pool.filter((b) => b.live).map((b) => b.pos)
+      const mid = rock()
+      return mid ? [...live, mid] : live
+    }
+  },
+  grid(dusk: number, flash: number, relit: boolean, districts: number) {
+    Object.assign(e2eGrid, { dusk, flash, relit, districts })
+  },
+  geodeMounted(at: NonNullable<typeof e2eGeode.at>) {
+    Object.assign(e2eGeode, { mounted: true, sangAt: null, at })
+  },
+  geodeSang() {
+    e2eGeode.sangAt = RUN_SECONDS - useGameStore.getState().timeRemaining
+  },
   enemy(id: string, type: E2EEnemyType, object: THREE.Object3D, scale = 1, colour?: number) {
     enemyRegistry.set(id, { type, object, scale, colour })
     if (countsInTally(id)) runTally.spawned.add(id)

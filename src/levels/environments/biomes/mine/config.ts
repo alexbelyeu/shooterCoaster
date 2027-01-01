@@ -156,7 +156,12 @@ export const RUBBLE = {
 
 /** The rubble's height over `FLOOR_Y` at (x, z): two crossed swells, only their crests above the floor. */
 export function rubble(x: number, z: number): number {
-  const { lane, flat, clear, rise, shift, height } = RUBBLE
+  const lane = RUBBLE.lane
+  const flat = RUBBLE.flat
+  const clear = RUBBLE.clear
+  const rise = RUBBLE.rise
+  const shift = RUBBLE.shift
+  const height = RUBBLE.height
   let k = 1
   for (const [fx, fz, r] of flat) k = Math.min(k, Math.max(0, (Math.hypot(x - fx, z - fz) - r) / r))
   for (let i = 1; i < lane.length; i++) k = Math.min(k, Math.max(0, (segmentDistance(x, z, ...lane[i - 1], ...lane[i]) - clear) / rise))

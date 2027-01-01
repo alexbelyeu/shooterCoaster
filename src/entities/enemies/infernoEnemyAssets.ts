@@ -514,16 +514,15 @@ function drakePartAt(g: THREE.BufferGeometry, part: number, at: Vec3, mirror = f
 export const DRAKE_GEO = (() => {
   const jaw = add3(DRAKE_NECK_ROOT, DRAKE_JAW_HINGE)
   const hand = add3(DRAKE_SHOULDER, DRAKE_ELBOW)
-  const P = DRAKE_PART
   const g = mergePainted([
-    drakePartAt(DRAKE_BODY_GEO, P.body, [0, 0, 0]),
-    drakePartAt(DRAKE_NECK_GEO, P.neck, DRAKE_NECK_ROOT),
-    drakePartAt(DRAKE_JAW_GEO, P.jaw, jaw),
-    drakePartAt(DRAKE_TAIL_GEO, P.tail, DRAKE_TAIL_ROOT),
-    drakePartAt(DRAKE_WING_ARM_GEO, P.rightArm, DRAKE_SHOULDER),
-    drakePartAt(DRAKE_WING_HAND_GEO, P.rightHand, hand),
-    drakePartAt(DRAKE_WING_ARM_GEO, P.leftArm, DRAKE_SHOULDER, true),
-    drakePartAt(DRAKE_WING_HAND_GEO, P.leftHand, hand, true),
+    drakePartAt(DRAKE_BODY_GEO, DRAKE_PART.body, [0, 0, 0]),
+    drakePartAt(DRAKE_NECK_GEO, DRAKE_PART.neck, DRAKE_NECK_ROOT),
+    drakePartAt(DRAKE_JAW_GEO, DRAKE_PART.jaw, jaw),
+    drakePartAt(DRAKE_TAIL_GEO, DRAKE_PART.tail, DRAKE_TAIL_ROOT),
+    drakePartAt(DRAKE_WING_ARM_GEO, DRAKE_PART.rightArm, DRAKE_SHOULDER),
+    drakePartAt(DRAKE_WING_HAND_GEO, DRAKE_PART.rightHand, hand),
+    drakePartAt(DRAKE_WING_ARM_GEO, DRAKE_PART.leftArm, DRAKE_SHOULDER, true),
+    drakePartAt(DRAKE_WING_HAND_GEO, DRAKE_PART.leftHand, hand, true),
   ])
   for (const part of [DRAKE_BODY_GEO, DRAKE_NECK_GEO, DRAKE_JAW_GEO, DRAKE_TAIL_GEO, DRAKE_WING_ARM_GEO, DRAKE_WING_HAND_GEO]) part.dispose()
   // The pose swings the wings and neck about their roots: room for them in the culling sphere.

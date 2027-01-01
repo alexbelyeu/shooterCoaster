@@ -9,7 +9,7 @@ import { rideProgress } from '@/track/rideProgress.hot'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { bloomArches, bloomFlowers, bloomGrowth, NAVE_FLIES, NAVE_SHAFTS, type BloomSpan } from './bloom'
 import { bloomGeometry } from './bloomGeometry'
-import { TEMPLE, TEMPLE_HEIGHT } from './config'
+import { TEMPLE_SITE, TEMPLE_HEIGHT } from './config'
 import Fireflies from './Fireflies'
 import { fireflies, godRays } from './jungleLayout'
 import { sunShafts } from './jungleProps'
@@ -20,7 +20,7 @@ import { useDispose } from '../../shared/useDispose'
 /** The nave's fireflies at night, a little bigger than the valley's (`JungleNight`). */
 const NAVE_FLY_SIZE = 1.5
 /** Where the horn sounds from: the temple's top. */
-const HORN_AT = new THREE.Vector3(TEMPLE.x, TEMPLE.ground + TEMPLE_HEIGHT, TEMPLE.z)
+const HORN_AT = new THREE.Vector3(TEMPLE_SITE.x, TEMPLE_SITE.y + TEMPLE_HEIGHT, TEMPLE_SITE.z)
 
 /**
  * The Bloom (#1418), level 8's mid-run twist: the temple's horn as the car leaves its passage, then the jungle growing in

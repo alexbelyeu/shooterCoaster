@@ -37,7 +37,9 @@ type Into = Pick<MineLayout, 'beams' | 'lanterns' | 'crystals' | 'pulleys' | 'dr
 
 export function lakeCrossing(t: ArcTable, bellS: number, { beams, lanterns, crystals, pulleys, drips }: Into) {
   const at = (s: number, d: number, r: number, y?: number) => beside(t, bellS + s, d, r, y)
-  const { past, half, top } = CROSSING.hoist
+  const past = CROSSING.hoist.past
+  const half = CROSSING.hoist.half
+  const top = CROSSING.hoist.top
   const wood = (a: [number, number, number?], b: [number, number, number?], thick: number) => beam(beams, at(past, ...a), at(past, ...b), thick)
   for (const side of [-half, half]) {
     for (const d of [-16, 16]) wood([d * 1.6, side * 1.4], [d, side, top], 7)
@@ -55,7 +57,10 @@ export function lakeCrossing(t: ArcTable, bellS: number, { beams, lanterns, crys
     const height = Math.hypot(...d)
     crystals.push({ at: from, dir: d.map((v) => v / height) as V3, height, radius, violet })
   }
-  const { foot, apex, every, ribs } = CROSSING.gate
+  const foot = CROSSING.gate.foot
+  const apex = CROSSING.gate.apex
+  const every = CROSSING.gate.every
+  const ribs = CROSSING.gate.ribs
   for (let k = 0; k < ribs * 2; k++) {
     const side = k % 2 ? 1 : -1
     const s = CROSSING.gate.past + (k >> 1) * every

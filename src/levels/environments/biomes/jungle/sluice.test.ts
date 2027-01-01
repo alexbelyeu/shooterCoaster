@@ -5,7 +5,7 @@ import { buildArcTable } from '@/track/arcLength'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { rideModel, rideProfile } from '@/track/ridePhysics'
 import { WATERFALL_DRY } from '@/levels/environments/shared/waterfall'
-import { CLIFF } from './config'
+import { CLIFF, CLIFF_RADIUS } from './config'
 import { CURTAIN, curtainCrossings, curtainRadius } from './curtain'
 import {
   DRY_END,
@@ -105,7 +105,7 @@ describe("the falls' gate and shrine on level 8's ride (#1416)", () => {
   it('stands the gate on the lip over the sheet, its glyph clear of the cliff', () => {
     const glyph = glyphCentre(0, { x: 0, y: 0, z: 0 })
     expect(offArc(glyph)).toBeLessThan(CURTAIN.halfSpan)
-    expect(radiusOff(glyph)).toBeGreaterThan(CLIFF.radius * 0.98)
+    expect(radiusOff(glyph)).toBeGreaterThan(CLIFF_RADIUS * 0.98)
     expect(radiusOff(glyph)).toBeLessThan(CURTAIN.lip)
     expect(glyphCentre(1, { x: 0, y: 0, z: 0 }).y).toBe(glyph.y - GATE.lift)
   })

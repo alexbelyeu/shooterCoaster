@@ -4,7 +4,7 @@ import { mergePainted, pose } from '@/levels/environments/shared/paintedParts'
 import { createRng } from '@/utils/rng'
 import { patchShader } from '../../shared/patchShader'
 import { block } from './cloisterGeometry'
-import { TEMPLE } from './config'
+import { TEMPLE_SITE, TEMPLE_YAW } from './config'
 import { RUIN_BURY, RUIN_DEPTH } from './jungleLayout'
 import { JUNGLE_LEVEL_WALLS } from './jungleLevel'
 import { buildTempleGeometry } from './templeGeometry'
@@ -29,7 +29,7 @@ function ruinWalls(): THREE.BufferGeometry[] {
 
 /** The temple and the ruins of its people, in the world, one geometry. */
 export const masonryGeometry = (): THREE.BufferGeometry =>
-  mergePainted([buildTempleGeometry().rotateY(TEMPLE.yaw).translate(TEMPLE.x, TEMPLE.ground, TEMPLE.z), ...ruinWalls()])
+  mergePainted([buildTempleGeometry().rotateY(TEMPLE_YAW).translate(TEMPLE_SITE.x, TEMPLE_SITE.y, TEMPLE_SITE.z), ...ruinWalls()])
 
 // Its blocks (#3202), painted where the vertex colour is `MASONRY` (its red, linear: 0.39), so the cliff, the carvings and the
 // leaves in the same mesh keep their own. `vStone` is (along the face, up from the temple's ground, how much paler a carving is): blocks 30 long, courses a
@@ -38,7 +38,7 @@ const STONE_PARS = 'varying vec3 vStone;'
 const STONE_VERTEX = /* glsl */ `
   // A ceiling is as high all over, one course or one joint: its blocks lie on the plan, and what is
   // carved on it is paler, for no light but the ground's reaches it (#3239)
-  vStone = normal.y < -0.5 ? vec3(position.xz, 1.5) : vec3(position.x * normal.z - position.z * normal.x, position.y - float(${TEMPLE.ground}), 1.0);
+  vStone = normal.y < -0.5 ? vec3(position.xz, 1.5) : vec3(position.x * normal.z - position.z * normal.x, position.y - float(${TEMPLE_SITE.y}), 1.0);
 `
 
 const STONE_FRAGMENT = /* glsl */ `

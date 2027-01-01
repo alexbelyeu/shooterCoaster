@@ -56,7 +56,7 @@ function cutRuns(x0: number, z0: number, dx: number, dz: number, length: number,
 /** Every lane run, both ways down each street of `STREET_GRID` inside radius `reach`, clear of `towers` and the track. */
 export function laneRuns(track: ArcTable, reach: number, towers: readonly Tower[]): Run[] {
   const index = buildTrackIndex(track)
-  const { pitch } = STREET_GRID
+  const pitch = STREET_GRID.pitch
   const runs: Run[] = []
   const n = Math.ceil(reach / pitch)
   for (let k = -n; k < n; k++) {

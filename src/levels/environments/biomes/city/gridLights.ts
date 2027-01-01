@@ -51,7 +51,7 @@ resetGrid()
 /** The power at (x, z) now. */
 export const liveLitAt = (x: number, z: number): number => litAt(LIVE_GRID, x, z)
 
-const PITCH = STREET_GRID.pitch.toFixed(1)
+const PITCH = `${STREET_GRID.pitch}.0`
 
 /** `surgeLight(p, n)`: a surge's light on a surface at p facing n . */
 export const surgeGlsl = /* glsl */ `

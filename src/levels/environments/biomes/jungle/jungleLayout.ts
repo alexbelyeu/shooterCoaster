@@ -4,7 +4,7 @@ import { buildTrackIndex, trackFrameAt, type TrackIndex } from '@/levels/environ
 import { scatterNearTrack, type ScatterPoint } from '@/levels/environments/shared/trackScatter'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { createRng } from '@/utils/rng'
-import { CLOISTER, inCloister, FALLS, RAVINE, RIDE_EYE, TEMPLE, worldToTemple } from './config'
+import { CLOISTER, inCloister, FALLS_SITE, RAVINE, RIDE_EYE, TEMPLE, TEMPLE_SITE, TEMPLE_YAW, worldToTemple } from './config'
 import { pathDistance } from './foliage'
 import type { Billboard } from '../../shared/billboards'
 
@@ -90,13 +90,13 @@ export function mistBanks(track: ArcTable, groundFn: HeightFunction): Billboard[
   scatter(VALLEY_MIST)
   // Round the temple's foot, and the spray where the fall lands
   for (let k = 0; k < 5; k++) {
-    const a = TEMPLE.yaw + (k / 5) * Math.PI * 2 + 0.3
+    const a = TEMPLE_YAW + (k / 5) * Math.PI * 2 + 0.3
     const r = TEMPLE.base + 60
-    banks.push({ x: TEMPLE.x + Math.sin(a) * r, y: TEMPLE.ground + 30, z: TEMPLE.z + Math.cos(a) * r, halfWidth: 220, halfHeight: 50 })
+    banks.push({ x: TEMPLE_SITE.x + Math.sin(a) * r, y: TEMPLE_SITE.y + 30, z: TEMPLE_SITE.z + Math.cos(a) * r, halfWidth: 220, halfHeight: 50 })
   }
   // (it faces south-west: these run along its foot, 60 behind its line)
   for (const k of [0, 50, 100]) {
-    banks.push({ x: FALLS.x - 8 + k, y: FALLS.ground + 40 + k / 4, z: FALLS.z - 92 + k, halfWidth: 120, halfHeight: 70 })
+    banks.push({ x: FALLS_SITE.x - 8 + k, y: FALLS_SITE.y + 40 + k / 4, z: FALLS_SITE.z - 92 + k, halfWidth: 120, halfHeight: 70 })
   }
   banks.push(...ravineMist(track, index, groundFn))
   // Last, the trench's: low along its walls where the ride runs low

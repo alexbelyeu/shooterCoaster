@@ -7,7 +7,7 @@ import type { TrackParams, WallSurface } from '@/types/level'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { createHeightFunction, sampleTrackPath } from '@/utils/terrainNoise'
 import { CRAWL } from '@/entities/enemies/templeSpiderMotion'
-import { TEMPLE, TEMPLE_PASSAGE, templeToWorld, templeTurn, type XZ } from './config'
+import { TEMPLE, TEMPLE_SITE, TEMPLE_PASSAGE, templeToWorld, templeTurn, type XZ } from './config'
 import { JUNGLE_TRACK } from './jungleTrack'
 import { STAIR_CLEAR, tierHalfWidth } from './templeGeometry'
 
@@ -34,7 +34,7 @@ function band(id: string, out: XZ, along: XZ, [first, last]: readonly [number, n
   const back = templeTurn(out.x, out.z)
   return {
     id,
-    origin: { x: foot.x, y: TEMPLE.ground + bottom.y, z: foot.z },
+    origin: { x: foot.x, y: TEMPLE_SITE.y + bottom.y, z: foot.z },
     right: { x: right.x, y: 0, z: right.z },
     up: { x: -back.x * inward, y: (top.y - bottom.y) / slant, z: -back.z * inward },
     width: to - from,
@@ -77,7 +77,7 @@ const PASSAGE_WALLS: readonly WallSurface[] = [1, -1].map((side) => {
   const right = templeTurn(-side, 0)
   return {
     id: `passage-${side > 0 ? 'l' : 'r'}`,
-    origin: { x: origin.x, y: TEMPLE.ground, z: origin.z },
+    origin: { x: origin.x, y: TEMPLE_SITE.y, z: origin.z },
     right: { x: right.x, y: 0, z: right.z },
     up: { x: 0, y: 1, z: 0 },
     width: 2 * half,

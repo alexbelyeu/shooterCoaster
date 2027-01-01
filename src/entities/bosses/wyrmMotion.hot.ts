@@ -28,6 +28,8 @@ export const WYRM = {
   segment: 150,
   followTau: 0.18,
 } as const satisfies FrameRule & Record<string, number>
+/** How it stands in the rider's view (`frameAnchor`): passed whole, `WYRM` would ship as an object (#3328). */
+export const WYRM_STAND = { above: WYRM.above, minClearance: WYRM.minClearance, maxLookSlope: WYRM.maxLookSlope }
 
 /** The level-1 Blimp's helix heading (`GoldenBlimp.tsx`): it holds where the rider looks through the mine's helix too. */
 export const WYRM_HEADING: LeadTiming = { rateTau: 0.6, headingTau: 0.4, lead: 0.4 }

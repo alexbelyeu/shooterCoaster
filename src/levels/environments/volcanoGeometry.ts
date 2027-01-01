@@ -84,7 +84,11 @@ function addColourAndGlow(
 
 /** Cone + crater rim in one geometry with `color` and `glow` attributes for `createTerrainMaterial`. Caller disposes. */
 export function buildVolcanoRock(): THREE.BufferGeometry {
-  const { baseRadius, topRadius, height, rimRadius, rimTube } = VOLCANO
+  const baseRadius = VOLCANO.baseRadius
+  const topRadius = VOLCANO.topRadius
+  const height = VOLCANO.height
+  const rimRadius = VOLCANO.rimRadius
+  const rimTube = VOLCANO.rimTube
 
   const cone = new THREE.CylinderGeometry(topRadius, baseRadius, height, 24, 10, true)
   cone.translate(0, height / 2, 0)

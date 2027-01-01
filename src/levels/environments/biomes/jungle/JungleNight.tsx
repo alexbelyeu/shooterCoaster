@@ -6,7 +6,7 @@ import { gameTime } from '@/core/gameClock'
 import { ADDITIVE, buildDotTexture } from '@/levels/environments/shared/lampGlow'
 import type { ArcTable } from '@/track/arcLength'
 import type { HeightFunction } from '@/utils/terrainNoise'
-import { TEMPLE } from './config'
+import { TEMPLE_SITE, TEMPLE_YAW } from './config'
 import Fireflies from './Fireflies'
 import { fireflies } from './jungleLayout'
 import { templeTorches } from './templeGeometry'
@@ -42,7 +42,7 @@ export default function JungleNight({ track, groundFn, glow }: { track: ArcTable
 
   return (
     <>
-      <group position={[TEMPLE.x, TEMPLE.ground, TEMPLE.z]} rotation-y={TEMPLE.yaw}>
+      <group position={[TEMPLE_SITE.x, TEMPLE_SITE.y, TEMPLE_SITE.z]} rotation-y={TEMPLE_YAW}>
         <points geometry={a.torches} material={a.glowMat} />
         <points geometry={a.torches} material={a.flameMat} />
       </group>

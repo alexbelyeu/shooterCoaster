@@ -13,7 +13,8 @@ export const TOOTH = '#b8b394'
 const EYE = '#ffc83a'
 const EYE_HOT = '#fff0a8'
 
-const { half, roof } = CLOISTER
+const half = CLOISTER.half
+const roof = CLOISTER.roof
 const WALL_DEPTH = 12
 /** A bay's length out at its wall, on the outside of the bend, with a lap over the next. */
 const WALL_LENGTH = BAY_LENGTH * 1.24

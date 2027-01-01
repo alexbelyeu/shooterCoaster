@@ -38,7 +38,7 @@ import { airtimeHill, bankedTurn, helix } from '@/track/elements/elements'
 import { climbingStraight, straightTo, trimUnrolledUps } from '@/track/elements/climbing'
 import { jumpGap, placeMechanics, station } from '@/track/elements/mechanicElements'
 import { RIDE_V2_DEFAULTS } from '@/track/rideV2'
-import { CLIFF, FALLS, RAVINE, RIDE_EYE as EYE, RIDE_SCALAR, TEMPLE, TEMPLE_PASSAGE, templeToWorld } from './config'
+import { CLIFF, FALLS_SITE, RAVINE, RIDE_EYE as EYE, RIDE_SCALAR, TEMPLE, TEMPLE_SITE, TEMPLE_YAW, TEMPLE_PASSAGE, templeToWorld } from './config'
 import { CURTAIN } from './curtain'
 
 /** Units between the turtle's control points. */
@@ -61,7 +61,7 @@ const STATION = { x: -100, y: 12, z: 650 } as const
  * Where the lift and the drop aim: the temple, a little towards the waterfall on its right so that both are in front of the
  * drop (`jungleLayout.test.ts`).
  */
-const AIM = { x: TEMPLE.x + 0.3 * (FALLS.x - TEMPLE.x), z: TEMPLE.z + 0.3 * (FALLS.z - TEMPLE.z) } as const
+const AIM = { x: TEMPLE_SITE.x + 0.3 * (FALLS_SITE.x - TEMPLE_SITE.x), z: TEMPLE_SITE.z + 0.3 * (FALLS_SITE.z - TEMPLE_SITE.z) } as const
 /** The lift: straight at `AIM` up the clearing's west side, to the crest. */
 const LIFT = { run: 800, topY: 420 } as const
 /** The level crest the car tips over the drop from, slowly. */
@@ -78,9 +78,9 @@ const DROP = { grade: 65 * DEG, top: 40, bottom: 120, floor: 150 } as const
  * `SPEED.passage` from `lead` short of the door to the far one.
  */
 const PASSAGE = {
-  heading: EAST + TEMPLE.yaw,
+  heading: EAST + TEMPLE_YAW,
   west: templeToWorld(-TEMPLE.base, 0),
-  y: TEMPLE.ground + TEMPLE_PASSAGE.rail,
+  y: TEMPLE_SITE.y + TEMPLE_PASSAGE.rail,
   length: 2 * TEMPLE.base,
   lead: 3 * SPACING,
 } as const

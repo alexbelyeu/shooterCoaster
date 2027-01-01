@@ -37,8 +37,8 @@ const _pose = { x: 0, y: 0, z: 0 }
  * `botRepair.hot.ts`, as `RepairDrone.tsx` (level 7's world chunk) publishes it on mount. Imported here it would split out
  * of that chunk into one every level downloads (#1613, the shared JS budget); before level 7 loads there is no crew.
  */
-type Kit = typeof import('@/entities/enemies/botRepair.hot')
-const NONE = { CREW: [], REPAIR_CREW: { reach: 0, over: 0 }, REPAIR_STAGE: { mend: 2 }, busy: () => false, repairPose: () => 0 } as unknown as Kit
+type Kit = Pick<typeof import('@/entities/enemies/botRepair.hot'), 'CREW' | 'busy' | 'repairPose'> & { reach: number; over: number; mend: number }
+const NONE = { CREW: [], reach: 0, over: 0, mend: 2, busy: () => false, repairPose: () => 0 } as unknown as Kit
 const kit = (): Kit => (globalThis as { __scRepair?: Kit }).__scRepair ?? NONE
 
 function free(time: number) {
@@ -64,7 +64,7 @@ function inFrame(x: number, y: number): boolean {
 export default defineHook({
   install: () => ({
     repairs: () => {
-      const { CREW, REPAIR_CREW, REPAIR_STAGE, busy, repairPose } = kit()
+      const { CREW, over, mend, busy, repairPose } = kit()
       const time = gameTime()
       let onJob = 0
       let mending = 0
@@ -75,16 +75,16 @@ export default defineHook({
         if (r.rebuilt) rebuilt++
         if (!busy(r, time)) continue
         onJob++
-        if (repairPose(r, time, _pose) !== REPAIR_STAGE.mend) continue
+        if (repairPose(r, time, _pose) !== mend) continue
         mending++
-        if (!mendingAt && onScreen(r.wreck.x, r.wreck.y + REPAIR_CREW.over / 2, r.wreck.z)) mendingAt = { x: _aim.x, y: _aim.y }
+        if (!mendingAt && onScreen(r.wreck.x, r.wreck.y + over / 2, r.wreck.z)) mendingAt = { x: _aim.x, y: _aim.y }
       }
       const posted = CREW.filter((r) => r.posted).length
       const down = CREW.filter((r) => r.down).length
       return { crew: CREW.length, posted, down, time, free: free(time).length, onJob, mending, mendingAt, rebuilt, met: met.size }
     },
     downRepairableBot: (after = 0) => {
-      const { CREW, REPAIR_CREW, busy } = kit()
+      const { CREW, reach, busy } = kit()
       const time = gameTime()
       const crew = free(time).filter((r) => (met.get(r) ?? Infinity) >= after)
       const camera = probe.camera
@@ -92,7 +92,7 @@ export default defineHook({
       const near = getCollisionTargets().filter((t) => {
         if (enemyRegistry.get(t.id)?.type !== 'billboardBot' || !isMounted(t) || !onScreenNDC(t, camera, _aim) || !inFrame(_aim.x, _aim.y)) return false
         const p = t.getPosition()
-        return crew.some((r) => Math.hypot(r.x - p.x, r.z - p.z) <= REPAIR_CREW.reach)
+        return crew.some((r) => Math.hypot(r.x - p.x, r.z - p.z) <= reach)
       })
       if (!near.length) return null
       const seen = new Set(readSight().ids)

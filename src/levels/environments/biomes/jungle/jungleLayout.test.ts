@@ -7,7 +7,7 @@ import { PROFILE_RATE } from '@/track/ridePhysics.hot'
 import { getTrackDimensions } from '@/track/trackDimensions'
 import { createHeightFunction, onTerraces, sampleTrackPath, type Terrace } from '@/utils/terrainNoise'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
-import { FALLS, RAVINE, RIDE_EYE, TEMPLE, TEMPLE_PASSAGE } from './config'
+import { FALLS_SITE, RAVINE, RIDE_EYE, TEMPLE, TEMPLE_SITE, TEMPLE_PASSAGE } from './config'
 import {
   besideRails,
   bigLeaves,
@@ -207,7 +207,7 @@ describe('the path to the temple (#2771)', () => {
       expect(pathDistance(x, z), `at ${s}`).toBeGreaterThan(5)
       expect(pathDistance(x, z), `at ${s}`).toBeLessThan(40)
     }
-    expect(pathDistance(TEMPLE.x, TEMPLE.z)).toBeLessThan(5)
+    expect(pathDistance(TEMPLE_SITE.x, TEMPLE_SITE.z)).toBeLessThan(5)
   })
 
   it('is clear of plants, its columns at its edges and off the rails', () => {
@@ -287,8 +287,8 @@ describe('the drop frames the temple', () => {
     while (table.y[floor + 1] < table.y[floor]) floor++
     expect(table.y[crest] - table.y[floor]).toBeGreaterThan(250)
     for (let i = crest; i <= floor; i++) {
-      temple = Math.max(temple, bearing(i, TEMPLE.x, TEMPLE.z))
-      falls = Math.max(falls, bearing(i, FALLS.x, FALLS.z))
+      temple = Math.max(temple, bearing(i, TEMPLE_SITE.x, TEMPLE_SITE.z))
+      falls = Math.max(falls, bearing(i, FALLS_SITE.x, FALLS_SITE.z))
     }
     expect(temple).toBeLessThan(20)
     expect(falls).toBeLessThan(35)

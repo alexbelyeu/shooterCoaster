@@ -54,7 +54,8 @@ const GLOW_SIZE = 46
 const GLOW_BRIGHTNESS = 0.55
 const MIRRORED_GLOW = 0.4
 /** The drips: their share of a glow sprite's size, their colour (catching the crystals' light), their cycle in seconds. */
-const DRIP = { size: 0.07, color: new THREE.Color(0.55, 0.75, 0.85), cycle: 1.6, cycleSpread: 2.2 } as const
+const DRIP_COLOR = new THREE.Color(0.55, 0.75, 0.85)
+const DRIP = { size: 0.07, cycle: 1.6, cycleSpread: 2.2 } as const
 /** Spilled ore: dark rock, a copper glint now and then. */
 const ORE = [new THREE.Color(0x3a3034), new THREE.Color(0x7a5434)] as const
 /** How much of the lanterns' colour their light (`timberLight`) adds to a timber's (#2173). */
@@ -94,7 +95,7 @@ function minePoints(layout: MineLayout, warm: THREE.Color, cream: THREE.Color, s
   lanterns(layout.lanterns, warm.clone().multiplyScalar(GLOW_BRIGHTNESS))
   lanterns(strung, cream.clone().multiplyScalar(GLOW_BRIGHTNESS), undefined, WORK_LAMP.size)
   lanterns(layout.shift.map((l) => l.at), new THREE.Color(GHOST_GLOW).multiplyScalar(GLOW_BRIGHTNESS), layout.shift.map((l) => l.catchS))
-  for (const d of layout.drips) push(d.at[0], d.at[1], d.at[2], DRIP.color, POINT_KIND.drip, DRIP.size, d.fall)
+  for (const d of layout.drips) push(d.at[0], d.at[1], d.at[2], DRIP_COLOR, POINT_KIND.drip, DRIP.size, d.fall)
   return geometryOf({ position, color, aKind: kind, aSize: size, aDrip: drip, aCatch: caught }, { aKind: 1, aSize: 1, aCatch: 1 })
 }
 
@@ -252,7 +253,7 @@ export default function MineFeatures({ track, mechanics, atmosphere }: BiomeFeat
         [
           wheelGeometry(),
           [
-            yawScaleMatrix(HEADFRAME, 0),
+            yawScaleMatrix({ x: HEADFRAME.x, y: HEADFRAME.y, z: HEADFRAME.z }, 0),
             ...layout.pulleys.map(([x, y, z]) => yawScaleMatrix({ x, y, z }, 0, PULLEY_SCALE)),
           ],
         ],

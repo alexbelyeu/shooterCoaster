@@ -11,17 +11,17 @@ import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { GUARDIAN_DUST_DEATH_STYLE, RUBBLE_DEATH_STYLE } from '@/effects/worldDeathStyles/jungle'
 import { SHRINE_MASK, SLUICE_GLYPH_ID } from '@/levels/scoring'
 import { rideProgress } from '@/track/rideProgress.hot'
-import { e2eSluice, feedbackSeconds, isE2E } from '@/testing/e2eState'
+import { e2eSluice, e2eWriters, feedbackSeconds, isE2E } from '@/testing/e2eState'
 import { mergePainted, painted, paintedBox } from '../../shared/paintedParts'
 import { prizeTarget } from '../../shared/prizeTarget'
 import { STONE, sluiceGateFoot } from './jungleProps'
 import {
   DRY_S,
-  GATE,
+  GATE, GATE_BEARING,
   HITS_TO_SHUT,
   MASK_COUNT,
   MASK_SIZE,
-  SHRINE,
+  SHRINE, SHRINE_BEARING,
   createSluice,
   dryFront,
   gateOpen,
@@ -139,7 +139,7 @@ function createRun(assets: ReturnType<typeof createAssets>, glyphMesh: () => THR
     maskCentre(i, mask.at)
     return mask
   })
-  const matrices = masks.map((m) => new THREE.Matrix4().makeRotationY(SHRINE.bearing).setPosition(m.at))
+  const matrices = masks.map((m) => new THREE.Matrix4().makeRotationY(SHRINE_BEARING).setPosition(m.at))
   const up = masks.map(() => false)
 
   const frame = (slab: THREE.Object3D, halo: THREE.Object3D, mesh: THREE.InstancedMesh, delta: number) => {
@@ -195,8 +195,7 @@ function createRun(assets: ReturnType<typeof createAssets>, glyphMesh: () => THR
       for (let i = 0; i < MASK_COUNT; i++) mesh.setMatrixAt(i, masks[i].leftAt < 0 ? HIDDEN : matrices[i])
       mesh.instanceMatrix.needsUpdate = true
     }
-    // eslint-disable-next-line sc/no-hot-path-alloc -- only under `?e2e=1`
-    if (isE2E) Object.assign(e2eSluice, sluice, { dryFront: dryFront(sluice, t), dryAt, masksLive: live, masksShot: shot })
+    if (isE2E) e2eWriters.sluice(sluice, dryFront(sluice, t), dryAt, live, shot)
   }
   return { sluice, at, targets: [glyph, ...masks], frame }
 }
@@ -216,7 +215,7 @@ export default function SluiceShrine() {
 
   useEffect(() => {
     mountedSluice.state = run.sluice
-    if (isE2E) Object.assign(e2eSluice, { mounted: true, hitsToShut: HITS_TO_SHUT, glyph: run.at })
+    if (isE2E) e2eWriters.sluiceMounted(HITS_TO_SHUT, run.at)
     return () => {
       mountedSluice.state = null
       run.targets.forEach((t) => unregisterCollisionTarget(t.id))
@@ -230,12 +229,12 @@ export default function SluiceShrine() {
 
   return (
     <>
-      <group ref={slabRef} rotation-y={GATE.bearing}>
+      <group ref={slabRef} rotation-y={GATE_BEARING}>
         <mesh geometry={assets.slab} material={assets.stoneMaterial} />
         <mesh ref={glyphRef} geometry={assets.glyph} material={assets.glyphMaterial} position={[0, 0, 7]} />
         <mesh ref={haloRef} geometry={assets.halo} material={assets.haloMaterial} position={[0, 0, 6]} />
       </group>
-      <mesh geometry={assets.wall} material={assets.wallMaterial} position={assets.wallAt} rotation-y={SHRINE.bearing} />
+      <mesh geometry={assets.wall} material={assets.wallMaterial} position={assets.wallAt} rotation-y={SHRINE_BEARING} />
       <instancedMesh ref={masksRef} args={[assets.mask, assets.maskMaterial, MASK_COUNT]} frustumCulled={false} />
     </>
   )

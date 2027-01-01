@@ -22,7 +22,11 @@ export interface FallenGiant extends Pick<StranglerFig, 'leaves'>, Pick<VineGate
 
 export function fallenGiant(track: ArcTable, groundFn: HeightFunction): FallenGiant {
   const rng = createRng(3004)
-  const { from, to, belly, radius, askew } = FALLEN_GIANT
+  const from = FALLEN_GIANT.from
+  const to = FALLEN_GIANT.to
+  const belly = FALLEN_GIANT.belly
+  const radius = FALLEN_GIANT.radius
+  const askew = FALLEN_GIANT.askew
   const thick = (u: number) => radius[0] + (radius[1] - radius[0]) * u
   const middle = (u: number) => ({ side: askew * (2 * u - 1), up: belly + thick(u) })
   /** A point `across` and `up` from the trunk's middle, `u` of the way along it. */
