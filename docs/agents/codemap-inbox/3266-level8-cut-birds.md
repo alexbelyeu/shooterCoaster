@@ -1,0 +1,2 @@
+- `src/levels/configs/level8.ts`: The cut to the temple's west face has toucans in columns over its rails (15 to 17 s, `gallery`), since its walls hide the rings of 12 s. From 30.4 to 30.8 s only the rope bridge's spiders and ropes may hang near: closer birds draw a desktop's fire off the ropes and the six spiders never fall (#3266).
+- `src/levels/configs/level8.ts`: An enemy's seed is its index in the level's list, so a wave added or resized higher up reshuffles every one after it: add at the end, and trade counts inside one stretch (#3266).
