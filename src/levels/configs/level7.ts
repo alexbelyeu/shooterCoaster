@@ -24,12 +24,12 @@ const lookSpot = (at: number, count: number, ahead: number, side: number, up: nu
 /** A bot on the street where the rider looks: lower than any drone hangs, so a look pitched down a drop still has it. */
 const lookBot = (at: number, ahead: number, side: number): [number[], PacedWave] => [[at], onLook('billboardBot', 'ring', 0.3, 1, ahead, side, 0)]
 /**
- * The Helicopter's escorts (#1753), twenty drones a few at a time (#2651). Each hangs where an
+ * The Helicopter's escorts (#1753), 28 drones a few at a time (#2651). Each hangs where an
  * upright phone sees past the towers and the climb's rail, further off than it: the nearest thing is what the rider shoots, so
  * they are left for its shut moments. Each can be shot about two seconds after it is sent.
  * The high ring at 45 s hangs far up the climb: nearer, its drones were black shapes against his light (#3095).
- * The last four hang over the rooftop circuit for a rider he is still up on (#3053), high enough to clear the towers: the look turns left ~38° a second
- * there, so an upright phone has each for about a second.
+ * The twelve from 51 s on hang over the rooftop circuit for a rider he is still up on (#3053), high enough to clear the towers: the look turns left ~38° a second
+ * there, so an upright phone has each for about a second, the further left the later, and one or two come every second (#3302).
  * Its kill ends the run (`endsRun`), so an escort left up is a lost score.
  */
 const ESCORTS = [
@@ -40,10 +40,16 @@ const ESCORTS = [
   lookRing(45, 3, 750, -130, 120, 0.5),
   lookRing(45, 3, 450, 0, 700, 0.9),
   lookRing(49, 3, 200, -20, 480, 0.5),
+  lookRing(51, 1, 600, -240, 180, 0.3),
   lookRing(52, 1, 600, -240, 180, 0.3),
+  lookRing(53, 2, 600, -240, 180, 0.6),
   lookRing(54, 1, 600, -240, 180, 0.3),
+  lookRing(55, 1, 600, -240, 180, 0.3),
+  lookRing(56, 2, 600, -240, 180, 0.6),
   lookRing(56, 1, 500, -400, 180, 0.3),
-  lookRing(57, 1, 600, -240, 180, 0.3),
+  lookRing(57, 1, 600, -190, 180, 0.3),
+  lookRing(57, 1, 600, -120, 180, 0.3),
+  lookRing(58, 1, 600, -240, 180, 0.3),
 ]
 /**
  * Three drones for the second the last ring is shot and the next is still flying in (#2104): a formation takes ~1.5 s to
@@ -56,7 +62,7 @@ const SWEEP_LEAD = [ring(11, 2, over(600, -60, 160, 1.3)), ring(13, 3, over(450,
 /**
  * Stragglers round the helix for the last of the blackout (#2259, #2461), each hung where an upright phone, an iPad and a wide screen all look
  * from two seconds after it is sent, when its drones can be shot (#2736). The two at 31 s hang nearer than the street sweeper, who fills an
- * upright frame at 33.8 s (#3095). The first three are not round the helix: a pair over the first of the lift, where a phone had one target for
+ * upright frame at 33.8 s (#3095), and high over the rails: lower, the car ran into them, and one shot there filled the sky (#3302). The first three are not round the helix: a pair over the first of the lift, where a phone had one target for
  * two seconds (#3152), and three at eye height down the street past the highway: its deck hides all else as Lockdown comes (#3245).
  * The last five hang along the look, for a phone's and an iPad's thin seconds as the Helicopter comes (#3152, #3245).
  */
@@ -64,13 +70,13 @@ const STRAGGLERS = [
   lookRing(4, 2, 450, -60, 160, 1),
   lookSpot(20, 2, 230, -60, 20),
   lookSpot(20, 1, 330, 0, 20),
-  lookRing(31, 2, 330, 160, 50, 1),
-  ring(31, 2, over(230, -120, 10, 1)),
+  lookRing(31, 2, 330, 160, 130, 1),
+  ring(31, 2, over(230, -120, 100, 1)),
   lookRing(33, 1, 450, -300, 60, 0.3),
   lookRing(37, 3, 600, 240, 180, 1),
   lookRing(33, 1, 450, -300, 160, 0.3),
   lookRing(35, 2, 700, 0, 160, 1),
-  lookRing(36, 3, 700, 0, 160, 1),
+  lookRing(36, 2, 700, 0, 160, 1),
   lookRing(38, 1, 450, -300, 0, 1),
 ]
 /**
@@ -93,6 +99,8 @@ const GAP_FILLERS = [
   lookRing(21, 1, 330, -300, 40, 1),
   lookRing(18, 1, 230, -300, 110, 0.3),
 ]
+/** A second bot at the foot of the first drop, for a wide, low screen that has shot the first by 18.6 s (#3302). Last in the list, so it moves no other wave's seeded slots, and well off the rails: nearer, it stood in one aim-assist circle with the drones at 19 s. */
+const DROP_BOT = lookBot(17, 225, -100)
 /** A ring high over the rails down the avenue as the car launches, clear of the bots on its kerbs (#2525), between the first bots and the V (#2461). */
 const START_LINE = { type: 'hoverDrone', count: 3, formation: 'ring', ...over(380, 0, 160, 3.2) } as const
 /**
@@ -107,10 +115,10 @@ export const level7: LevelConfig = {
   description: "The power goes out, the drones don't",
   order: 7,
   biome: 'city',
-  // 158 drones (20 of them the Helicopter's escorts, 15 the fill rings, 5 Street Sweep's lead, 20 the stragglers, 12 the gap fillers, 3 the start line) and 21 bots, 2790, + 50 drones shot blind (the V's, the lift rings' and
+  // 165 drones (28 of them the Helicopter's escorts, 15 the fill rings, 5 Street Sweep's lead, 19 the stragglers, 12 the gap fillers, 3 the start line) and 22 bots, 2915, + 50 drones shot blind (the V's, the lift rings' and
   // the drop rings' but their spotters, #1404), 500, + 2 repair drones and the 4 bots their kits rebuild (#1613), 130,
-  // + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 3940, + tricks = 4500, + the champion = 4620, + the encore's prizes (#2695) = 4740
-  maxScore: 158 * 15 + 21 * 20 + 50 * 10 + 2 * 25 + 60 + 60 + 400 + 16 * 35 + 40 * REPAIR.kits + CHAMPION.score + ENCORE_POINTS,
+  // + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 4065, + tricks = 4625, + the champion = 4745, + the encore's prizes (#2695) = 4865
+  maxScore: 165 * 15 + 22 * 20 + 50 * 10 + 2 * 25 + 60 + 60 + 400 + 16 * 35 + 40 * REPAIR.kits + CHAMPION.score + ENCORE_POINTS,
   message: 'You cleared Neon Metropolis!',
   nextLevel: 'level8',
   // The ride kit's storyboard down the city's streets (#871, `cityTrack.ts`), shipped in the city world's chunk (#960).
@@ -161,7 +169,7 @@ export const level7: LevelConfig = {
       { ...NEAR_RING, ...over(450, -60, 80, 1.3), weight: 13, count: 3 },
     ],
     boss: 'helicopter',
-  }), ...SWEEP_LEAD, ...GAP_FILLERS, ...STRAGGLERS, ...ESCORTS),
+  }), ...SWEEP_LEAD, ...GAP_FILLERS, ...STRAGGLERS, ...ESCORTS, DROP_BOT),
   starThresholds: STAR_SHARES,
   // Grid Down (#1406, `city/grid.ts`): at the airtime crest (26 s) a substation down the street ahead arcs, "Grid Down!",
   // and the power fails in a front across the city and past the car; the enemies are the brightest things left, and
