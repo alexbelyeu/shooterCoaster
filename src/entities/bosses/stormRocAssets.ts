@@ -236,7 +236,7 @@ export const ROC_ARCS = 2
 /** Ball lightning, spun as it flies, drawn in the lantern's lit material: a storm-blue ball in facets, a crooked hoop of lightning round it (#3269: all one white, it drew as a flat hexagon). */
 export const ROC_BOLT_GEO = mergePainted([
   painted(new THREE.IcosahedronGeometry(25, 0), '#3f9cf0'),
-  painted(new THREE.TorusGeometry(26, 2.5, 3, 6), GLOW, [0, 0, 0], [1, 1, 0]),
+  painted(new THREE.TorusGeometry(25, 2.5, 3, 6), GLOW, [0, 0, 0], [1, 1, 0]),
 ])
 
 /** The rock its claws carry and drop on the track (#1402): one of the harbour's floating islands (unit radius, turf top at y 0), in their material. */
