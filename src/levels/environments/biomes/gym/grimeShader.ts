@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { DARKNESS } from '@/track/darkSection.hot'
 import { withPetrify } from '@/effects/petrifyShader'
 import type { ChainLight } from '../../shared/chainLight.hot'
+import { patchShader } from '../../shared/patchShader'
 import { valueNoiseGlsl } from '../../shared/noiseGlsl'
 import { FLAME, HALL, PIT, piece } from './blockout'
 import { GYM_SCALE } from './scale'
@@ -379,6 +380,14 @@ function patch(material: THREE.Material, key: string, surface: string, pool: boo
   material.customProgramCacheKey = () => key
   // The Medusa's stare turns every patched surface of the hall to stone (#1395).
   withPetrify(material)
+}
+
+/** The track's rails: after hours they glow under the dark cave's blacklight (#3299), and they turn to stone with the hall. */
+export function withRailGlow<M extends THREE.Material>(material: M): M {
+  return withPetrify(patchShader(material, 'gym-rails', { uDarkness: DARKNESS, uHouseLights: HOUSE_LIGHTS }, {}, {
+    common: 'uniform float uDarkness, uHouseLights;',
+    emissivemap_fragment: `totalEmissiveRadiance += (vColor.rgb * 0.2 + ${glslColor(BLACKLIGHT)} * 0.12) * uDarkness * (1.0 - uHouseLights);`,
+  }))
 }
 
 /** The hall's painted solid: grime, drips, chalk, roof shade, the strip lights' pools and the firelight, its sky reflection from its irradiance. */

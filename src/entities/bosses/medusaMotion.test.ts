@@ -8,7 +8,7 @@ import {
 import { MEDUSA_BODY_GEO } from './medusaAssets'
 import { MEDUSA_SIZE, SNAKE_SLOTS } from './bossBodies'
 import {
-  bendSnake, bodyPlacement, craneAcross, gazeBreak, gazeEdge, gazeEyes, gazeReach, laySnake, leanIntoView, lungeOut, nightStrike, riseAmount, snakeLength, snakeShut, stoneReach,
+  bendSnake, bodyPlacement, craneAcross, gazeBreak, gazeEdge, gazeEyes, gazeReach, laySnake, leanIntoView, lungeOut, nightStrike, prowlSide, riseAmount, snakeLength, snakeShut, stoneReach,
   strikeLandsBetween, strikePose, turnStatues,
 } from './medusaMotion.hot'
 
@@ -343,6 +343,14 @@ describe('her lunges out of the star', () => {
     expect(lungeOut(to + 0.1, false, false), 'then draws back').toBe(-back)
     expect(lungeOut(to + 0.1, false, true)).toBe(0)
     expect(lungeOut(backUntil + 0.1, false, false)).toBe(0)
+  })
+
+  it("prowls to one side of a phone's night view and then the other, never further than she cranes (#3299)", () => {
+    const [left, right, until] = MEDUSA_CRANE.prowlAt
+    expect([left - 0.1, left, right, until].map(prowlSide)).toEqual([0, -1, 1, 0])
+    expect(craneAcross(0, 100, 1, -1)).toBeCloseTo(-MEDUSA_CRANE.within * 100)
+    expect(craneAcross(0, 100, 1, 1)).toBeCloseTo(MEDUSA_CRANE.within * 100)
+    expect(craneAcross(0, 1000, 1, 1)).toBe(MEDUSA_CRANE.most)
   })
 
   it("keeps a phone's lunge to a phone and the loom to a wide view", () => {
