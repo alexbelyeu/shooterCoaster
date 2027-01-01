@@ -105,7 +105,7 @@ export const level8: LevelConfig = {
     [[39], one(990, 530, 280)], [[39], one(990, 720, 300)],
     [[40], row(2, -1.6, 1090, -75, 290)], [[41], row(2, 1.1, 1000, 330, 290)], [[42, 53], FIGHT_TOUCANS], [[45], one(1300, -500, 200)], [[45], one(1300, 500, 200)], [[47], { ...FIGHT_TOUCANS, count: 3 }],
     [[4], FLOCK_LEAD], [[12], DROP_TOUCANS], [[35, 36], HELIX_SNAPJAWS], [[36], WALL_SNAPJAWS],
-    // #3266, last in the list: an enemy's seed is its place in it, so a wave put in higher up moves every bird after it.
+    // #3266, last in the list: enemies are dealt from one random stream in its order, so a wave put in higher up moves every bird after it.
     [[16, 17], gallery(240, 2)], [[15], gallery(240, 1)], [[29], one(600, -200, 180)], [[30], one(200, -100, 30)],
     [[30], one(150, -100, 240)], [[30], one(150, -350, 240)], [[33], one(450, 200, 160)]),
   starThresholds: STAR_SHARES,
