@@ -85,6 +85,8 @@ export const BAT_TIME = { value: 0 }
 // Each bat flaps on its own phase, from where it is (its instance's place in the fleet, or its own mesh's): the arm
 // about the shoulder, the hand lagging about the wrist so the wing whips. One drawn mirrored (`Bat.tsx`: a roosting bat,
 // the model symmetric, so only the sign shows) holds its wings folded down its body instead, still.
+// `batShare` is the share of the picture a square model unit of it takes: a near bat tucks its wings by it, and is drawn (never
+// hit) no larger than a tenth of the picture (#3362).
 // Its numbers sit in the GLSL, not in constants, to keep the world's chunk inside its budget.
 // Echo (#1410): `vEcho` is the fleet's `instanceEcho` (0..1, how strongly a ring has outlined it; -1 for a bat from no wave
 // in the dark, which the dark never hides) and, off the fleet, -1. `vEchoEye` marks its eyes: the glow at the head's height.
@@ -99,24 +101,29 @@ const BAT_WING_VERTEX = /* glsl */ `
 vEchoEye = step(1.3, position.y) * step(abs(position.x), 0.8);
 bool batFolded = determinant(mat3(batSeat)) < 0.0;
 vBatWing = batFolded ? 0.15 : 1.0;
+float batAway = max(1.0, -(viewMatrix * batSeat[3]).z);
+float batShare = dot(batSeat[1].xyz, batSeat[1].xyz) * projectionMatrix[0][0] * projectionMatrix[1][1] / (4.0 * batAway * batAway);
+#ifdef BAT_POSED
+  batShare = 0.0001;
+#endif
+float batTuck = batFolded ? 1.0 : smoothstep(0.0018, 0.0042, batShare);
 if (abs(transformed.x) > ${SHOULDER_X.toFixed(2)} && transformed.y < 1.7) {
   float side = sign(transformed.x);
   vec2 shoulder = vec2(side * ${f(SHOULDER.x)}, ${f(SHOULDER.y)});
   vec2 q = transformed.xy;
   float beat = uBatTime * 15.0 + dot(batSeat[3].xyz, vec3(0.031, 0.017, 0.023));
-  if (!batFolded && abs(q.x) > ${f(WRIST.x)}) {
+  if (abs(q.x) > ${f(WRIST.x)}) {
     vec2 wrist = vec2(side * ${f(WRIST.x)}, ${f(WRIST.y)});
-    float h = side * 0.55 * sin(beat - 0.9);
+    float h = side * 0.55 * sin(beat - 0.9) * (1.0 - batTuck);
     q = wrist + mat2(cos(h), sin(h), -sin(h), cos(h)) * (q - wrist);
   }
-  float a = side * (batFolded ? -1.25 : 0.75 * sin(beat));
+  float a = side * mix(0.75 * sin(beat), -1.25, batTuck);
   q = mat2(cos(a), sin(a), -sin(a), cos(a)) * (q - shoulder);
-  if (batFolded) {
-    transformed.z += abs(q.x) * 0.35;
-    q *= vec2(0.3, 0.55);
-  }
+  transformed.z += abs(q.x) * 0.35 * batTuck;
+  q *= mix(vec2(1.0), vec2(0.3, 0.55), batTuck);
   transformed.xy = shoulder + q;
 }
+transformed *= min(1.0, sqrt(0.0055 / batShare));
 `
 
 // In a dark section (`DARKNESS`) an unpinged echo bat is its eyes and a smoulder of its wings: its lit body fades out, unless the dark is lit (`DARK_LIT`, the Day Shift). Outlined, it
