@@ -90,9 +90,10 @@ describe('pacingFingerprint (#2527)', () => {
   const steps = (change: object = {}, at = 1) =>
     [0, 0.5, 1, 20, 20.5].map((t) => ({ t, score: t * 10, live: 3, targets: 2, track: t / 100, ids: ['a', 'b'], away: [500, 600], ...(t === at ? change : {}) }))
 
-  it('prints one entry a step up to 20 s, the same for the same run', () => {
+  it('prints one entry a step up to 20 s and one for each 5 s after, the same for the same run', () => {
     const line = pacingFingerprint(steps())
-    expect(line.split(' ')).toHaveLength(4)
+    expect(line.split(' ')).toHaveLength(5)
+    expect(line).toMatch(/ 20\+#[0-9a-f]{4}$/)
     expect(line).toMatch(/^0:0\/3\/2#[0-9a-f]{4}@[0-9a-f]{4} 0\.5:5\//)
     expect(pacingFingerprint(steps())).toBe(line)
   })
@@ -101,8 +102,10 @@ describe('pacingFingerprint (#2527)', () => {
     const base = pacingFingerprint(steps()).split(' ')
     for (const change of [{ score: 11 }, { ids: ['b', 'a'] }, { away: [500, 600.01] }, { track: 0.0101 }]) {
       const other = pacingFingerprint(steps(change)).split(' ')
-      expect(other.map((e, i) => e !== base[i])).toEqual([false, false, true, false])
+      expect(other.map((e, i) => e !== base[i])).toEqual([false, false, true, false, false])
     }
+    const late = pacingFingerprint(steps({ score: 206 }, 20.5)).split(' ')
+    expect(late.map((e, i) => e !== base[i])).toEqual([false, false, false, false, true])
   })
 })
 

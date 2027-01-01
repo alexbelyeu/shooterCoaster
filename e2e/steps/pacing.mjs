@@ -42,8 +42,10 @@ export async function pacingCheck(page, id) {
         // What the rider can shoot (#925): in view, readable and in sight, not every enemy whose centre projects on screen.
         const v = s.sight()
         const away = new Map(s.enemies().map((e) => [e.id, e.distance]))
+        // By id: targets register in the order React mounts them, which a slow runner changes (#3298).
+        const ids = v.ids.toSorted()
         run.samples.push({
-          score: st.score, ids: v.ids, away: v.ids.map((i) => away.get(i) ?? 0),
+          score: st.score, ids, away: ids.map((i) => away.get(i) ?? 0),
           t: v.levelTime, targets: v.shootable, hidden: v.occluded, specks: v.tiny, track: s.rideProgress, live: st.liveEnemies,
           waveTell: w.due != null && v.levelTime >= w.due - s.waveTellSeconds, bossTell: v.bossStage === 'incoming',
           encore: v.encore, bossStage: v.bossStage, bossFramed: v.bossFramed, bunch: v.bunch, ...(v.boss ? { boss: v.boss } : {}),
