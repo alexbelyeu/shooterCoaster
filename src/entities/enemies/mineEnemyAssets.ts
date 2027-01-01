@@ -21,9 +21,9 @@ const GHOST_FLEET_SIZE = 32
 
 /** The wings start outside this |x|: the body (radius 0.95) stays put while they flap. */
 const SHOULDER_X = 0.97
-/** The shoulder and wrist joints (right wing; the left mirrors it) the flap turns the wing about. */
 /** A GLSL float. A method called on a constant object's field would keep the whole object in the build (#3328). */
 const f = (n: number) => n.toFixed(1)
+/** The shoulder and wrist joints (right wing; the left mirrors it) the flap turns the wing about. */
 const SHOULDER = { x: 1.0, y: 0.3 } as const
 const WRIST = { x: 3.0, y: 1.4 } as const
 
