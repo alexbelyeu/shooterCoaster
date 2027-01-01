@@ -50,6 +50,7 @@ describe('stepChainLight while a test steps the level', () => {
   it('moves by the level step alone, however many held frames follow and however long they take', async () => {
     const hook = { timerStep: 0.5 }
     vi.stubGlobal('window', { location: { search: '?e2e=1' }, __SC_TEST__: hook })
+    await import('@/testing/e2eDefaults') // what `e2eHook.tsx` loads first
     vi.resetModules()
     const { stepChainLight: step } = await import('./chainLight.hot')
     const l = light()
