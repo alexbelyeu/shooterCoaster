@@ -444,6 +444,8 @@ export interface GoldenTargetSpot {
   at: number
   side: number
   up: number
+  /** Where it stands on a faster ride (Full Steam), set where a phone would have it for under 2.5 s from the plain ride's spot (#3335). */
+  fast?: { at: number; side: number; up: number }
 }
 
 /** A level with its ride in hand: what a run builds (`LevelScene`), and every level as tests see it (`shippedLevels.ts`). */

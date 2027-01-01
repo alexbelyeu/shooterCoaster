@@ -6,7 +6,7 @@
  * for the rest of the run (`COMBO_HOLD.won`, #2253); a hazard (`hazardHits.ts`) or a bystander hit still breaks the chain.
  * Emits 'combo:broken' { count, tier } when a 2×+ chain lapses or is broken (`breakCombo`) and 'combo:frenzy' { count } on entering 5×.
  */
-import { houseRule, useGameStore } from '@/store/useGameStore'
+import { houseRule, runPace, useGameStore } from '@/store/useGameStore'
 import { eventBus } from '@/core/EventBus'
 import { advanceGameTime, comboTime, levelSeconds, resetGameTime } from '@/core/gameClock'
 import { FRENZY, TOP_TIER, comboExpired, comboTierIndex } from './comboTiers'
@@ -23,7 +23,7 @@ const CHAIN_LOST_HOLD_SECONDS = 2
 const CHAIN_LOST_LABEL = 'Chain dropped! Ride over'
 
 let prevTier = 0
-/** Real playing seconds since this run's last frenzy started. */
+/** Playing seconds, at the ride's pace, since this run's last frenzy started. */
 let sinceFrenzy = Infinity
 /** `boss`: a boss is on its way (`BossSpawner`, its banner) or standing with none of its weak points open to shots (`BossBase`). `won`: the run's boss is beaten (`BossBase`). */
 export const COMBO_HOLD = { boss: false, won: false }
@@ -53,7 +53,7 @@ export function tickCombo(delta: number): void {
     requestSlowMo('frenzy')
     frenzyEvent.count = count
     eventBus.emit('combo:frenzy', frenzyEvent)
-  } else sinceFrenzy += delta
+  } else sinceFrenzy += delta * runPace(store.runMode)
   prevTier = tier
 
   // Held, the combo clock stands still, so no chain can lapse.

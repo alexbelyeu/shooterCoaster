@@ -115,7 +115,7 @@ describe('champions (#2648)', () => {
       const [start, end] = championWindow(champion)
       for (const sight of sights) for (const v of sight.visits) expect(v.from >= end || v.from + sight.seconds <= start, `sight at ${v.from}`).toBe(true)
       const { goldenTarget } = shippedLevels().find((l) => l.id === level)!
-      expect(goldenTarget!.at).toBeLessThanOrEqual(start)
+      for (const spot of [goldenTarget!, goldenTarget!.fast]) if (spot) expect(spot.at).toBeLessThanOrEqual(start)
     })
 
     it("keeps its middle on the narrowest screen, from its first second as a target to its last", () => {

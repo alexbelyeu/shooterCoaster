@@ -45,7 +45,11 @@ if (mouseNote(SHAPE)) console.log(`ride review: ${mouseNote(SHAPE)}`)
 const VARIANT = reviewVariant(LEVEL, process.argv.includes('--night') || DAILY?.rule?.variant === 'night')
 /** A Daily Run's house rule (#2417), or none. */
 const RULE = DAILY ? DAILY.rule : arg('rule') ? await dailyRule(arg('rule')) : null
-const STEP_MS = Number(arg('step', REVIEW_DEFAULTS.stepMs))
+/** How many times as fast as the rider's clock level time runs (Full Steam, `DailyRule.pace`). */
+const PACE = RULE?.pace ?? 1
+/** The rider's ms a step: the default is the same step of the level at any pace, as the game moves by the step (#3335). */
+const STEP_MS = Number(arg('step', REVIEW_DEFAULTS.stepMs / PACE))
+const LEVEL_STEP_S = (STEP_MS / 1000) * PACE
 const EVERY_S = Number(arg('every', 2))
 const SEED = DAILY?.seed ?? reviewSeed(arg('seed'))
 const QUALITY = arg('quality', REVIEW_DEFAULTS.quality)
@@ -173,7 +177,7 @@ async function run(browser, url) {
   let nextSheet = 0
   for (let step = 0; ; step++) {
     // The probe leaves the gun out (#3068), so a frame the sheet may take is drawn again with it. Level time runs a step at most.
-    const pictured = !samples.length || samples.at(-1).t + STEP_MS / 1000 >= nextSheet - 1e-3
+    const pictured = !samples.length || samples.at(-1).t + LEVEL_STEP_S >= nextSheet - 1e-3
     await hook((on) => { window.__SC_TEST__.probeKeepsGun = on }, pictured)
     await frame(STEP_MS)
     const { exposed, ...row } = await hook(([fire, crackPerStep, strikesPerStep, showstopperAt, blastBoss]) => {
@@ -306,7 +310,7 @@ async function run(browser, url) {
     if (step % 50 === 0) console.log(`review: ${s.t.toFixed(1)} s of level time (${Math.round((Date.now() - started) / 1000)} s)`)
     if (s.t >= CAP_S) break
   }
-  const end = samples.at(-1).t + STEP_MS / 1000
+  const end = samples.at(-1).t + LEVEL_STEP_S
   const errors = await hook(() => window.__SC_TEST__.errors)
   // The run's end (#1058): its final score and enemies for the challenge measures.
   const result = await hook((id) => {
