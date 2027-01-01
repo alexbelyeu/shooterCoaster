@@ -41,7 +41,7 @@ export const level10: LevelConfig = {
   // Wyrm (#1337), blind, striking at the rider's echoes round the helix.
   // #1269: weights are seconds (45 over the wave span). A bat takes ~2.5 s to fly into view and the player clears a
   // flock in ~4, so a small flock comes every two seconds to the spire (31 s), each spread wide so no two share an aim
-  // circle, and a ring of four every six seconds late in the Wyrm's fight (47, 53 s) (#1345; of seven they took every
+  // circle, and four late in the Wyrm's fight at 47 and 56 s (#1345; of seven they took every
   // shot the model player had, and the Wyrm never fell, #2028); more than the player can shoot (#1058). The miners and the ghosts
   // they free leave more alive in the drift, so its flocks fly wider (`challenge` bunching, #1339, #2563). Two roosts (#1610) hang
   // under the drift's sets ahead as the car runs it (9 and 15 s, the second on free sets past the first's, #1636; at 11 and 15 s, before it kept off them, their sleepers bunched three in an aim circle, #1058): shot near, each wakes into a swarm at the car.
@@ -94,7 +94,9 @@ export const level10: LevelConfig = {
     [[3], { type: 'bat', count: 6, formation: 'ring', ...over(700, 0, 210, 1) }],
     [[39], overTheWyrm(4, 850, { releasedBy: 'wyrm:plunges' })],
     [[42], overTheWyrm(4, 1000)], [[44], overTheWyrm(4, 800)],
-    [[47, 53], { type: 'bat', count: 4, formation: 'ring', formationSpread: 6, echo: true }], [ROOSTS_AT, { type: 'bat', count: 6, roost: true }],
+    // The second over his last heart (#3297): from ahead of the car they were hidden behind his head.
+    [[47], { type: 'bat', count: 4, formation: 'ring', formationSpread: 6, echo: true }], [[56], overTheWyrm(4, 800)],
+    [ROOSTS_AT, { type: 'bat', count: 6, roost: true }],
     [[34], batRing(5, 2.2, GEODE_TURN)],
     // Out of view before his crystals open (#3179, #3248): a nearer bat takes their shots, and he dives with them unbroken.
     [[35], batRing(4, 2, { ...GEODE_TURN, ahead: 800 })],

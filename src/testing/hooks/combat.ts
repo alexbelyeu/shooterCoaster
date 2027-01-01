@@ -27,6 +27,7 @@ import * as THREE from 'three'
 import { COMBO_LAPSES } from '@/combat/comboRuntime.hot'
 import { belayHunting, countsInTally, e2eBoss, e2eBullets, e2eFreeze, runTally } from '../e2eState'
 import { chainAtRisk } from '../chainKeeper'
+import { nearerTarget } from '../nearerTarget'
 import { _aim, _v, _w, isBonus, isBossTarget, isLive, isMounted, onScreenNDC, probe, modelPlayer } from './shared'
 import { readSight } from './sight'
 import type { SCTestApi } from '../e2eHook'
@@ -200,8 +201,8 @@ function playerFireTick(camera: THREE.Camera, rate: number) {
   camera.getWorldPosition(_w)
   const nearest = getCollisionTargets()
     .filter((t) => shootable.has(t.id))
-    .map((t) => ({ t, d: t.getPosition().distanceToSquared(_w) }))
-    .sort((a, b) => a.d - b.d)
+    .map((t) => ({ t, id: t.id, d: t.getPosition().distanceToSquared(_w) }))
+    .sort(nearerTarget)
   // A 2×+ chain about to lapse (#2182): the nearest open boss weak point takes the first hit, which keeps the chain (#2170).
   const { combo } = useGameStore.getState()
   if (chainAtRisk(combo.count, comboTime() - combo.lastKillTime, rate)) {
