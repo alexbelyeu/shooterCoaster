@@ -10,8 +10,10 @@ import { VOLCANO_SITE } from '../../volcanoGeometry'
 
 /** Brighter than white, and blue for the red light it stands in: pale bone, not more red rock. */
 const BONE = new THREE.Color(2.5, 7, 11)
-/** The bones the car passes close under, in shadow (ribs, wing, hips, tail): as pale as the skull, each lit the top of the screen for half a second and was gone (#3298). */
+/** The bones the car passes close under, in shadow (ribs, wing, tail): as pale as the skull, each lit the top of the screen for half a second and was gone (#3298). */
 const RIB = new THREE.Color(0.6, 1.8, 2.9)
+/** The hips, paler still: long enough overhead to be a new picture on an upright phone, not a flash (#3319). */
+const HIPS = new THREE.Color(6, 17, 27)
 /** The fire left in its eyes, red far past white. */
 const EYES = new THREE.Color(60, 0, 0)
 /** The lift hill's rise per unit of x, and its rails' height at x = 0 carried back down the line. */
@@ -82,10 +84,10 @@ export function dragon(groundFn: HeightFunction): THREE.BufferGeometry {
   for (const side of [-1, 1]) {
     skull.push(
       painted(new THREE.DodecahedronGeometry(9), EYES, [-38, 80, side * 26]),
-      // Horns back over the neck, the lower jaw's two arms, the pelvis (a broad blade either side, over the rails past the last rib).
+      // Horns back over the neck, the lower jaw's two arms, the pelvis (a broad vault either side, over the rails past the last rib).
       painted(bone(110, -70, 9, 1.5), BONE, [10, 92, side * 26], [0, 1.6 - side * 0.5, 0]),
       painted(new THREE.CylinderGeometry(4.5, 9, 130, 5), BONE, [-55, -20, side * 30], [side * 0.1, 0, 1.6]),
-      painted(new THREE.DodecahedronGeometry(1, 1).scale(9, 44, 34), RIB, [262, 68, side * 26], [side * 0.6, 0, 0]),
+      painted(new THREE.DodecahedronGeometry(1, 1).scale(70, 44, 34), HIPS, [262, 68, side * 26], [side * 0.6, 0, 0]),
     )
     for (let i = 0; i < 6; i++) {
       for (const up of [0, 1]) skull.push(painted(new THREE.ConeGeometry(4.5, 22, 5), BONE, [-112 + i * 18, up ? 39 : -7, side * (18 + i * 4)], [up * Math.PI, 0, 0]))

@@ -18,7 +18,7 @@ import { WAKE, wakeFront } from './wake'
 import SheetLightning from '../../shared/SheetLightning'
 import { sheetLevel } from '../../shared/sheetLightning.hot'
 import { ASH_LIGHTNING, ashSheet } from './ashLightning'
-import { ASH_GLOW, ashBand, ashGlowLevel } from './ashGlow'
+import { ASH_GLOW, ashBand, ashGlowLevel, dayGlowLevel } from './ashGlow'
 import { sceneSeconds } from '@/testing/e2eState'
 
 const ERUPTION_TRAUMA = 0.8
@@ -33,7 +33,7 @@ const NIGHT_RIVER_GAIN = 0.4
 const RIVER_PULSE = { gain: 1.4, seconds: 1.6 }
 
 /**
- * Volcano, lava rivers, the lava arch's falls, the lit ash and its lightning by night and the eruption (camera rumble, fog pulse; the ember burst is the `volcanicAsh` particle preset's
+ * Volcano, lava rivers, the lava arch's falls, the lit ash, its lightning by night and the eruption (camera rumble, fog pulse; the ember burst is the `volcanicAsh` particle preset's
  * boost). Level 5's plug, Overflow and lava bombs are its mechanics (`mechanics/`); the plug's blow-out starts the eruption
  * and lights the cone (`CONE_FLOOD`).
  */
@@ -104,7 +104,7 @@ export default function VolcanicFeatures({ heightFn, groundFn, track, atmosphere
       {lavaRiverGeos.map((geo, i) => (
         <mesh key={i} geometry={geo} material={lavaRiverMat} renderOrder={+!i} />
       ))}
-      {!!atmosphere.lampGlow && <SheetLightning geometry={ashBand} at={ASH_GLOW} level={ashGlowLevel} ring />}
+      <SheetLightning geometry={ashBand} at={ASH_GLOW} level={atmosphere.lampGlow ? ashGlowLevel : dayGlowLevel} ring />
       {!!atmosphere.lampGlow && ASH_LIGHTNING.map((sheet) => (
         <SheetLightning key={sheet.from} geometry={ashSheet} at={sheet} level={(t) => (sheet.peak ?? 1) * sheetLevel(sheet, t)} />
       ))}
