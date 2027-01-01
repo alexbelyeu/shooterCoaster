@@ -166,8 +166,8 @@ export default function BossBase({
   const targetId = useCallback((wp: string) => `boss:${id}:${wp}`, [id])
 
   const publishHud = useCallback(
-    (state: BossState, defeated: boolean) =>
-      useGameStore.getState().setBoss({ name: spec.name, hp: state.hp, maxHp: spec.weakPoints.map((w) => w.hp), defeated }),
+    (state: BossState, defeated: boolean, harm = 1) =>
+      useGameStore.getState().setBoss({ name: spec.name, hp: state.hp, maxHp: spec.weakPoints.map((w) => w.hp), harm, defeated }),
     [spec],
   )
 
@@ -196,7 +196,7 @@ export default function BossBase({
         partFx.flashMs = BOSS_HIT_FLASH_MS
         part?.traverse(flashMesh)
       }
-      publishHud(after, false)
+      publishHud(after, false, frame.harm)
       const position = part?.getWorldPosition(_eventAt) ?? bodyRef.current?.getWorldPosition(_eventAt) ?? _eventAt
       const event: BossHitEvent = {
         id, weakPoint: wpId, hpFraction: hpFraction(after), destroyed,
