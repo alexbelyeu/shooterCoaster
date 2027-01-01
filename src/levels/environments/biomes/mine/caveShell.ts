@@ -22,9 +22,9 @@ export const SHELL = {
   n: 4,
 } as const
 
-/** `count` random directions and phases, their frequency rising from `f0` by `df`, their weights falling and summing to `share`. */
 const SHELL_CENTRE = { x: SHELL.x, y: SHELL.y, z: SHELL.z }
 
+/** `count` random directions and phases, their frequency rising from `f0` by `df`, their weights falling and summing to `share`. */
 function waves(seed: number, count: number, f0: number, df: number, share: number) {
   const rng = createRng(seed)
   const out = Array.from({ length: count }, (_, k) => {
