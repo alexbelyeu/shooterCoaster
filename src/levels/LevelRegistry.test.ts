@@ -114,7 +114,7 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it('the finales and maxScores: Blimp 5012, Giant Scorpion 4730, Kraken 7224, Yeti 4205, Magma Titan 5440, Medusa 4711, Helicopter 4735, Temple Guardian 5145, Sky Harbour 4500, Mine Wyrm 5620', () => {
+  it('the finales and maxScores: Blimp 5012, Giant Scorpion 4730, Kraken 7224, Yeti 4205, Magma Titan 5440, Medusa 4711, Helicopter 4740, Temple Guardian 5145, Sky Harbour 4500, Mine Wyrm 5620', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
       ['level1', 'goldenBlimp', 5012],
@@ -123,7 +123,7 @@ describe('LevelRegistry', () => {
       ['level4', 'yeti', 4205],
       ['level5', 'magmaTitan', 5440],
       ['level6', 'medusa', 4711],
-      ['level7', 'helicopter', 4735],
+      ['level7', 'helicopter', 4740],
       ['level8', 'templeGuardian', 5145],
       ['level9', 'stormRoc', 4500],
       ['level10', 'mineWyrm', 5845],
@@ -517,7 +517,7 @@ describe('computeStars', () => {
   // Measured 24 Dec 2026 on main at 54d39c30, trick shots in (#2498); level 2 with #2509's crows; level 5 at #2511 on top of 1d9e38e3's
   // moved embers, whose Titan throws two more drakes and an ember and has a hit less on each vent; level 8 at #2562, its toucans out of the trees after #2507's Guardian
   // throwing more blocks; level 6 at #3209, its dust moved to where an upright phone looks; level 4 at #2512, snowmen off the Yeti's cliffs, again at #3149, two skuas fewer in two of its ridge's rings and four more in its cave, and at #3201, its skuas moved for the walrus and the cave; level 3 at
-  // #2514, its Kraken's eye down to 5 shots with jellies in his grip; levels 2, 3 and 10 with the encore (#2686); levels 4, 5 and 6 likewise, and the champions of 4 and 5 (#2695); level 9 at #2694, its sky kept busy into the Fortress; level 7 at #2736, its phone sky likewise; level 3 again at #2655, its anglerfish, level 6, its chalk bag rat, and level 7, its street sweeper; level 9 again with its champion and encore (#2695); levels 7 and 8 with their encores (#2695), level 8 with its champion too; levels 2, 6 and 9 at #2862, waves moved into a phone's view; level 8 at #3019, snapjaws by its rails under the Guardian; level 3 at #3142, its last seconds before the Kraken kept busy on a phone; no other level's config moved.
+  // #2514, its Kraken's eye down to 5 shots with jellies in his grip; levels 2, 3 and 10 with the encore (#2686); levels 4, 5 and 6 likewise, and the champions of 4 and 5 (#2695); level 9 at #2694, its sky kept busy into the Fortress; level 7 at #2736 and, a bot for a drone and its champion nearer, at #3277, its phone sky likewise; level 3 again at #2655, its anglerfish, level 6, its chalk bag rat, and level 7, its street sweeper; level 9 again with its champion and encore (#2695); levels 7 and 8 with their encores (#2695), level 8 with its champion too; levels 2, 6 and 9 at #2862, waves moved into a phone's view; level 8 at #3019, snapjaws by its rails under the Guardian; level 3 at #3142, its last seconds before the Kraken kept busy on a phone; no other level's config moved.
   const REVIEWED: Record<string, { weak: number; default: number }> = {
     level1: { weak: 0.97, default: 3.1 },
     level2: { weak: 1.1, default: 3.25 },
@@ -525,7 +525,7 @@ describe('computeStars', () => {
     level4: { weak: 1.04, default: 3.24 },
     level5: { weak: 0.7, default: 3.48 },
     level6: { weak: 1.06, default: 3.5 },
-    level7: { weak: 0.54, default: 3.01 },
+    level7: { weak: 0.69, default: 3.04 },
     level8: { weak: 1.01, default: 3.18 },
     level9: { weak: 0.87, default: 3.39 },
     level10: { weak: 1.02, default: 3.1 },

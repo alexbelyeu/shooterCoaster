@@ -185,7 +185,7 @@ describe('level7 hover drones keep out of the towers (#323)', () => {
     let raw = 0
     let near = 0
     let blocked = 0
-    for (const wave of level.enemies.filter((w) => choreographed(w.formation))) {
+    for (const wave of level.enemies.filter((w) => w.type === 'hoverDrone' && choreographed(w.formation))) {
       const formation = wave.formation as ChoreographedFormation
       const slots = formationSlots(formation, wave.count, createRng(1337))
       for (const fraction of RIDER_FRACTIONS) {

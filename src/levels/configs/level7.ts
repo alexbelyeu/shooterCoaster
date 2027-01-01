@@ -21,6 +21,8 @@ const lookRing = (at: number, count: number, ahead: number, side: number, up: nu
 /** Drones at one spot along the look: a narrow screen may frame a ring half a step off, but never a column (`placeFormationWave`), and under the deck there is one street to see (#3245). */
 const lookSpot = (at: number, count: number, ahead: number, side: number, up: number): [number[], PacedWave] =>
   [[at], onLook('hoverDrone', 'column', 1, count, ahead, side, up)]
+/** A bot on the street where the rider looks: lower than any drone hangs, so a look pitched down a drop still has it. */
+const lookBot = (at: number, ahead: number, side: number): [number[], PacedWave] => [[at], onLook('billboardBot', 'ring', 0.3, 1, ahead, side, 0)]
 /**
  * The Helicopter's escorts (#1753), twenty drones a few at a time (#2651). Each hangs where an
  * upright phone sees past the towers and the climb's rail, further off than it: the nearest thing is what the rider shoots, so
@@ -73,21 +75,22 @@ const STRAGGLERS = [
 ]
 /**
  * Ones and twos where a desktop had one target or none (#3205), each where both a wide screen and an upright phone see it
- * past the towers: at 16-20 s, 22 s and from 34 s to the Helicopter; the one at the foot of the drop hangs low over the street it falls to (#3245).
+ * past the towers: at 16-20 s, 22 s and from 34 s to the Helicopter; the bot stands at the foot of the first drop,
+ * where the look points at the street and every drone is over the frame (18.6-18.9 s, #3277). The pair sent at 13 s hangs over the street the turn comes round to, where an upright phone had only bots behind towers (15 s, #3277).
  * The two `lookSpot`s come into view together at ~20.3 s, before the highway's deck closes over the street (#3254). The fillers come out of Street March and the street rings, whose
  * spare drones hung behind the towers. Their place in the list is tuned: it moves the later waves' seeded slots, and with them seed 42's flicker count and how long a Night Ride holds one picture.
  */
 const GAP_FILLERS = [
-  lookRing(15, 1, 230, 0, -60, 0.3),
+  lookRing(13, 2, 220, 0, 0, 0.8),
   lookRing(35, 1, 450, -300, 0, 0.3),
   lookRing(34, 1, 330, -60, 110, 0.3),
   lookRing(38, 1, 450, -300, 60, 0.3),
   lookRing(35, 1, 230, -160, 110, 0.3),
   lookSpot(19, 1, 330, 0, 120),
   lookRing(34, 2, 230, 300, 160, 0.4),
-  lookRing(15, 1, 330, 0, -280, 0.3),
+  lookBot(15, 225, 45),
   lookSpot(16, 1, 450, -60, 20),
-  lookRing(21, 2, 330, -300, 40, 1),
+  lookRing(21, 1, 330, -300, 40, 1),
   lookRing(18, 1, 230, -300, 110, 0.3),
 ]
 /** A ring high over the rails down the avenue as the car launches, clear of the bots on its kerbs (#2525), between the first bots and the V (#2461). */
@@ -104,10 +107,10 @@ export const level7: LevelConfig = {
   description: "The power goes out, the drones don't",
   order: 7,
   biome: 'city',
-  // 159 drones (20 of them the Helicopter's escorts, 15 the fill rings, 5 Street Sweep's lead, 20 the stragglers, 13 the gap fillers, 3 the start line) and 20 bots, 2785, + 50 drones shot blind (the V's, the lift rings' and
+  // 158 drones (20 of them the Helicopter's escorts, 15 the fill rings, 5 Street Sweep's lead, 20 the stragglers, 12 the gap fillers, 3 the start line) and 21 bots, 2790, + 50 drones shot blind (the V's, the lift rings' and
   // the drop rings' but their spotters, #1404), 500, + 2 repair drones and the 4 bots their kits rebuild (#1613), 130,
-  // + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 3935, + tricks = 4495, + the champion = 4615, + the encore's prizes (#2695) = 4735
-  maxScore: 159 * 15 + 20 * 20 + 50 * 10 + 2 * 25 + 60 + 60 + 400 + 16 * 35 + 40 * REPAIR.kits + CHAMPION.score + ENCORE_POINTS,
+  // + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 3940, + tricks = 4500, + the champion = 4620, + the encore's prizes (#2695) = 4740
+  maxScore: 158 * 15 + 21 * 20 + 50 * 10 + 2 * 25 + 60 + 60 + 400 + 16 * 35 + 40 * REPAIR.kits + CHAMPION.score + ENCORE_POINTS,
   message: 'You cleared Neon Metropolis!',
   nextLevel: 'level8',
   // The ride kit's storyboard down the city's streets (#871, `cityTrack.ts`), shipped in the city world's chunk (#960).

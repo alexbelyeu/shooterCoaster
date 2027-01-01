@@ -88,6 +88,7 @@ export default function Helicopter(props: BossProps) {
     let crashed = false
     let exposedAt = -1
     let roofSeconds = 0
+    let dodge = 0
     const place: StationPlace = { ...STATIONS[0] }
     let turn: number = TAIL_ON
 
@@ -133,6 +134,7 @@ export default function Helicopter(props: BossProps) {
       const settle = 1 - Math.exp(-dt / STATION_TAU)
       const dodges = tailLost && !lampLost && LAMP_HP - weakPointHp(state, 'searchlight') >= LAMP_DODGE.hits
       const station = dodges ? LAMP_DODGE : STATIONS[tailLost ? stage : 0]
+      dodge += (Number(dodges) - dodge) * settle
       if (w >= 1) roofSeconds += dt
       const roof = roofStation(roofSeconds)
       place.near += (station.near + (roof.near - station.near) * w - place.near) * settle
@@ -198,7 +200,7 @@ export default function Helicopter(props: BossProps) {
         beam.current.visible = false
         return
       }
-      spotAt(_spot, _cam, heading, beamSpot(_beam, tellAge + age), groundFn)
+      spotAt(_spot, _cam, heading, beamSpot(_beam, tellAge + age, 1, dodge), groundFn)
       lamp.lookAt(_spot)
       lamp.getWorldPosition(_lamp)
       layBeam(beam.current, cone.current, pool.current, _lamp, _spot)
