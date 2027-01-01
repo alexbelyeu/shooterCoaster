@@ -64,6 +64,7 @@ export function lampOnLine(axis: 0 | 1, lamp: number, line: readonly (readonly [
 
 /** The farthest a narrow view centres from the balloon the lamp is nearest, units: about one place along the line, so it stays in the view. */
 const NARROW_ASIDE = 135
+const NARROW_HURRY = 0.35
 
 /**
  * What a narrow view crosses with, along x: midway between the two balloons the lamp lights. Over a gap too wide for the view
@@ -78,6 +79,11 @@ export function litX(lamp: number, hp: readonly number[], line: readonly (readon
     if (i !== near && lampLights(i, lamp, hp, line.length)) return x + Math.max(-NARROW_ASIDE, Math.min(NARROW_ASIDE, (line[i][0] - x) / 2))
   }
   return x
+}
+
+/** A narrow view's time constant (s) by night: quicker than `settle` while over a place off, or the blimp is out of it between the line's two ends (#3303). */
+export function litTau(centre: number, wanted: number, settle: number): number {
+  return Math.abs(wanted - centre) > NARROW_ASIDE ? NARROW_HURRY : settle
 }
 
 /** Whether the gondola is shut `sinceExposed` s after its last balloon fell (open at once, then on the hatch's beat). */
