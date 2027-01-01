@@ -12,7 +12,7 @@ import { trackExtent } from '../../shared/trackScatter'
 import { CITY_REACH } from './cityLayout'
 import { quadVertex } from '../../shared/quadVertex'
 import { STREET_GRID } from './config'
-import { arcFlash, clearDistricts, duskAt, GRID_DOWN, layoutDistricts, LOCKDOWN_AT, RELIGHT, relightDistrict, smokeAt, stepGrid, strikeLampSurge } from './grid'
+import { arcFlash, clearDistricts, duskAt, GRID_DOWN, layoutDistricts, LOCKDOWN_AT, RELIGHT, relightDistrict, smokeAt, smokeLeft, stepGrid, strikeLampSurge } from './grid'
 import { GRID_UNIFORMS, LIVE_GRID, liveLitAt, LOCKDOWN_AGE, resetGrid, writeGridUniforms } from './gridLights'
 import { useDispose } from '../../shared/useDispose'
 
@@ -102,7 +102,7 @@ export default function GridDown({ track, atmosphere }: Pick<MechanicProps<true>
     writeGridUniforms()
     LOCKDOWN_AGE.value = t - LOCKDOWN_AT
     const blackout = duskAt(LIVE_GRID, camera.position.x, camera.position.z)
-    DUSK.value = sunlit ? Math.max(blackout, smokeAt(t)) : blackout
+    DUSK.value = sunlit ? Math.max(blackout * smokeLeft(t), smokeAt(t)) : blackout
 
     const flash = arcFlash(t)
     const { surge, surgeLevel } = LIVE_GRID
