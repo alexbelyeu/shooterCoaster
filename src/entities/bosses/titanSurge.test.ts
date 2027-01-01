@@ -44,8 +44,8 @@ describe('the Titan\'s surge', () => {
   it('dives once his second open chest is over, and a beginner never lets it reach the car (#3273)', () => {
     expect(SURGE.latestS).toBeGreaterThan(TITAN_BEAT.first + TITAN_BEAT.period + TITAN_BEAT.openS - 0.2)
     const s = fresh()
-    // One hit every other second, the rest on his company.
-    for (let t = 0; t < 10; t += 2) expect(surgeStep(s, 2, 1, 10 + t)).toBe(false)
+    // Two hits in every three seconds, the rest on his company, to the ride's end.
+    for (let t = 0; t < 10; t += 1.5) expect(surgeStep(s, 1.5, 1, 10 + t)).toBe(false)
   })
 
   it('rears left of the heading and swings in to it', () => {

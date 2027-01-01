@@ -174,8 +174,8 @@ export const TITAN_PLUNGE = {
   /** The wall's window (`windowAmount`): up at once, hanging, then falling as he climbs out. */
   first: TITAN_BEAT.first + TITAN_BEAT.openS,
   period: 60,
-  openS: 1.7,
-  rampS: 0.35,
+  openS: 1.6,
+  rampS: 0.25,
   crest: 1000,
   ahead: 1300,
   downS: 0.25,
