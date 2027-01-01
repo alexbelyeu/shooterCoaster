@@ -187,9 +187,10 @@ describe('startRun', () => {
     store().registerKill()
     store().setSlowMo(0.5, 'out')
     store().pickUpWeapon('spread')
+    useGameStore.setState({ showstopperTold: 2 })
     expect(store().weapon).not.toEqual(fresh.weapon)
     store().startRun('level1', { seed: 1 })
-    for (const key of ['score', 'kills', 'shotsFired', 'hits', 'bestCombo', 'combo', 'timeScale', 'frenzy', 'boss', 'weapon'] as const)
+    for (const key of ['score', 'kills', 'shotsFired', 'hits', 'bestCombo', 'combo', 'timeScale', 'frenzy', 'boss', 'weapon', 'showstopperTold'] as const)
       expect(store()[key], key).toEqual(fresh[key])
   })
 

@@ -31,6 +31,26 @@ const frozenState = (page) => page.evaluate(() => {
   }
 })
 
+/** Loads a first Showstopper and waits its how-to line out (false if it never came or went), then counts its returns in `__SC_LINES__`. */
+const showstopperLineTold = async (page) => {
+  await page.evaluate(() => {
+    window.__SC_TEST__.showstopperFired = false
+    window.__SC_TEST__.showstopper = true
+  })
+  const line = page.locator('.hud-showstopper-hint')
+  const told = await line.waitFor({ state: 'attached', timeout: 30000 })
+    .then(() => line.waitFor({ state: 'detached', timeout: 30000 }))
+    .then(() => true, () => false)
+  await page.evaluate(() => {
+    window.__SC_LINES__ = 0
+    new MutationObserver((changes) => {
+      for (const { addedNodes } of changes)
+        for (const el of addedNodes) if (el.querySelector?.('.hud-showstopper-hint')) window.__SC_LINES__++
+    }).observe(document.body, { childList: true, subtree: true })
+  })
+  return told
+}
+
 /** Forward track distance from a to b as a fraction (the ride wraps at 1). */
 const rideAdvance = (a, b) => (((b - a) % 1) + 1) % 1
 
@@ -38,10 +58,12 @@ const rideAdvance = (a, b) => (((b - a) % 1) + 1) % 1
  * Leaving the tab pauses the run and drops the trigger; nothing drains or resets the timer (#118), the kills or the enemies (#198).
  * The world is frozen while paused (#133): the ride, the live enemies and the next wave's due time hold over 5 s and through
  * the Resume countdown; then the ride goes on from the same spot and the next wave comes at its original level time (#152).
+ * The Showstopper's how-to line, told before the pause, doesn't come back after it (#3282).
  */
 export async function hiddenPauseCheck(page, levelId) {
   if (!(await startLevelReady(page, levelId))) return { id: 'hidden-pause', problems: [NOT_LOADED(levelId)] }
   await waitFrames(page, 3, { minMs: 3000, maxMs: 30000 })
+  const lineTold = await showstopperLineTold(page)
   await page.evaluate(() => window.__SC_TEST__.killNearest(2))
   await waitFrames(page, 2, { maxMs: 20000 })
   const announcesBefore = await waveAnnounces(page)
@@ -99,6 +121,10 @@ export async function hiddenPauseCheck(page, levelId) {
   await waitFrames(page, 3, { minMs: 3000, maxMs: 30000 })
   const resumed = await getStats(page)
   const resumedFrozen = await frozenState(page)
+  const linesAfter = await page.evaluate(() => {
+    window.__SC_TEST__.showstopper = false
+    return window.__SC_LINES__
+  })
   const resumedSeconds = (Date.now() - resumedAt) / 1000
   // Not every wave is announced (level1's second lift ring has no label, #1938): one arrived if the next due one did.
   const waveArrived = (await waveAnnounces(page)) > announcesBefore || typeof waveArrival?.levelTime === 'number'
@@ -121,6 +147,8 @@ export async function hiddenPauseCheck(page, levelId) {
   // The combo window runs on game time: a pause, however long, never breaks the chain.
   if (before.combo < 3 || whileHidden.combo !== before.combo || pausedStats.combo !== before.combo)
     problems.push(`the pause changed the combo (${before.combo} -> ${whileHidden.combo} hidden -> ${pausedStats.combo} shown)`)
+  if (!lineTold) problems.push("the Showstopper's how-to line did not hang and leave before the pause")
+  if (linesAfter) problems.push(`the Showstopper's how-to line came back ${linesAfter} time(s) after the pause`)
   if (!resumeClicked) problems.push('Resume button not clickable')
   if (!countdownSamples.some((f) => f.counting)) problems.push('Resume showed no Ready / GO countdown')
   const movedInCountdown = countdownSamples.find((f) => f.ride !== frozenAt.ride)
