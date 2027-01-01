@@ -4,6 +4,8 @@ import GameCanvas from '@/canvas/GameCanvas'
 import { useGameStore } from '@/store/useGameStore'
 import { isLevelActive } from '@/store/startPhase'
 import { dismissPoster, posterShown } from '@/app/poster'
+import { takePlayPress } from '@/app/rideAgain'
+import { isReloading } from '@/app/staleReload'
 import TitleScreen from '@/ui/screens/TitleScreen'
 import { introStartedAt, subscribeIntroClock } from '@/core/introShot'
 import LoadingScreen from '@/ui/screens/LoadingScreen'
@@ -101,6 +103,9 @@ export default function App() {
   // One press from the title to the ride (#329): the player's next level or the dare a shared link brought, the worlds a button away.
   const playFromTitle = (takeDare: boolean) =>
     leaveTitle(() => {
+      // The reloaded title starts the kept press's ride: one started here would go with this page.
+      if (isReloading()) return
+      takePlayPress()
       const { startDare, startNextRun } = useGameStore.getState()
       if (takeDare) startDare()
       else startNextRun('title')

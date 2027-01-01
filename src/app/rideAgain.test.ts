@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { useGameStore } from '@/store/useGameStore'
-import { reloadIntoRide, startLeftRide } from './rideAgain'
+import { keepPlayPress, reloadIntoRide, startLeftRide, takePlayPress } from './rideAgain'
 
 const reload = vi.fn()
 
@@ -37,4 +37,11 @@ it('comes back on the title when no run was going', () => {
   reloadIntoRide()
   startLeftRide()
   expect(useGameStore.getState().phase).toBe('title')
+})
+
+it('keeps a press of PLAY over a reload, and gives it back once (#3357)', () => {
+  expect(takePlayPress()).toBeNull()
+  keepPlayPress('skipDare')
+  expect(takePlayPress()).toBe('skipDare')
+  expect(takePlayPress()).toBeNull()
 })

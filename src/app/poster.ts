@@ -14,6 +14,11 @@ export function posterShown(): boolean {
   return poster() !== null
 }
 
+/** PLAY was pressed on the poster, before there was a title to take the press (index.html marks the plate, #3357). */
+export function posterPlayPressed(): boolean {
+  return poster()?.querySelector('.poster-play[data-pressed]') != null
+}
+
 /** The title UI has mounted over the poster: the poster's own logo and PLAY placeholder fade under it. */
 export function handPosterToUi(): void {
   poster()?.classList.add('has-ui')
