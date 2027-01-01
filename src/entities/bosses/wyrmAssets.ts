@@ -57,7 +57,8 @@ export const WYRM_RIDGE_GEO = mergePainted([
   shard(VIOLET, [R * 0.05, R * 1.08, -L * 0.25], [-0.25, 0, 0.1], 18),
 ])
 
-const H = R * 1.45
+export const HEAD_RADIUS = R * 1.45
+const H = HEAD_RADIUS
 /** Its mouth's middle, under the head's. */
 const MOUTH_Y = -H * 0.1
 
