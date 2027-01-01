@@ -22,9 +22,9 @@ export const ROC = {
   headingTau: 0.25,
   /** It rises up through the hole in the cloud sea (#1400): from `riseDepth` under its place over `riseSeconds`, wings held high. */
   riseDepth: 1000,
-  riseSeconds: 1.2,
+  riseSeconds: 1,
   /** Its first lantern is lit once it is up in the view. */
-  shutS: 0.65,
+  shutS: 0.5,
 } as const
 
 /** Shakes of its sails in one gust, and how hard each one shakes them (`RocPose.flap`). */
@@ -42,13 +42,13 @@ export const HANG: readonly CourseKey[] = [
   [0, 0.1, 0.13, ROC.ahead, 0.15, 0.25, 0],
   [3.4, -0.3, 0.3, 950, -0.3, -0.3, 0.1],
 ]
-/** Thrown wide and away by a gust, its sails shuddering and its lanterns shut: whole in the view, even an upright phone's. */
-export const GUST: readonly CourseKey[] = [[0, 0.4, 0.35, 1500, -0.9, -0.5, 0.2], [0.9, 0.4, 0.3, 1400, -0.9, -0.5, 0.2]]
+/** Thrown wide and away by a gust, its sails shuddering and its lanterns shut (unless `missed`): whole in the view, even an upright phone's. */
+export const GUST: readonly CourseKey[] = [[0, 0.4, 0.35, 1500, -0.9, -0.5, 0.2], [0.75, 0.4, 0.3, 1400, -0.9, -0.5, 0.2]]
 /** Back in low across the rails from where the gust threw it, near enough to fill the view, a lantern lit. */
 export const SWOOP: readonly CourseKey[] = [
-  [0, 0.35, 0, 900, 0.35, 0.4, 0.3],
-  [0.9, 0, -0.1, 690, 0.4, 0.3, 0.15],
-  [2, -0.35, -0.05, 700, 0.2, -0.1, 0],
+  [0, 0.35, 0.05, 900, 0.35, 0.4, 0.3],
+  [0.9, 0, 0.05, 690, 0.4, 0.3, 0.15],
+  [2, -0.35, 0.05, 700, 0.2, -0.1, 0],
   [3.2, -0.4, 0.05, 760, 0.1, -0.2, -0.1],
 ]
 /**
@@ -67,6 +67,8 @@ export const CARRY: readonly CourseKey[] = [
 ]
 /** Seconds into its fight from which it presses the car (`PRESS`, #3054): just after the default player has beaten it. */
 export const PRESS_AT_S = 11.5
+/** Lanterns that held out this long, seconds into its fight, have it press from its first carry on (#3275): the default player has them in ~5.5 s. */
+export const PRESS_LATE_S = 7
 /** A carry once it presses: near enough to fill an upright phone, then far, tipped less than in `CARRY` so the rock it lets go hangs clear of its core. */
 export const PRESS: readonly CourseKey[] = [
   [0, 0.1, 0.1, 340, 0.4, 0.4, -0.3],
@@ -87,29 +89,39 @@ export interface Manoeuvre {
   dir: 1 | -1
   /** The lantern it shows, by the side of its wing: 1 `wing-gem-r`, -1 `wing-gem-l`. */
   lantern: 1 | -1
+  /** Its lit lantern outlasted the move before this gust: it stays lit through it (#3275). */
+  missed: boolean
 }
 
 /** The gusts come at the end of a move even with its lantern whole, so a slow player sees every move and both lanterns. */
 export function flyManoeuvre(m: Manoeuvre, dt: number, rightUp: boolean, leftUp: boolean): void {
   m.u += dt
   if (m.move === 'carry') return
+  const broken = !(m.lantern > 0 ? rightUp : leftUp)
   if (!rightUp && !leftUp) {
     m.move = 'carry'
     m.u = 0
   } else if (m.move === 'gust') {
+    if (broken) m.missed = false
     if (m.u < lastT(GUST)) return
     m.move = 'swoop'
     m.u = 0
-  } else if (m.u >= lastT(m.move === 'hang' ? HANG : SWOOP) || !(m.lantern > 0 ? rightUp : leftUp)) {
+    if (m.lantern > 0 ? leftUp : rightUp) m.lantern = -m.lantern as 1 | -1
+  } else if (broken || m.u >= lastT(m.move === 'hang' ? HANG : SWOOP)) {
     m.move = 'gust'
     m.u = 0
     m.dir = -m.dir as 1 | -1
-    if (m.lantern > 0 ? leftUp : rightUp) m.lantern = -m.lantern as 1 | -1
+    m.missed = !broken
   }
 }
 
+/** Seconds it has pressed the car for, negative until it does. */
+export function pressSeconds(m: Manoeuvre, age: number): number {
+  return m.move === 'carry' && age - m.u >= PRESS_LATE_S ? m.u : age - PRESS_AT_S
+}
+
 export function lanternsShut(m: Manoeuvre, age: number): boolean {
-  return m.move === 'gust' || age < ROC.shutS
+  return (m.move === 'gust' && !m.missed) || age < ROC.shutS
 }
 
 /** Its place in the view and its lean, eased from move to move; `gem` is how far out along its wing the point it shows hangs. */
@@ -125,7 +137,7 @@ export interface Course {
 
 /** `age`: seconds into its fight; `wingGem`: how far out its lanterns hang; `snap` sets the course outright. */
 export function followCourse(c: Course, m: Manoeuvre, age: number, wingGem: number, dt: number, snap: boolean): void {
-  const keys = m.move === 'hang' ? HANG : m.move === 'gust' ? GUST : m.move === 'swoop' ? SWOOP : age < PRESS_AT_S ? CARRY : PRESS
+  const keys = m.move === 'hang' ? HANG : m.move === 'gust' ? GUST : m.move === 'swoop' ? SWOOP : pressSeconds(m, age) < 0 ? CARRY : PRESS
   const u = m.move === 'carry' ? Math.max(0, carrySeconds(m.u)) : m.u
   let i = 0
   while (i < keys.length - 2 && keys[i + 1][0] <= u) i++
@@ -293,9 +305,9 @@ export interface NightHold {
   over: number
 }
 
-/** How the lightning holds the rock `age` s into its fight, the core `distance` from the rider. */
-export function nightHold(out: NightHold, age: number, distance: number): void {
-  const k = smooth(clamp01((age - PRESS_AT_S) / NIGHT_PRESS.swingS))
+/** How the lightning holds the rock `pressS` s (`pressSeconds`) into its press, the core `distance` from the rider. */
+export function nightHold(out: NightHold, pressS: number, distance: number): void {
+  const k = smooth(clamp01(pressS / NIGHT_PRESS.swingS))
   const close = 1 - smooth(clamp01((distance - NIGHT_PRESS.near) / (NIGHT_PRESS.far - NIGHT_PRESS.near)))
   out.radius = ROC_CARRY.rockRadius * (1 - (1 - NIGHT_PRESS.nearSize) * close * k)
   out.front = ROC_NIGHT.front + (NIGHT_PRESS.clear + out.radius - ROC_NIGHT.front) * k
@@ -309,7 +321,7 @@ export function rockGlow(distance: number): number {
 
 /**
  * Its core is shut only while the rock it let go is out (`rockOut`: held or falling), so a rock shot at once leaves no gap
- * (#2177), and not even then once it presses the car (`PRESS_AT_S`); before then by `night` while it holds one too (`ROC_NIGHT`).
+ * (#2177), and not even then once it presses the car (`pressSeconds`); before then by `night` while it holds one too (`ROC_NIGHT`).
  */
 export function chestOpen(c: CarryState, rockOut: boolean, night = false, pressing = false): boolean {
   return c.stage === 'grab' || (c.stage === 'hold' && (!(night && rockOut) || pressing)) || (c.stage === 'after' && (!rockOut || pressing))

@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { applyHit, bossMaxScore, createBossState, currentPhase, exposedWeakPoints } from './bossModel'
 import { ROC_LAYOUT, STORM_ROC } from './bossSpecs'
 import {
-  BEAT_SWING, CARRY, GUST, HANG, PRESS_AT_S, ROC, ROC_CARRY, ROC_FALL, ROC_NIGHT, ROC_THROW, ROCK_KEEL, boltAt, carryAt, chestOpen, flyManoeuvre, followCourse,
-  islandGrabAt, landingIndex, lanternsShut, nightHold, riseHeight, rockGlow, rockAt, spanLandingIndex, rockFallSeconds, rocAnchor, rocPose, wingFlap,
+  BEAT_SWING, CARRY, GUST, HANG, PRESS_AT_S, PRESS_LATE_S, ROC, ROC_CARRY, ROC_FALL, ROC_NIGHT, ROC_THROW, ROCK_KEEL, boltAt, carryAt, chestOpen, flyManoeuvre, followCourse,
+  islandGrabAt, landingIndex, lanternsShut, nightHold, pressSeconds, riseHeight, rockGlow, rockAt, spanLandingIndex, rockFallSeconds, rocAnchor, rocPose, wingFlap,
   type CarryState, type Course, type Manoeuvre, type RocPose,
 } from './stormRocMotion.hot'
 import type { ArcTable } from '@/track/arcLength'
@@ -12,7 +12,7 @@ import { fallDrop } from './bossAim.hot'
 
 const times = (from: number, to: number, step = 0.05) => Array.from({ length: Math.round((to - from) / step) + 1 }, (_, i) => from + i * step)
 const pose = (): RocPose => ({ dy: 0, pitch: 0, roll: 0, yaw: 0, flap: 0, fold: 0, drop: 0 })
-const flight = (): Manoeuvre => ({ move: 'hang', u: 0, dir: 1, lantern: 1 })
+const flight = (): Manoeuvre => ({ move: 'hang', u: 0, dir: 1, lantern: 1, missed: false })
 const level = (): Course => ({ x: 0, y: 0, ahead: ROC.ahead, roll: 0, yaw: 0, pitch: 0, gem: 0 })
 const GEM = ROC_LAYOUT.wingGem[0]
 /** Half extents of the view at distance 1: a 16:9 desktop at 80 degrees, and an upright phone at 100. */
@@ -71,7 +71,22 @@ describe('the Kite Fortress manoeuvres (#2361)', () => {
 
   it('never waits for a slow player: the gusts come anyway, its lanterns taking turns, and the last one left stays the lit one', () => {
     expect(moves(99, 99).slice(0, 6)).toEqual(['hang r', 'gust', 'swoop l', 'gust', 'swoop r', 'gust'])
-    expect(moves(1, 99)).toEqual(['hang r', 'gust', 'swoop l', 'gust', 'swoop l', 'gust', 'swoop l', 'gust'])
+    expect(moves(1, 99).slice(0, 8)).toEqual(['hang r', 'gust', 'swoop l', 'gust', 'swoop l', 'gust', 'swoop l', 'gust'])
+  })
+
+  it('keeps a lantern lit through the gust it outlasted, until it breaks (#3275)', () => {
+    const shutInGusts = (rightAt: number) => {
+      const shut: boolean[] = []
+      fly(4.2, rightAt, 99, (m, _, age) => {
+        if (m.move === 'gust') shut.push(lanternsShut(m, age))
+      })
+      return shut
+    }
+    expect(shutInGusts(99)).not.toContain(true)
+    expect(shutInGusts(2)).not.toContain(false)
+    const late = shutInGusts(3.8)
+    expect(late[0]).toBe(false)
+    expect(late[late.length - 1]).toBe(true)
   })
 
   it('shuts its lanterns while it is out of the clouds\' reach of the view and in a gust, under a second each', () => {
@@ -232,10 +247,10 @@ describe('the Storm Roc carries rocks (#1402)', () => {
   it('by night, pressing the car, hangs a smaller rock over its open core, out of the shots at it (#3073)', () => {
     expect(chestOpen(carryAt(carry(), lead + grabS + 0.1), true, true, true)).toBe(true)
     const hold = { radius: 0, front: 0, over: 0 }
-    nightHold(hold, PRESS_AT_S, 250)
+    nightHold(hold, 0, 250)
     expect(hold).toEqual({ radius: ROC_CARRY.rockRadius, front: ROC_NIGHT.front, over: 0 })
     for (const distance of [250, 500, 1100]) {
-      nightHold(hold, PRESS_AT_S + 1, distance)
+      nightHold(hold, 1, distance)
       expect(hold.over, `${distance}`).toBeGreaterThan(hold.radius)
       expect(distance - hold.front, `${distance}`).toBeGreaterThan(2 * hold.radius)
     }
@@ -265,10 +280,7 @@ describe('the Storm Roc carries rocks (#1402)', () => {
     let from = -1
     const beginnerBreaksBoth = 9.8
     fly(beginnerBreaksBoth + lead + 3 * period, 3, beginnerBreaksBoth, (m, c, age) => {
-      if (age < PRESS_AT_S) {
-        if (m.move === 'carry') expect(c.ahead).toBeGreaterThan(700)
-        return
-      }
+      if (pressSeconds(m, age) < ROC.courseTau) return
       const n = carryAt(carry(), m.u).n
       if (n !== from) passes.push({ near: 0, far: 0 })
       from = n
@@ -282,6 +294,19 @@ describe('the Storm Roc carries rocks (#1402)', () => {
       expect(near).toBeGreaterThan(1.5)
       expect(far).toBeGreaterThan(1.2)
     }
+  })
+
+  it('presses from its first carry when its lanterns held out, and keeps its distance until `PRESS_AT_S` when they fell in time (#3275)', () => {
+    const firstPress = (rightAt: number, leftAt: number) => {
+      let at = Infinity
+      fly(14, rightAt, leftAt, (m, c, age) => {
+        if (pressSeconds(m, age) >= 0) at = Math.min(at, age)
+        else if (m.move === 'carry') expect(c.ahead).toBeGreaterThan(700)
+      })
+      return at
+    }
+    expect(firstPress(2.5, 5.5)).toBeCloseTo(PRESS_AT_S, 1)
+    expect(firstPress(5.5, PRESS_LATE_S + 1)).toBeCloseTo(PRESS_LATE_S + 1, 1)
   })
 
   it.each(VIEWS)('lets each rock go high over rails level with the camera, in the view, for a fall of ~0.9 s or more: $name', ({ w, h }) => {
