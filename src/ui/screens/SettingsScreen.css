@@ -339,55 +339,9 @@
   .settings-groups .settings-binds { row-gap: 1px; }
 }
 
-/* Phone portrait (#1936): a tighter board, so the whole card fits 390x844 from title to Back. */
-@media (max-width: 759px) and (orientation: portrait) {
-  .fair-board.settings-card {
-    padding: 0.9rem 1rem 0.8rem;
-  }
-
-  .settings-card h2.fair-title {
-    margin-bottom: 0.2rem;
-    font-size: 2rem;
-  }
-
-  .settings-groups {
-    gap: 0.3rem;
-  }
-
-  .settings-group h3 {
-    font-size: 1.2rem;
-  }
-
-  .settings-row--stacked {
-    gap: 0.2rem;
-    padding: 0;
-  }
-
-  /* Show FPS takes its own width, so the ghost's label wraps to two lines, not three. */
-  .settings-pair {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    column-gap: 1.2rem;
-  }
-
-  .settings-pair .settings-note {
-    display: none;
-  }
-
-  .settings-pair .settings-row {
-    gap: 0.5rem;
-  }
-
-  .settings-card .settings-back {
-    margin-top: 0.6rem;
-    padding: 0.6rem 1rem 0.45rem;
-    font-size: 1.6rem;
-  }
-}
-
-/* Phone landscape, an upright phone with its browser's bars on (#3327), a laptop's window under 700 px tall, and one too
-   narrow for the third column (#3092): the title and Back share the top row, so Back shows without scrolling. */
-@media (max-width: 759px) and (orientation: portrait) and (max-height: 843px), (orientation: landscape) and (max-height: 520px), (min-width: 760px) and (min-height: 541px) and (max-height: 699px), (min-width: 760px) and (max-width: 1099px) and (min-height: 541px) and (max-height: 905px) {
+/* A phone, upright (#3327, #3337) or on its side, a laptop's window under 700 px tall, and one too narrow for the third
+   column (#3092): the title and Back share the top row, so Back shows without scrolling. */
+@media (max-width: 759px) and (orientation: portrait), (orientation: landscape) and (max-height: 520px), (min-width: 760px) and (min-height: 541px) and (max-height: 699px), (min-width: 760px) and (max-width: 1099px) and (min-height: 541px) and (max-height: 905px) {
   .fair-board.settings-card {
     display: grid;
     grid-template-columns: 1fr auto;
@@ -421,11 +375,39 @@
   }
 }
 
-/* An upright phone with its browser's bars on (#3327): a strip at the screen's foot says the board goes on. The card's
-   last row, painted over the strip's own place, covers it once it is reached. */
-@media (max-width: 759px) and (orientation: portrait) and (max-height: 843px) {
+/* Phone portrait: a tighter board (#1936). Where it still runs past the screen, a strip at the foot says it goes on (#3327);
+   the card's last row, painted over the strip's own place, covers it once it is reached. */
+@media (max-width: 759px) and (orientation: portrait) {
   .fair-board.settings-card {
     padding-inline: 1rem;
+  }
+
+  .settings-groups {
+    gap: 0.3rem;
+  }
+
+  .settings-group h3 {
+    font-size: 1.2rem;
+  }
+
+  .settings-row--stacked {
+    gap: 0.2rem;
+    padding: 0;
+  }
+
+  /* Show FPS takes its own width, so the ghost's label wraps to two lines, not three. */
+  .settings-pair {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 1.2rem;
+  }
+
+  .settings-pair .settings-note {
+    display: none;
+  }
+
+  .settings-pair .settings-row {
+    gap: 0.5rem;
   }
 
   .settings-card::after {

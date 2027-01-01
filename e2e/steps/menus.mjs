@@ -523,6 +523,8 @@ export async function settingsLayout(page, label, { fromTitle = false } = {}) {
 const BACK_SIZES = [[1366, 625], [1280, 585], [1024, 768]]
 /** #3327: an iPhone 13 to 15 in Safari with its bars on, a small iPhone's, and a small Android's. */
 export const SAFARI_SIZES = [[390, 664], [375, 553], [360, 640]]
+/** #3337: full-screen phones, a browser's bars gone; the screen still stops over the sound button. */
+const FULL_PHONE_SIZES = [[390, 844], [412, 915]]
 /** Big monitors (#3101). */
 const BIG_SIZES = [[2560, 1440], [2560, 1080]]
 
@@ -547,9 +549,9 @@ export async function backInSightProblems(page, sizes = BACK_SIZES) {
   return problems
 }
 
-/** #3327: in a phone's browser Back is on screen, and "More below" stands at the board's foot until its last row is reached. */
+/** Back is on screen on a phone, in its browser (#3327) or full screen (#3337); in the browser "More below" stands at the board's foot until its last row is reached. */
 export async function phoneBackProblems(page, from) {
-  const problems = await backInSightProblems(page, SAFARI_SIZES)
+  const problems = await backInSightProblems(page, [...SAFARI_SIZES, ...FULL_PHONE_SIZES])
   const viewport = page.viewportSize()
   const [width, height] = SAFARI_SIZES[0]
   await page.setViewportSize({ width, height })
