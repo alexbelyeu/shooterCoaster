@@ -702,6 +702,15 @@
   .hud-showstopper-board svg { width: 28px; }
 }
 
+/* The smallest, where the boss bar hangs lower (`.hud-boss`): over it, between score and timer */
+@media (hover: none) and (pointer: coarse) and (orientation: landscape) and (max-height: 520px) and (max-width: 600px) {
+  .fair-board-shadow.hud-showstopper-hint {
+    top: max(14px, env(safe-area-inset-top));
+    left: 50%;
+    translate: -50% 0;
+  }
+}
+
 /* An upright phone: a boss fills it under his bar, so then the same small board hangs low, by the rocket, over the pickup badge (#3296) */
 @media (max-width: 720px) and (orientation: portrait) {
   .hud:has(.hud-boss) .hud-showstopper-hint {
