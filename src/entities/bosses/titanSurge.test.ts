@@ -15,9 +15,10 @@ import { getTrackDimensions } from '@/track/trackDimensions'
 import { createHeightFunction, createTerrainSurface, getTerrainMeshSize, sampleTrackPath } from '@/utils/terrainNoise'
 import { TITAN_BODY } from './bossBodies'
 import { smooth } from './bossCycle.hot'
+import { TITAN_BEAT } from './titanMotion.hot'
 import {
   SURGE_NIGHT, crownCrusted, crownHeat,
-  PROFILE_ROWS, SURGE, crustedGap, followLook, rideDepth, startSurge, surgeCrest, surgeDue, surgeHeat, surgeStep, wavePoint, type Surge,
+  PROFILE_ROWS, SURGE, crustedGap, followLook, rideDepth, startSurge, surgeCrest, surgeDue, surgeHeat, surgeSide, surgeStep, wavePoint, type Surge,
 } from './titanSurge.hot'
 
 const fresh = (): Surge => {
@@ -38,6 +39,18 @@ describe('the Titan\'s surge', () => {
     expect(s.gap).toBe(SURGE.startGap)
     expect(surgeStep(s, 1, 0, 11)).toBe(false)
     expect(s.gap).toBeCloseTo(SURGE.startGap - SURGE.closeSpeed)
+  })
+
+  it('dives once his second open chest is over, and a beginner never lets it reach the car (#3273)', () => {
+    expect(SURGE.latestS).toBeGreaterThan(TITAN_BEAT.first + TITAN_BEAT.period + TITAN_BEAT.openS - 0.2)
+    const s = fresh()
+    // One hit every other second, the rest on his company.
+    for (let t = 0; t < 10; t += 2) expect(surgeStep(s, 2, 1, 10 + t)).toBe(false)
+  })
+
+  it('rears left of the heading and swings in to it', () => {
+    expect(surgeSide(0)).toBe(SURGE.rearSide)
+    expect(surgeSide(SURGE.swingS)).toBeCloseTo(0)
   })
 
   it('each hit knocks it back, never past its furthest', () => {
@@ -163,8 +176,9 @@ describe('the ride ends on him (#3048)', () => {
       surgeStep(surge, dt, frames % 60 === 59 ? 1 : 0, second)
 
       const back = surge.gap + SURGE.stand
-      const x = pose.eye.x + heading.x * back
-      const z = pose.eye.z + heading.z * back
+      const side = surgeSide(second - surge.rearAt)
+      const x = pose.eye.x + heading.x * back - heading.z * side
+      const z = pose.eye.z + heading.z * back + heading.x * side
       const base = Math.max(OVERFLOW.high, ground(x, z))
       camera.position.copy(pose.eye)
       camera.up.copy(pose.up)

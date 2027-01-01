@@ -178,16 +178,21 @@ export const TITAN_PLUNGE = {
   rampS: 0.35,
   crest: 1000,
   ahead: 1300,
-  downS: 0.35,
+  downS: 0.25,
   /** Boss age. */
   standsAt: 5.4,
 } as const
+
+/** On an upright phone he stands further off (`TITAN_PHONE_PERCH`), so the wall goes up behind him, towering, and hangs longer: he stands out against it, and its narrow view changes (#3273). */
+export const TITAN_PHONE_PLUNGE = { ...TITAN_PLUNGE, openS: 2.3, crest: 1900, ahead: 2150, standsAt: 6 } as const
 
 /** Where he climbs out of it: nearer, with his heart still over the lake. */
 export const TITAN_NEAR_PERCH: PerchConfig = { ...TITAN_PERCH, slots: [[1100, -250]] }
 /** An upright phone's: first close, his vents just inside its sides, then further off after the wall, so its narrow view isn't one picture (#3099). */
 export const TITAN_PHONE_FIRST_PERCH: PerchConfig = { ...TITAN_PERCH, slots: [[1000, -20], ...TITAN_PERCH.slots] }
-export const TITAN_PHONE_PERCH: PerchConfig = { ...TITAN_PERCH, slots: [[1400, -60]] }
+export const TITAN_PHONE_PERCH: PerchConfig = { ...TITAN_PERCH, slots: [[1550, 160]] }
+/** From there he strides in to the left of an upright view, his chest opening as he comes, so his stand there isn't one held picture (#3273). */
+export const TITAN_PHONE_STRIDE = { side: -260, speed: 300 } as const
 
 /**
  * How bright the lake and the rock it lights burn, by his fight: they simmer as he first stands, so he outshines them (#3099), blaze as the wall goes up, go black while he stands with

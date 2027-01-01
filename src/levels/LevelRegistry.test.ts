@@ -114,14 +114,14 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it('the finales and maxScores: Blimp 5012, Giant Scorpion 4730, Kraken 7224, Yeti 4205, Magma Titan 5296, Medusa 4711, Helicopter 4735, Temple Guardian 5145, Sky Harbour 4500, Mine Wyrm 5620', () => {
+  it('the finales and maxScores: Blimp 5012, Giant Scorpion 4730, Kraken 7224, Yeti 4205, Magma Titan 5440, Medusa 4711, Helicopter 4735, Temple Guardian 5145, Sky Harbour 4500, Mine Wyrm 5620', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
       ['level1', 'goldenBlimp', 5012],
       ['level2', 'giantScorpion', 4730],
       ['level3', 'kraken', 7224],
       ['level4', 'yeti', 4205],
-      ['level5', 'magmaTitan', 5296],
+      ['level5', 'magmaTitan', 5440],
       ['level6', 'medusa', 4711],
       ['level7', 'helicopter', 4735],
       ['level8', 'templeGuardian', 5145],
@@ -178,6 +178,8 @@ describe('LevelRegistry', () => {
     const { heave, pound, dive } = TITAN_THROWS
     expect(thrown).toEqual([
       ['emberWisp', heave], ['emberWisp', pound], ['emberWisp', pound], ['emberWisp', pound], ['emberWisp', dive], ['infernalDrake', pound], ['infernalDrake', dive], ['infernalDrake', dive],
+      // For a rider still fighting him in the last five seconds (#3273).
+      ['emberWisp', dive], ['emberWisp', dive], ['emberWisp', dive],
     ])
     // The lake heaving through his tell (#2470).
     const heaved = level5.enemies.filter((w) => w.releasedBy === TITAN_THROWS.heave)
