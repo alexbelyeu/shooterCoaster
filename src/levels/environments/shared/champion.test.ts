@@ -43,9 +43,9 @@ import { trackFrameAt } from './trackClearance'
 import { championPath, championWindow, createFight, type Champion } from './champion'
 import { CHAMPION_ENTER, CHAMPION_EXIT, pathAt } from './champion.hot'
 
-/** `retimed`: the visits moved out of the champion's way, by their sight and seconds. A run's slow-mo has the car up to ~0.8 s behind the full-speed ride by then. */
+/** `beginner`: falls to one hit a second, on a stranger's first ride (#3270). `retimed`: the visits moved out of the champion's way, by their sight and seconds. A run's slow-mo has the car up to ~0.8 s behind the full-speed ride by then. */
 const CHAMPIONS = [
-  { level: 'level1', champion: park, sights: [parkNight, parkRare], retimed: { sight: parkNight, froms: [16.8, 17.4] } },
+  { level: 'level1', champion: park, beginner: true, sights: [parkNight, parkRare], retimed: { sight: parkNight, froms: [16.8, 17.4] } },
   { level: 'level2', champion: desert, sights: [desertNight, desertRare], retimed: { sight: desertNight, froms: [19.1] } },
   { level: 'level3', champion: ocean, sights: [oceanNight, oceanRare] },
   { level: 'level4', champion: arctic, sights: [arcticNight, arcticRare], retimed: { sight: arcticRare, froms: [24.8] } },
@@ -87,7 +87,7 @@ describe('champions (#2648)', () => {
     expect(shippedLevels().filter((l) => l.champion).map((l) => l.id)).toEqual(CHAMPIONS.map((c) => c.level))
   })
 
-  describe.each(CHAMPIONS)('$level', ({ level, champion, sights, retimed }) => {
+  describe.each(CHAMPIONS)('$level', ({ level, champion, sights, retimed, beginner }) => {
     const { from, seconds } = champion
 
     it('comes between 18 and 30 s and stands 4 to 7 s', () => {
@@ -97,7 +97,12 @@ describe('champions (#2648)', () => {
       expect(seconds).toBeLessThanOrEqual(7)
     })
 
-    it('falls to 3 hits a second, all on it, with 0.6 to 2.3 s to spare for the shots the crowd takes, and makes 2 hits a second take its last second', () => {
+    it.runIf(beginner)('falls to 1 hit a second, all on it, and still stands 1.5 s at 3', () => {
+      expect(play(champion, 1)).not.toBeNull()
+      expect(play(champion, 3)).toBeGreaterThan(1.5)
+    })
+
+    it.skipIf(beginner)('falls to 3 hits a second, all on it, with 0.6 to 2.3 s to spare for the shots the crowd takes, and makes 2 hits a second take its last second', () => {
       const at = play(champion, 3)
       expect(at).not.toBeNull()
       expect(seconds - at!).toBeGreaterThan(0.6)
