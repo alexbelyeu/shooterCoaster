@@ -11,6 +11,7 @@ import { getAdaptiveSteps, setAdaptiveSteps, useCanvasDpr } from './useRenderBud
 import TelemetryFrameProbe from '@/telemetry/TelemetryFrameProbe'
 import { telemetryActive } from '@/telemetry/playerTelemetry'
 import { dismissPoster, posterShown } from '@/app/poster'
+import { playPressWaiting } from '@/app/rideAgain'
 import { perfRequested } from '@/perf/perfFlag'
 import { loadLevelScene } from './loadLevelScene'
 import { installAerialFog } from '@/levels/environments/shared/aerialFog'
@@ -48,8 +49,9 @@ function handOverPoster(onDone: () => void) {
   const dismiss = () => {
     if (dismissed) return
     dismissed = true
-    // The next animation frame: this one has been rendered by then.
-    requestAnimationFrame(dismissPoster)
+    // The next animation frame: this one has been rendered by then. With PLAY pressed there is no scene behind it, and
+    // the title takes the poster down as it leaves (`App.tsx`).
+    if (!playPressWaiting()) requestAnimationFrame(dismissPoster)
     onDone()
   }
   const cap = window.setTimeout(dismiss, POSTER_CHUNK_WAIT_MS)
