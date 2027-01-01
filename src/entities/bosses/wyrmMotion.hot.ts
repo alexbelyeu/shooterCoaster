@@ -226,12 +226,11 @@ export function bodyPoint(out: Point3, a: Point3, b: Point3, c: Point3, d: Point
 }
 
 /**
- * Rearing and striking, it throws its back `across` or `up` (`archWay`), in and out over `tau` s, its neck bending `back` behind
- * the head, not `NECK_BACK`: straight behind it, the head hid every crystal still open from the strike to the end of the dive (#3297).
- * A strike over `wide` off the rider's look, or over `high` above the eye, has no room above it.
+ * Rearing and striking, it throws its back `across` or `up` over `tau` s, its neck bent `back` behind the head: straight behind
+ * it, the head hid a missed crystal from the strike to the end of the dive (#3297). A strike over `wide` across or `high` above the eye leaves no room above.
  */
 export const WYRM_ARCH = { across: 450, up: 480, back: 200, tau: 0.15, wide: 150, high: 150 } as const
-/** Its neck's bend behind its head where it holds. */
+/** `WYRM_ARCH.back` where it holds. */
 const NECK_BACK = 420
 
 /** Which way the back goes: right of the rider's heading (±1) and up (0 or 1). */
@@ -240,7 +239,7 @@ export interface ArchWay {
   up: number
 }
 
-/** The way its back goes for a strike at `aim`: back towards the middle of the view, up for a strike at the car, else to its tail's side `tail` (±1). */
+/** A strike at `aim` throws its back to the middle of the view, or from the middle up, or with no room there to its tail's side (`tail`, ±1). */
 export function archWay(out: ArchWay, aim: Point3, cam: Point3, h: FlatDir, tail: number): ArchWay {
   const across = (aim.z - cam.z) * h.x - (aim.x - cam.x) * h.z
   const wide = Math.abs(across) > WYRM_ARCH.wide
@@ -249,7 +248,6 @@ export function archWay(out: ArchWay, aim: Point3, cam: Point3, h: FlatDir, tail
   return out
 }
 
-/** How far its back is arched `dt` s on from `arch`, 0..1. */
 export function archAmount(arch: number, h: HuntState, dt: number): number {
   const on = h.stage >= Stage.Tell && h.stage <= Stage.Back ? 1 : 0
   return arch + (on - arch) * (1 - Math.exp(-dt / WYRM_ARCH.tau))
