@@ -1,5 +1,5 @@
 import { GUARDIAN_BODY } from './bossBodies'
-import { clamp01, inWindow, smooth, windowAmount, windowCycle, type ExposureWindow } from './bossCycle.hot'
+import { clamp01, smooth, windowAmount, windowCycle, type ExposureWindow } from './bossCycle.hot'
 
 // The Temple Guardian's motion (level 8, #1180), pure: it tears out of the ground, leans over the track, slams its fists
 // with its glyphs shut, hurls the rubble they knock loose and wades across the rails from side to side, then crumbles.
@@ -12,25 +12,27 @@ export const GUARDIAN_SCALE = 0.95
 export const GUARDIAN_RISE = {
   /** More than its ~790 height in the world: it tears out of the ground from below. */
   depth: 850,
-  riseS: 1.05,
+  riseS: 0.75,
   /** Its glyphs open once this share of the rise is done (its chest clear of the ground). */
-  openAt: 0.7,
+  openAt: 0.65,
   /** The judder of stone grinding up through stone. */
   shudder: 10,
 } as const
 
 /**
  * The slam cycle: every `period` s from `first` it raises its fists (`raiseS`), smashes them down (`impactS`) and recovers
- * (`openS`, the window's length): its glyphs shut for the whole slam (#1059), open the rest of the cycle.
+ * (`openS`, the window's length): its glyphs shut from `shutS` until they land (#1059), open the rest of the cycle. Shut for the whole slam,
+ * a beginner had nothing of him to shoot for a second at a time (#3278).
  */
-export const GUARDIAN_SLAM: ExposureWindow & { tearS: readonly number[]; raiseS: number; impactS: number } = {
-  first: 3.6,
+export const GUARDIAN_SLAM: ExposureWindow & { tearS: readonly number[]; raiseS: number; shutS: number; impactS: number } = {
+  first: 3.4,
   period: 4.5,
   openS: 1.0,
   rampS: 0.2,
   /** Each fist tears a block loose as it goes up. */
   tearS: [0.15, 0.6],
   raiseS: 0.7,
+  shutS: 0.5,
   impactS: 0.85,
 }
 
@@ -126,10 +128,11 @@ export function slamMomentBetween(prev: number, now: number, at: number): boolea
 
 export const buried = (age: number) => age < GUARDIAN_RISE.riseS * GUARDIAN_RISE.openAt
 
-/** Every glyph is shut while it is still tearing out of the ground and through each slam (#1059). */
+/** Every glyph is shut while it is still tearing out of the ground and as its fists come down (#1059). */
 export function guardianShut(age: number): boolean {
   if (buried(age)) return true
-  return inWindow(GUARDIAN_SLAM, age)
+  const u = windowCycle(GUARDIAN_SLAM, age)
+  return u >= GUARDIAN_SLAM.shutS && u < GUARDIAN_SLAM.impactS
 }
 
 /** After dark one glyph of a pair is open and the other a cold false one, dealt anew every `beatS` (#2952); `deal` repeats a side at times, so the rider has to look. */
@@ -199,7 +202,7 @@ export const GUARDIAN_WADE = {
   /** It gives ground to a car this near, its glyphs still in the frame. */
   keepAway: 560,
   /** Its slam clock starts this far on where it wades to, so it slams soon after it gets there. */
-  slamLead: 2,
+  slamLead: 1.8,
 } as const
 
 /** The time its slams run on (`GUARDIAN_SLAM`), `since` s into a stance: from its burial in the first alone, already risen in the rest. */
@@ -229,8 +232,9 @@ export function footfallBetween(prev: number, now: number): boolean {
 }
 
 export const GUARDIAN_DIVE = {
-  /** Its lunge onto the rails. */
+  /** Its lunge onto the rails; its heart opens this share of the way, its throat already to the rider. */
   lungeS: 0.9,
+  heartAt: 0.4,
   /** World units its head heaves up in the lunge before it crashes down. */
   heave: 90,
   /**
@@ -260,7 +264,7 @@ export const GUARDIAN_HEAD_AT = {
  * are (`loomed` waits for its chest too, `nextStance`). It holds a bank just past its slam there (`slamClock`) at the most, and lunges off the last slam's impact (`near`), so its glyphs are shut for under a second.
  */
 export const GUARDIAN_STANCES: Record<GuardianStance, { place: GuardianPlace; next?: GuardianStance; afterS?: number; broken?: number }> = {
-  first: { place: 'first', next: 'wade', afterS: 4.7, broken: 2 },
+  first: { place: 'first', next: 'wade', afterS: 4.5, broken: 2 },
   wade: { place: 'second', next: 'second', afterS: GUARDIAN_WADE.seconds },
   second: { place: 'second', next: 'return', afterS: 2.7, broken: 3 },
   return: { place: 'near', next: 'near', afterS: GUARDIAN_WADE.seconds },

@@ -15,16 +15,18 @@ import {
 } from './guardianMotion.hot'
 
 describe('temple guardian motion', () => {
-  it('tears out of the ground, its glyphs shut until its chest is clear and through every slam', () => {
+  it('tears out of the ground, its glyphs shut until its chest is clear and as its fists come down', () => {
     expect(riseOffset(0)).toBeLessThan(-GUARDIAN_RISE.depth * 0.95)
     expect(riseOffset(GUARDIAN_RISE.riseS)).toBe(0)
-    expect(guardianShut(0.5)).toBe(true)
+    expect(guardianShut(0.45)).toBe(true)
     expect(guardianShut(GUARDIAN_RISE.riseS)).toBe(false)
     const slam = GUARDIAN_SLAM.first + GUARDIAN_SLAM.period
-    expect(guardianShut(slam + 0.1)).toBe(true)
-    expect(guardianShut(slam + GUARDIAN_SLAM.openS + 0.1)).toBe(false)
-    // Open three quarters of each cycle, so the fight is mostly shootable.
-    expect(GUARDIAN_SLAM.openS / GUARDIAN_SLAM.period).toBeLessThan(0.3)
+    expect(guardianShut(slam + GUARDIAN_SLAM.shutS - 0.01)).toBe(false)
+    expect(guardianShut(slam + GUARDIAN_SLAM.raiseS)).toBe(true)
+    expect(guardianShut(slam + GUARDIAN_SLAM.impactS + 0.01)).toBe(false)
+    // A slow player is never without him for 0.8 s (#3278).
+    expect(GUARDIAN_RISE.riseS * GUARDIAN_RISE.openAt).toBeLessThan(0.6)
+    expect(GUARDIAN_SLAM.impactS - GUARDIAN_SLAM.shutS).toBeLessThan(0.5)
   })
 
   it('raises its fists, smashes them into the ground once a slam, and is at rest between', () => {
