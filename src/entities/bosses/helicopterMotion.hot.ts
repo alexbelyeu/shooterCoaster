@@ -63,6 +63,9 @@ export const BEAM = {
   swingRate: 0.7,
   /** During the tell the spot comes in from this far off to the side, out of the frame. */
   tellSide: 900,
+  /** As it dodges (`LAMP_DODGE`) the spot comes in this much nearer the car and the rails, still under them: big in the frame, it makes a new picture where the move alone did not (#3277). */
+  dodgeAhead: -100,
+  dodgeSide: 20,
 } as const
 
 /**
@@ -94,7 +97,7 @@ export const STATIONS = [
   { near: 0.58, side: -128, up: 20 },
 ] as const
 /** Its place once its searchlight has taken `hits` shots, its tail rotor gone: it swings out from the rider's aim, so a slow one's fight isn't one picture (#3095). */
-export const LAMP_DODGE = { hits: 3, near: 0.62, side: -137, up: -40 } as const
+export const LAMP_DODGE = { hits: 2, near: 0.62, side: -137, up: -40 } as const
 export const STATION_TAU = 0.45
 /** Its turn off facing the rider while it has its tail rotor (#2900): tail first, the rotor clear of its cabin. */
 export const TAIL_ON = -2.88
@@ -211,11 +214,11 @@ export interface BeamSpot {
 
 /**
  * The searchlight's spot `t` s into the sweep: on the street ahead, swept across the track and swinging along it.
- * `tell` (0 → 1 over the boss's tell) brings it in from off the side of the frame; 1 once it has arrived.
+ * `tell` (0 → 1 over the boss's tell) brings it in from off the side of the frame; 1 once it has arrived. `dodge` (0 → 1) brings it in at the car.
  */
-export function beamSpot(out: BeamSpot, t: number, tell = 1): BeamSpot {
-  out.ahead = BEAM.ahead + BEAM.aheadSwing * Math.sin(t * BEAM.swingRate)
-  out.side = BEAM.middle + BEAM.side * Math.sin(t * BEAM.sweepRate) + BEAM.tellSide * (1 - smooth(tell))
+export function beamSpot(out: BeamSpot, t: number, tell = 1, dodge = 0): BeamSpot {
+  out.ahead = BEAM.ahead + BEAM.aheadSwing * Math.sin(t * BEAM.swingRate) + BEAM.dodgeAhead * dodge
+  out.side = BEAM.middle + BEAM.side * Math.sin(t * BEAM.sweepRate) + BEAM.tellSide * (1 - smooth(tell)) + BEAM.dodgeSide * dodge
   return out
 }
 
