@@ -67,11 +67,11 @@ function boxCell(c: V3, hx: number, hz: number, bands: readonly (readonly [numbe
 }
 
 /** `k` steps of `step` on from `a`. */
-const stepped = (a: V3, step: V3, k: number): V3 => [a[0] + step[0] * k, a[1] + step[1] * k, a[2] + step[2] * k]
+const stepped = (a: V3, step: V3, k: number): V3 => a.map((v, i) => v + step[i] * k) as V3
 
 /** A chain of `links` iron links from `a` towards `b`, each turned a quarter from the last. */
 function chain(a: V3, b: V3, links: number, wide = 9): THREE.BufferGeometry[] {
-  const step: V3 = [(b[0] - a[0]) / links, (b[1] - a[1]) / links, (b[2] - a[2]) / links]
+  const step = b.map((v, i) => (v - a[i]) / links) as V3
   return Array.from({ length: links }, (_, i) =>
     beam(stepped(a, step, i), stepped(a, step, Math.min(i + 1.15, links)), i % 2 ? wide : 3, IRON, i % 2 ? 3 : wide))
 }
@@ -173,20 +173,13 @@ export const ROC_WING_GEO = sunShaded(mergePainted([
 export const ROC_MAT = withRim(new THREE.MeshStandardMaterial({
   vertexColors: true,
   roughness: 0.75,
-  metalness: 0.05,
   flatShading: true,
 }), { color: '#fff1d6', intensity: 0.7, power: 2.2 })
 
 /** Lightning streaming down its two tails: a jagged line of glowing strokes beside each. */
 export const ROC_TAIL_GLOW_GEO = mergePainted([-1, 1].flatMap((s) => {
-  const parts: THREE.BufferGeometry[] = []
-  let at: V3 = [s * (CELL - 10), -180, -CELL]
-  for (let k = 1; k <= 9; k++) {
-    const next: V3 = [s * (CELL - 10) + s * 6 * k + (k % 2 ? 18 : -18) * s, -180 - 40 * k, -CELL - 26 * k]
-    parts.push(beam(at, next, 3, GLOW))
-    at = next
-  }
-  return parts
+  const at = (k: number): V3 => [s * (CELL - 10 + 6 * k + (k ? (k % 2 ? 18 : -18) : 0)), -180 - 40 * k, -CELL - 26 * k]
+  return Array.from({ length: 9 }, (_, k) => beam(at(k), at(k + 1), 3, GLOW))
 }))
 
 /** Everything that glows: the lightning down its tails and its arcs, unlit and untouched by tone mapping. */
@@ -205,17 +198,29 @@ export const ROC_WING_GEM_GEO = mergePainted([
 /** The storm core: a ball of lightning in an iron cage of three hoops, hung under the crossbar. */
 export const ROC_CHEST_GEM_GEO = mergePainted([
   painted(new THREE.IcosahedronGeometry(38, 1), '#ffffff'),
-  ...[[0, 0, 0], [Math.PI / 2, 0, 0], [0, Math.PI / 2, 0]].map((r) => painted(new THREE.TorusGeometry(50, 3.5, 4, 16), IRON, [0, 0, 0], r as V3)),
+  ...[[0, 0], [Math.PI / 2, 0], [0, Math.PI / 2]].map(([x, y]) => painted(new THREE.TorusGeometry(50, 3.5, 4, 16), IRON, [0, 0, 0], [x, y, 0])),
 ])
 
-/** A lantern or the core open between its sails' shudders: burning cyan-white, its glow pulsed by the boss while it is the target. */
-export const ROC_GEM_MAT = new THREE.MeshStandardMaterial({
+/**
+ * A lantern or the core open between its sails' shudders: burning cyan-white, its glow (`emissiveIntensity`) pulsed by
+ * the boss every frame. Its rim is there for `uKey` alone (`rocAfterDark`), and draws nothing by day.
+ */
+export const ROC_GEM_MAT = withRim(new THREE.MeshStandardMaterial({
   vertexColors: true,
   emissive: GLOW,
-  emissiveIntensity: 1.6,
   roughness: 0.3,
   flatShading: true,
-})
+}), { intensity: 0, fog: 1 })
+
+/**
+ * By night all its glow clipped to one flat white and its cloth was unlit from below (#3305): a key light from the camera
+ * shades the lit gem's facets and brass over a deep cyan, and gives the sails and spars their colours back.
+ */
+export function rocAfterDark(night: boolean): void {
+  ROC_MAT.userData.rim.uKey.value = night ? 0.25 : 0
+  ROC_GEM_MAT.userData.rim.uKey.value = night ? 0.5 : 0
+  ROC_GEM_MAT.emissive.set(night ? '#0d6098' : GLOW)
+}
 
 /** Shut while its sails shudder (and the core but while a claw is full): dull, a storm-blue ember. */
 export const ROC_GEM_SHUT_MAT = new THREE.MeshStandardMaterial({
@@ -244,7 +249,6 @@ export const ROC_ROCK_GEO = islandGeometry()
 export const ROC_ROCK_MAT = islandMaterial()
 /** Alight only while its lightning holds it, by night (`StormRoc.tsx` sets its intensity each frame). */
 ROC_ROCK_MAT.emissive.set(GLOW)
-ROC_ROCK_MAT.emissiveIntensity = 0
 
 /** For ShaderWarmup (`warmable.ts`). */
 export const STORM_ROC_WARMUP: readonly Warmable[] = [ROC_MAT, ROC_GLOW_MAT, ROC_GEM_MAT, ROC_GEM_SHUT_MAT, ROC_ROCK_MAT]
