@@ -13,8 +13,8 @@ const EYE = '#ffc070'
 const HITS = 5
 /** How much nearer and smaller she is than she was drawn: as big in the frame, but in front of the bats that took a beginner's shots at her (#3332). */
 const NEAR = 0.4
-/** When she wraps her wings round her and the pups, seconds into the fight: once, early and briefly, so it costs a beginner one shot at most. */
-const WRAP = [1, 1.35]
+/** When she wraps her wings round her and the pups, seconds into the fight: once, for under a second, so it costs a beginner one shot at most. */
+const WRAP = [1, 1.6]
 
 /** A pup at `x`, `y`: every one the same count of vertices, so the draw range drops them one by one. */
 const pup = ([x, y]: readonly number[]) =>
@@ -29,8 +29,8 @@ const pup = ([x, y]: readonly number[]) =>
 /** The mother of the colony (#2648), her pups clinging to her: she wraps her wings round them, and every hit while she screeches shakes one loose. */
 export const champion: Champion = {
   label: 'Empty Nest!',
-  from: 22.2,
-  seconds: 5.5, // five hits for a beginner's one a second (#3332)
+  from: 22.9,
+  seconds: 5.7, // five hits for a beginner's one a second (#3332)
   ahead: 260 * NEAR,
   tempo: 0.9,
   up: 20 * NEAR,

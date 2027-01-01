@@ -86,7 +86,7 @@ export const level10: LevelConfig = {
       batRing(8, 2.4, LAKE_NEAR, { waveLabel: 'The Whole Colony!', weight: 2 }),
       // Rings of 8 at most (#1458): a ring's radius is its spread whatever its count, so more on one circle crowd an
       // aim-assist circle.
-      batRing(7, 2.4, LAKE_NEAR, { waveLabel: 'The Spire!' }),
+      batRing(6, 2.4, LAKE_NEAR, { waveLabel: 'The Spire!' }),
       batRing(5, 2.2, GEODE_TURN, { weight: 13 }),
     ],
     boss: 'mineWyrm',
@@ -97,6 +97,8 @@ export const level10: LevelConfig = {
     // The second over his last heart (#3297): from ahead of the car they were hidden behind his head.
     [[47], { type: 'bat', count: 4, formation: 'ring', formationSpread: 6, echo: true }], [[56], overTheWyrm(4, 800)],
     [ROOSTS_AT, { type: 'bat', count: 6, roost: true }],
+    // One out of The Spire!'s ring, for a good player's phone at 30 s, when the bat matriarch has fallen fast (#3332).
+    [[28], batRing(1, 1, { ahead: 800, side: 0, up: 100, onLook: true })],
     [[34], batRing(5, 2.2, GEODE_TURN)],
     // Out of view before his crystals open (#3179, #3248): a nearer bat takes their shots, and he dives with them unbroken.
     [[35], batRing(4, 2, { ...GEODE_TURN, ahead: 800 })],
