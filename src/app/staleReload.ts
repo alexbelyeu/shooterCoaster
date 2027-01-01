@@ -13,6 +13,7 @@ const CHECK_EVERY_MS = 30_000
 let due = false
 let checking = false
 let lastCheck = -Infinity
+let reloading = false
 
 function sessionStore(): Storage | null {
   try {
@@ -47,6 +48,9 @@ function check(): void {
 /** A chunk failed and a reload would load it: the page still serves the game. */
 export const isReloadDue = (): boolean => due
 
+/** The reload is under way: the page still runs until the new one answers, but nothing it starts will last. */
+export const isReloading = (): boolean => reloading
+
 /** Reloads the page if a reload is due and this session hasn't already reloaded for one; true when it does. */
 export function reloadIfDue(): boolean {
   if (!due) return false
@@ -55,6 +59,7 @@ export function reloadIfDue(): boolean {
     due = false
     return false
   }
+  reloading = true
   window.location.reload()
   return true
 }

@@ -272,29 +272,111 @@ function posterTitleProblems({ frames, live, noLogo, noPlay, noPress }) {
   ].filter(Boolean)
 }
 
+/** Longest a tap on PLAY may take to leave the title. */
+const TAP_START_MS = 15000
+
+/** The centre of `selector`'s element once it is on the page. */
+const centreOnceUp = (page, selector) =>
+  page
+    .waitForFunction((sel) => {
+      const r = document.querySelector(sel)?.getBoundingClientRect()
+      return r?.width && { x: r.x + r.width / 2, y: r.y + r.height / 2 }
+    }, selector, { timeout: 30000, polling: 20 })
+    .then((h) => h.jsonValue())
+
+/** A phone's page for a check that taps PLAY, and a record for its failure line, kept out here because a reload would drop the page's own. */
+async function tapPage(browser) {
+  const ctx = await browser.newContext(PHONE)
+  const page = await ctx.newPage()
+  const t0 = Date.now()
+  const seen = []
+  const saw = (what) => void seen.push(`${((Date.now() - t0) / 1000).toFixed(1)} s ${what}`)
+  const clicked = new Promise((resolve) => {
+    void page.exposeFunction('__sawPress', (type, on) => {
+      saw(`${type} on ${on}`)
+      if (type === 'click') resolve()
+    })
+  })
+  const isLevelChunk = (request) => /\/LevelScene-[^/]*\.js$/.test(request.url())
+  page.on('framenavigated', () => saw('page loaded'))
+  page.on('request', (r) => isLevelChunk(r) && saw('level chunk asked for'))
+  page.on('requestfinished', (r) => isLevelChunk(r) && saw('level chunk arrived'))
+  // Not the ones a reload cuts off.
+  page.on('requestfailed', (r) => r.failure()?.errorText !== 'net::ERR_ABORTED' && saw(`${r.url().split('/').pop()} failed (${r.failure()?.errorText})`))
+  page.on('pageerror', (e) => saw(`error: ${e.message.slice(0, 120)}`))
+  await page.addInitScript(() => {
+    for (const type of ['pointerdown', 'pointercancel', 'click'])
+      window.addEventListener(type, (e) => window.__sawPress(type, e.target.className || e.target.tagName), { capture: true })
+  })
+  return {
+    ctx,
+    page,
+    clicked,
+    async rideProblems(tap) {
+      const started = await page
+        .waitForFunction(() => window.__SC_TEST__ && window.__SC_TEST__.phase() !== 'title', null, { timeout: TAP_START_MS, polling: 100 })
+        .then(() => true, () => false)
+      if (started) return []
+      const phase = await page.evaluate(() => window.__SC_TEST__?.phase() ?? 'no game yet')
+      return [`${tap} did not start the ride (phase ${phase}; ${seen.join(', ')})`]
+    },
+  }
+}
+
 /** A tap on PLAY while the poster is still up starts the ride (#3236): a phone's page, the level chunk held until the tap so the poster stays. */
 export async function posterTapCheck(browser, base) {
-  const ctx = await browser.newContext(PHONE)
+  const { ctx, page, rideProblems } = await tapPage(browser)
   try {
-    const page = await ctx.newPage()
     let release
     const tapped = new Promise((resolve) => (release = resolve))
     await page.route(/\/LevelScene-[^/]*\.js$/, (route) => tapped.then(() => route.continue()))
     await gotoPage(page, `${base}/?e2e=1&quality=low`, { waitUntil: 'commit' })
-    const at = await page
-      .waitForFunction(() => {
-        const r = document.querySelector('.title-screen .title-play')?.getBoundingClientRect()
-        return r && { x: r.x + r.width / 2, y: r.y + r.height / 2 }
-      }, null, { timeout: 30000, polling: 20 })
-      .then((h) => h.jsonValue())
+    const at = await centreOnceUp(page, '.title-screen .title-play')
     await page.touchscreen.tap(at.x, at.y)
     const overPoster = await page.evaluate(() => document.querySelector('#poster:not(.is-leaving)') !== null)
     release()
     if (!overPoster) return ['the poster had gone before PLAY could be tapped over it']
-    const started = await page
-      .waitForFunction(() => window.__SC_TEST__ && window.__SC_TEST__.phase() !== 'title', null, { timeout: 15000, polling: 100 })
-      .then(() => true, () => false)
-    return started ? [] : ['a tap on PLAY over the poster did not start the ride']
+    return await rideProblems('a tap on PLAY over the poster')
+  } finally {
+    await ctx.close()
+  }
+}
+
+/** A tap on the poster's own PLAY, before the game's script has arrived (held until the tap), starts the ride (#3357). */
+export async function earlyTapCheck(browser, base) {
+  const { ctx, page, clicked, rideProblems } = await tapPage(browser)
+  try {
+    await page.route(/\/assets\/index-[^/]*\.js$/, (route) => clicked.then(() => route.continue()))
+    await gotoPage(page, `${base}/?e2e=1&quality=low`, { waitUntil: 'commit' })
+    const at = await centreOnceUp(page, '#poster .poster-play')
+    await page.touchscreen.tap(at.x, at.y)
+    return await rideProblems("a tap on the poster's PLAY before the game had loaded")
+  } finally {
+    await ctx.close()
+  }
+}
+
+/** A tap on PLAY as a failed chunk reloads the title (#3357) starts the ride on the new page: the reload is held until the old one has had the tap. */
+export async function reloadTapCheck(browser, base) {
+  const { ctx, page, clicked, rideProblems } = await tapPage(browser)
+  try {
+    let chunks = 0
+    let loads = 0
+    let reload
+    const reloading = new Promise((resolve) => (reload = resolve))
+    await page.route(/\/LevelScene-[^/]*\.js$/, (route) => (chunks++ ? route.continue() : route.abort()))
+    await page.route((url) => url.searchParams.has('e2e'), (route) => {
+      if (!route.request().isNavigationRequest() || !loads++) return route.continue()
+      reload()
+      return clicked.then(() => route.continue())
+    })
+    await gotoPage(page, `${base}/?e2e=1&quality=low`, { waitUntil: 'commit' })
+    const at = await centreOnceUp(page, '.title-screen .title-play')
+    if (!(await Promise.race([reloading.then(() => true), page.waitForTimeout(30000)]))) return ['the title did not reload after its level chunk failed']
+    const reloaded = page.waitForEvent('framenavigated', { timeout: 30000 })
+    await page.touchscreen.tap(at.x, at.y)
+    await reloaded
+    return await rideProblems('a tap on PLAY as the title reloaded')
   } finally {
     await ctx.close()
   }

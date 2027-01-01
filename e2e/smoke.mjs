@@ -127,7 +127,7 @@ import { bossRushCheck, calledRuleCheck, dailyCheck, dareCheck, endingCheck, gra
 import { togetherCheck } from './steps/together.mjs'
 import { bookCheck } from './steps/book.mjs'
 import { levelSelectCheck, qualityCheck, settingsCheck } from './steps/menus.mjs'
-import { captureTitleScene, fairCheck, firstVisitCheck, fontProblems, landingPathCheck, lapTimer, posterHandoff, posterTapCheck, posterWithoutJs, programsCheck, titleBudget, titleFlyBy, titlePlayCheck } from './steps/loading.mjs'
+import { captureTitleScene, earlyTapCheck, fairCheck, firstVisitCheck, fontProblems, landingPathCheck, lapTimer, posterHandoff, posterTapCheck, posterWithoutJs, programsCheck, reloadTapCheck, titleBudget, titleFlyBy, titlePlayCheck } from './steps/loading.mjs'
 import { AUDIO_CHECK, audioCheck } from './steps/audio.mjs'
 import { MOBILE_LEVEL, runMobile } from './steps/phone.mjs'
 
@@ -221,7 +221,7 @@ async function run() {
       const poster = t.loading
       const noJs = await posterWithoutJs(browser, base, t.page)
       lap('noJs')
-      const tap = await posterTapCheck(browser, base)
+      const tap = [...(await posterTapCheck(browser, base)), ...(await earlyTapCheck(browser, base))]
       lap('tap')
       const fonts = await fontProblems(t.page)
       const play = await titlePlayCheck(t.page)
@@ -444,6 +444,7 @@ async function run() {
         r.errors.push(...(await late.evaluate(() => window.__SC_TEST__.errors)))
         await lateCtx.close()
       }
+      r.problems.push(...(await reloadTapCheck(browser, base)))
       if (r.errors.length) r.problems.push(`${r.errors.length} error(s)`)
       r.ok = r.problems.length === 0
       return r
