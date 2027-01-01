@@ -225,6 +225,47 @@ export function bodyPoint(out: Point3, a: Point3, b: Point3, c: Point3, d: Point
   out.z = w0 * a.z + w1 * b.z + w2 * c.z + w3 * d.z
 }
 
+/**
+ * Rearing and striking, it throws its back `across` or `up` over `tau` s, its neck bent `back` behind the head: straight behind
+ * it, the head hid a missed crystal from the strike to the end of the dive (#3297). A strike over `wide` across or `high` above the eye leaves no room above.
+ */
+export const WYRM_ARCH = { across: 450, up: 480, back: 200, tau: 0.15, wide: 150, high: 150 } as const
+/** `WYRM_ARCH.back` where it holds. */
+const NECK_BACK = 420
+
+/** Which way the back goes: right of the rider's heading (±1) and up (0 or 1). */
+export interface ArchWay {
+  right: number
+  up: number
+}
+
+/** A strike at `aim` throws its back to the middle of the view, or from the middle up, or with no room there to its tail's side (`tail`, ±1). */
+export function archWay(out: ArchWay, aim: Point3, cam: Point3, h: FlatDir, tail: number): ArchWay {
+  const across = (aim.z - cam.z) * h.x - (aim.x - cam.x) * h.z
+  const wide = Math.abs(across) > WYRM_ARCH.wide
+  out.up = !wide && aim.y - cam.y < WYRM_ARCH.high ? 1 : 0
+  out.right = out.up ? 0 : wide ? -Math.sign(across) : tail
+  return out
+}
+
+export function archAmount(arch: number, h: HuntState, dt: number): number {
+  const on = h.stage >= Stage.Tell && h.stage <= Stage.Back ? 1 : 0
+  return arch + (on - arch) * (1 - Math.exp(-dt / WYRM_ARCH.tau))
+}
+
+/** The body curve's bends, `b` over its tail `a` and `c` behind its head `d`, which faces `face`; its back `arch` (0..1) thrown `way`. */
+export function bodyBends(b: Point3, c: Point3, a: Point3, d: Point3, face: Point3, h: FlatDir, way: ArchWay, arch: number): void {
+  const back = NECK_BACK + (WYRM_ARCH.back - NECK_BACK) * arch
+  const right = WYRM_ARCH.across * way.right * arch
+  const up = WYRM_ARCH.up * way.up * arch
+  c.x = d.x - face.x * back - h.z * right
+  c.y = d.y - face.y * back + 60 + up
+  c.z = d.z - face.z * back + h.x * right
+  b.x = a.x - h.z * right
+  b.y = a.y + Math.max(320, (d.y - a.y) * 0.95) + up
+  b.z = a.z + h.x * right
+}
+
 /** Segment `i`'s place along the body (0 behind the head): its curve parameter and its girth, tapering to the tail. */
 export function segmentT(i: number): number {
   return 0.96 * (1 - i / WYRM.segments)

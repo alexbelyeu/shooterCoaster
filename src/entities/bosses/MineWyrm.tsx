@@ -29,9 +29,9 @@ import {
 } from './wyrmAssets'
 import { HEART_OUT, WINCE_S, wearFace, type WyrmFace } from './wyrmFace.hot'
 import {
-  COLONY_FLEES, CRYSTAL_SEGMENTS, HEART_WEAVE, ROOST_POURS, Stage, WYRM, WYRM_DEFEAT, WYRM_HEADING, WYRM_HEART, WYRM_HUNT, WYRM_RISE, biteBetween, bodyPoint, clampToFrame,
+  COLONY_FLEES, CRYSTAL_SEGMENTS, HEART_WEAVE, ROOST_POURS, Stage, WYRM, WYRM_DEFEAT, WYRM_HEADING, WYRM_HEART, WYRM_HUNT, WYRM_RISE, archAmount, archWay, biteBetween, bodyBends, bodyPoint, clampToFrame,
   crystalsShut, earFlare, heartDive, heartLight, heartWeave, huntAt, lungeReach, pickLungeTarget, rearAmount, segmentGirth, segmentT, sinkDepth,
-  swayAt, tailAt, tellBegan, type HuntState,
+  swayAt, tailAt, tellBegan, type ArchWay, type HuntState,
 } from './wyrmMotion.hot'
 
 const N = WYRM.segments
@@ -174,6 +174,8 @@ export default function MineWyrm(props: BossProps) {
     let heardAt = -Infinity
     let side = 1
     let sideNow = 1
+    const arched: ArchWay = { right: 0, up: 0 }
+    let arch = 0
     let throws = 0
     let cracked = false
     let heartAt = -1
@@ -424,6 +426,9 @@ export default function MineWyrm(props: BossProps) {
       clampToFrame(_aim, _cam, h)
       CAVE_BOUNDS.shell?.pullIn(_aim)
 
+      if (fighting && tellBegan(prev, hunt)) archWay(arched, _aim, _cam, h, side)
+      arch = archAmount(arch, hunt, dt)
+
       const rear = rearAmount(hunt)
       _head.lerpVectors(_rest, _aim, lungeReach(hunt))
       _head.y += rear * WYRM_HUNT.rear - sinkDepth(age, hunt, sinceDefeat, diving)
@@ -451,10 +456,7 @@ export default function MineWyrm(props: BossProps) {
       sideNow += (side - sideNow) * (1 - Math.exp(-dt / SIDE_TAU))
       tailAt(_a, _cam, h, sideNow, groundFn)
       _d.copy(root.position).addScaledVector(_face, -NECK)
-      _c.copy(_d).addScaledVector(_face, -420)
-      _c.y += 60
-      _b.copy(_a)
-      _b.y += Math.max(320, (_d.y - _a.y) * 0.95)
+      bodyBends(_b, _c, _a, _d, _face, h, arched, arch)
       // Its tail goes into the cavern's floor, not its wall: past the wall its back crystals were hidden in the rock (#1345).
       CAVE_BOUNDS.shell?.pullIn(_b)
       _a.set(_b.x, groundFn(_b.x, _b.z) - WYRM.tailUnder, _b.z)
