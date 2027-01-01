@@ -23,6 +23,32 @@ const MATH_RANDOM_ALLOWED = [
 /** The game's code, and the new-world templates (scripts/new-world/) that `npm run new-world` copies into it. */
 const SRC = ['src/**/*.{ts,tsx}', 'scripts/new-world/**/*.{ts,tsx}']
 
+/**
+ * `motion` ships its animation engine at startup, and throws under `LazyMotion strict` only when its screen renders (#861).
+ * A static import of the e2e hook folds its lazy chunk into the entry one, where check:bundle can't see it (#1113).
+ */
+const restrictedImports = (...patterns) => [
+  'error',
+  {
+    paths: [{ name: 'framer-motion', importNames: ['motion'], message: 'Use `m` (App.tsx mounts LazyMotion strict, #861).' }],
+    patterns: [
+      {
+        group: ['**/testing/e2eHook', './e2eHook', '**/testing/hooks/*'],
+        allowTypeImports: true,
+        message: 'The e2e hook is a lazy chunk (#1113): import state from `@/testing/e2eState`, or `import()` the hook.',
+      },
+      ...patterns,
+    ],
+  },
+]
+
+const TEST_ONLY_MODULES = {
+  group: ['**/e2eDefaults', '**/previewWorlds', '**/spareInstruments', '**/audioRender'],
+  allowTypeImports: true,
+  message: 'Test-only module, players would download it (#3328): use `@/testing/e2eState`, or move the instrument to `scrim/synth.ts`.',
+}
+const TEST_ONLY_IMPORTERS = ['src/testing/e2eHook.tsx', 'src/testing/e2eDefaults.ts', 'src/testing/audioRender.ts', 'src/testing/hooks/**', 'src/**/*.test.ts']
+
 export default tseslint.config(
   { ignores: ['dist*/**', 'node_modules/**', 'e2e-results/**', 'docs/**', 'public/**'] },
   {
@@ -34,26 +60,12 @@ export default tseslint.config(
     },
   },
   {
-    // framer-motion's full `motion` component carries its animation engine into the startup JS (#861): the UI uses `m`
-    // under `LazyMotion strict` (App.tsx), which throws on a `motion.*` only when that screen renders.
-    // The e2e hook (with its `testing/hooks/` modules) is a lazy chunk only `?e2e=1` loads (#1113): a static import folds it back into the entry chunk, where
-    // check:bundle can't see it (no `e2eHook-*` file is left). Game code imports `e2eState`; type-only imports are fine.
     files: SRC,
-    rules: {
-      '@typescript-eslint/no-restricted-imports': [
-        'error',
-        {
-          paths: [{ name: 'framer-motion', importNames: ['motion'], message: 'Use `m` (App.tsx mounts LazyMotion strict, #861).' }],
-          patterns: [
-            {
-              group: ['**/testing/e2eHook', './e2eHook', '**/testing/hooks/*'],
-              allowTypeImports: true,
-              message: 'The e2e hook is a lazy chunk (#1113): import state from `@/testing/e2eState`, or `import()` the hook.',
-            },
-          ],
-        },
-      ],
-    },
+    rules: { '@typescript-eslint/no-restricted-imports': restrictedImports(TEST_ONLY_MODULES) },
+  },
+  {
+    files: TEST_ONLY_IMPORTERS,
+    rules: { '@typescript-eslint/no-restricted-imports': restrictedImports() },
   },
   {
     files: SRC,
