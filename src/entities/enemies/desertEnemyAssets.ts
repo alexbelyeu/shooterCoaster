@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { mergePainted, paintedAt, pose, strut, sunShaded } from '@/levels/environments/shared/paintedParts'
+import { DARKNESS } from '@/track/darkSection.hot'
 import { darkUnder } from './enemyPaint'
 import { withEmissivePatch, withRim, withVertexPatch } from './enemyRim'
 import { SCORPION_BODY_COLOR, SCORPION_PINCER_COLOR, SCORPION_LEG_COLOR } from './enemyPalette'
@@ -96,13 +97,23 @@ if (aLeg.w != 0.0) {
 }
 `
 
+// In the tomb near-black chitin is a hole beside the car (#3276): it glows plum by facet, so the walls can stay dark.
+const TOMB_PARS = /* glsl */ `uniform float uDarkness;`
+const TOMB_APPLY = /* glsl */ `
+if (uDarkness > 0.0) {
+  float chitin = 1.0 - smoothstep(0.05, 0.2, max(vColor.r, max(vColor.g, vColor.b)));
+  float facing = clamp(0.45 * dot(normal, normalize(vViewPosition)) + 0.55 * dot(normal, mat3(viewMatrix) * vec3(0.0, 1.0, 0.0)), 0.0, 1.0);
+  totalEmissiveRadiance += uDarkness * chitin * mix(vec3(0.014, 0.004, 0.012), vec3(0.17, 0.045, 0.13), facing);
+}
+`
+
 const SCORPION_RIM = { color: '#ffd9a0', intensity: 0.7, power: 2.2 }
-const chitin = () => withRim(new THREE.MeshStandardMaterial({
+const chitin = () => withEmissivePatch(withRim(new THREE.MeshStandardMaterial({
   vertexColors: true,
   metalness: 0.3,
   roughness: 0.35,
   flatShading: true,
-}), SCORPION_RIM)
+}), SCORPION_RIM), 'scorpion-tomb', { uDarkness: DARKNESS }, TOMB_PARS, TOMB_APPLY)
 // Lacquered chitin: Standard, so its facets catch the baked sky (scene.environment).
 export const SCORPION_SHELL_MAT = withVertexPatch(chitin(), 'scorpion-scuttle', { uScuttle: SCORPION_SCUTTLE }, SCUTTLE_PARS, SCUTTLE_VERTEX)
 // The stinger glows: its red vertex colour (the tail's is near black) lights it.
