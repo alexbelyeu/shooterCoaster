@@ -49,7 +49,7 @@ const CAVE_SKUA = skuaFile(1, 500, -90, 60, 3, 1)
  * Beside and under the rails in the cave's mouth (#3149, #3243): its lintel hides everything higher up until 13.8 s, and one met on the rails
  * there, or frozen on them, fills an upright phone's picture. Well ahead and few (#3301): a beginner leaves them all alive, and nearer they hid the rails.
  */
-const CAVE_MOUTH_SKUAS = skuaFile(3, 420, 60, -50, 2, 1)
+const CAVE_MOUTH_SKUAS = skuaFile(3, 420, 40, -50, 2, 1)
 
 /** High ahead as the car pitches up over the ridge's top at 23 s (#3201, #3243): the rings below it are behind the rails. */
 const DIP_SKUAS = onLook('skua', 'ring', 1.5, 2, 700, 0, 220)
@@ -111,7 +111,7 @@ export const level4: LevelConfig = {
       // than ~200 units ahead, so everything off the rails' line leaves the top of it (#937, #2568).
       skuaFile(4, 350, 0, 20, 1.9, 0.05),
       // Beside the rails and under them where the car is still pitched at the floor (#2568): four close together over its crest (#2618), low enough that one left alive passes under a phone's look (#3243).
-      skuaFile(4, 430, 45, -15, 0.8, 1.8),
+      skuaFile(4, 430, 40, -15, 0.8, 1.8),
       // A V far out past the cave's mouth, small and off the rails as it comes in sight (#2727, #3243).
       skuas({ count: 3, formation: 'v', ...over(950, -70, 70, 1.5), weight: 1 }),
       // The Thaw (#1382): the cave's snowmen are frozen in its walls and break out onto its floor as the car comes.
