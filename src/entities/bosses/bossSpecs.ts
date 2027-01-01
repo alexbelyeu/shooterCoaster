@@ -157,9 +157,16 @@ export const YETI: BossSpec = {
   arriveOnRide: true,
 }
 
+/**
+ * The Magma Titan and the Helicopter wear out too (#3365), so a hit a second beats each at ~57 s: what is left of the first
+ * phase from 51 s, the crown or the hub from 55 s. Three hits a second have beaten both by 54 s.
+ */
+const FIRST_PHASE_WORN = { lastS: 9, harm: 4 } as const
+const LAST_PHASE_WORN = { lastS: 5, harm: 6 } as const
+
 const titanVent = (id: string, side: 1 | -1): WeakPointSpec => {
   const [x, y, z] = TITAN_BODY.vent
-  return { id, radius: 105, offset: [side * x, y, z], hp: 4, score: 60, phase: 0 }
+  return { id, radius: 105, offset: [side * x, y, z], hp: 4, score: 60, phase: 0, worn: FIRST_PHASE_WORN }
 }
 
 /**
@@ -178,8 +185,8 @@ export const MAGMA_TITAN: BossSpec = {
   weakPoints: [
     titanVent('vent-l', 1),
     titanVent('vent-r', -1),
-    { id: 'heart', radius: 115, offset: [...TITAN_BODY.heart], hp: 4, score: 60, phase: 0 },
-    { id: 'crown', radius: 120, offset: [...TITAN_BODY.crown], hp: 10, score: 0, phase: 1 },
+    { id: 'heart', radius: 115, offset: [...TITAN_BODY.heart], hp: 4, score: 60, phase: 0, worn: FIRST_PHASE_WORN },
+    { id: 'crown', radius: 120, offset: [...TITAN_BODY.crown], hp: 10, score: 0, phase: 1, worn: LAST_PHASE_WORN },
   ],
   endsRun: true,
 }
@@ -225,9 +232,9 @@ export const HELICOPTER: BossSpec = {
   tell: { seconds: 2.5, label: 'Searchlight Incoming!' },
   reward: 400,
   weakPoints: [
-    { id: 'searchlight', radius: 36, offset: [...HELI_LAYOUT.searchlight], hp: 9, score: 60, phase: 0 },
-    { id: 'tail-rotor', radius: 42, offset: [...HELI_LAYOUT.tailRotor], hp: 3, score: 60, phase: 0 },
-    { id: 'hub', radius: 40, offset: [...HELI_LAYOUT.hub], hp: 12, score: 0, phase: 1 },
+    { id: 'searchlight', radius: 36, offset: [...HELI_LAYOUT.searchlight], hp: 9, score: 60, phase: 0, worn: FIRST_PHASE_WORN },
+    { id: 'tail-rotor', radius: 42, offset: [...HELI_LAYOUT.tailRotor], hp: 3, score: 60, phase: 0, worn: FIRST_PHASE_WORN },
+    { id: 'hub', radius: 40, offset: [...HELI_LAYOUT.hub], hp: 12, score: 0, phase: 1, worn: LAST_PHASE_WORN },
   ],
   endsRun: true,
 }

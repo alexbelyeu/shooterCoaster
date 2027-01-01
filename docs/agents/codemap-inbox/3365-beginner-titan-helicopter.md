@@ -1,0 +1,1 @@
+- `src/entities/bosses/bossSpecs.ts`: the Magma Titan and the Helicopter wear out too (`WeakPointSpec.worn`): the first phase's parts from 51 s (`FIRST_PHASE_WORN`), the crown and the hub from 55 s (`LAST_PHASE_WORN`), so a hit a second beats each at ~57 s. `bossModel.test.ts` holds it for both, and that three hits a second never meet it (#3365).
