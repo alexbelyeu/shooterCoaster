@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import type { Champion } from '../../shared/champion'
+import { clamp01 } from '@/utils/ease'
 import { nightBurst } from '../../shared/nightSight'
 import { eyes, mergePainted, painted, paintedBall, sunShaded } from '../../shared/paintedParts'
 
@@ -62,9 +63,10 @@ export const champion: Champion = {
     const haul = 2600 * Math.max(0, fall - 0.15) ** 2
     // The ledge before the gorge stands higher than his path clears: the pad rides up his belly over it.
     pad.position.y = 25 * Math.max(0, 1 - (age / 0.6 - 1.2) ** 2) - hop - 2 * haul
-    // Side to side and a little nearer all the time: still, one picture holds over 4.5 s (#3348).
-    position.set(900 * away + 80 * Math.sin(2.2 * age), hop + haul, 0).multiplyScalar(NEAR)
-    scale.setScalar(NEAR * (1 + 0.03 * age))
+    // To the right for two seconds, clear of the line to the bridge's ropes, then across and closer, or one picture holds over 4.5 s (#3348).
+    const closer = clamp01(2 * age - 5)
+    position.set(900 * away + 80 * Math.sin(1.2 * age), hop + haul + 12 * closer, 0).multiplyScalar(NEAR)
+    scale.setScalar(NEAR * (1 + 0.3 * closer))
   },
   open: (age) => age > 0.25, // the falls are still over him, and a hit then has a fast player beat him in under 1.5 s
   blast: { reach: 1.2, targets: 3 },
