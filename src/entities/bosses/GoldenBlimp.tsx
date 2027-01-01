@@ -5,7 +5,7 @@ import { fallOf, GOLDEN_TARGET_DEATH_STYLE, scaleDeathStyle } from '@/effects/de
 import { BLIMP_CRASH_DEATH_STYLE, PAPER } from '@/effects/worldDeathStyles/themePark'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { eventBus } from '@/core/EventBus'
-import { isLowUpright, isNarrow } from '@/track/cameraFov.hot'
+import { isNarrow } from '@/track/cameraFov.hot'
 import { rideProgress } from '@/track/rideProgress.hot'
 import BossBase, { type BossFrame, type BossHitEvent, type BossProps } from './BossBase'
 import { currentPhase, isExposed, type WeakPointSpec } from './bossModel'
@@ -17,7 +17,7 @@ import {
 import { flatForward, leadHeading } from './bossAim.hot'
 import { BLIMP_NIGHT, hatchShut, hatchSwing, hatchTell, lampAt, lampHome, lampLights, lampOnLine, litTau, litX, towStage, waitsForTow } from './blimpMotion.hot'
 import { BALLOONS_X, BLIMP_HOVER, balloonsLeftX, flyHeight, hoverAnchor, hullFloor, lineEndX, towCentre, type BlimpPose } from './blimpFlight.hot'
-import { BLIMP_TOW as TOW, BLIMP_HANDOFF, BLIMP_HEADING, SEE_THROUGH, crashDrift, crippledDrop, crippledPitch, flyBeat, grappleReach, hangGrapple, prizeHold, towAnchor, whipProgress } from './blimpTow.hot'
+import { BLIMP_TOW as TOW, BELLY_DOWN, BLIMP_HANDOFF, BLIMP_HEADING, SEE_THROUGH, crashDrift, crippledDrop, crippledPitch, flyBeat, grappleReach, hangGrapple, prizeHold, towAnchor, whipProgress } from './blimpTow.hot'
 import { BLIMP_CRASH_EVENT, BLIMP_GRAPPLE_EVENT, BLIMP_HATCH_EVENT, BLIMP_RELEASE_EVENT, BLIMP_SET_DOWN_EVENT } from '@/track/towCatch.hot'
 
 const FALL_ACCEL = 90
@@ -100,10 +100,14 @@ export default function GoldenBlimp(props: BossProps) {
     /** Local x it centres in the rider's view on the tow, and on its crossing before it (`balloonsLeftX`). */
     let centre = BALLOONS_X
     let hoverCentre = 0
+    /** How far down it is for the set-down (`BELLY_DOWN`), and its turn and lean there. */
+    let low = 0
+    let veer = 0
+    let lean = 0
     /** Seconds after its defeat it started to fall, and it touched the ground; -1 until then. */
     let fallFrom = -1
     let landedAt = -1
-    const pose: BlimpPose = { x: 0, z: 0, rx: 1, rz: 0, pitch: 0, roll: 0, squash: 1, hp: [] }
+    const pose: BlimpPose = { x: 0, z: 0, rx: 1, rz: 0, lean: 0, roll: 0, squash: 1, hp: [] }
     /** Last frame's x, z give its velocity for the floor's lead. */
     let lastX = 0
     let lastZ = 0
@@ -148,7 +152,7 @@ export default function GoldenBlimp(props: BossProps) {
         eventBus.emit(BLIMP_RELEASE_EVENT)
       }
       const onCable = stage === 'carried' || (setDownAt >= 0 && releasedAt < 0)
-      // Coming up to the set-down it swings right of the track and comes down low, in the view the drop pitches down.
+      // Coming up to the set-down it comes down low, in the view the drop pitches down.
       const settling = !!tow && towed && (setDownAt >= 0 || t > tow.to - BLIMP_HANDOFF.lowers / track.length)
       // Let go unbeaten, it leads the car home on its tow place, there to be shot to the last second (#3024).
       const leading = releasedAt >= 0 && sinceDefeat < 0
@@ -175,24 +179,29 @@ export default function GoldenBlimp(props: BossProps) {
       blend += ((carrying ? 1 : 0) - blend) * (1 - Math.exp(-dt / TOW.blendTau))
       let turn = 0
       if (blend > 0.001) {
-        const wanted = towCentre(towing ? balloonsX : null, narrow, settling, state.hp, isLowUpright(camera))
+        const wanted = towCentre(towing ? balloonsX : null, narrow, settling)
         const tau = night && narrow && towing ? litTau(centre, wanted, TOW.blendTau) : TOW.blendTau
         centre += (wanted - centre) * (1 - Math.exp(-dt / tau))
         towAnchor(_towAnchor, _camPos, h.x, h.z, camera.getWorldDirection(_look), centre)
-        // It fights to shake the car off, until it is beaten (#2359).
-        if (towed) turn = flyBeat(_towAnchor, towShare, Math.exp(-Math.max(0, sinceDefeat) / TOW.blendTau), h.x, h.z, centre)
+        // It fights to shake the car off, until it is beaten (#2359); beaten or not, it sets the car down low.
+        const ease = 1 - Math.exp(-dt / TOW.blendTau)
+        low += ((settling ? 1 : 0) - low) * ease
+        veer += ((settling && !towing ? BELLY_DOWN.turn : 0) - veer) * ease
+        lean += ((settling && sinceFall < 0 ? BELLY_DOWN.lean : 0) - lean) * ease
+        if (towed) turn = flyBeat(_towAnchor, towShare, Math.exp(-Math.max(0, sinceDefeat) / TOW.blendTau), h.x, h.z, centre, low, veer)
         if (sinceDefeat >= 0) _towAnchor.y -= crippledDrop(sinceDefeat)
         _anchor.lerp(_towAnchor, blend)
       }
 
+      root.rotation.order = 'YXZ'
       root.rotation.y = Math.atan2(-h.x, -h.z) + turn
       pose.rx = Math.cos(root.rotation.y)
       pose.rz = -Math.sin(root.rotation.y)
-      root.rotation.x = Math.sin(age * 0.5) * 0.03
+      root.rotation.x = Math.sin(age * 0.5) * 0.03 + lean
       // Beaten, its nose goes over at once and it rocks on the cable (`crippledPitch`); it falls from that pitch at the rails.
       const sag = sinceDefeat < 0 ? 0 : crippledPitch(sinceDefeat) + (sinceFall < 0 ? Math.sin(age * 5) * 0.05 * Math.exp(-sinceDefeat) : 0)
       root.rotation.z = sinceDefeat < 0 ? Math.sin(age * 0.7) * 0.03 : -Math.min(FALL_PITCH, sag + Math.max(0, sinceFall) * 0.25)
-      pose.pitch = root.rotation.x
+      pose.lean = root.rotation.x
       pose.roll = root.rotation.z
       pose.squash = landedAt < 0 ? 1 : 1 - (1 - FLAT) * Math.min(1, (sinceDefeat - landedAt) / DEFLATE_SECONDS)
       root.scale.y = pose.squash
@@ -212,10 +221,10 @@ export default function GoldenBlimp(props: BossProps) {
         headX = h.x
         headZ = h.z
       } else if (towed) {
-        // Let go of the car, it falls back towards the rider, right of the track (`BLIMP_HANDOFF`).
-        const drift = crashDrift(sinceFall) * BLIMP_HANDOFF.back
-        root.position.x = fallX - headX * drift
-        root.position.z = fallZ - headZ * drift
+        // Let go of the car, it drifts on ahead as it falls (`BLIMP_HANDOFF`).
+        const drift = crashDrift(sinceFall) * BLIMP_HANDOFF.on
+        root.position.x = fallX + headX * drift
+        root.position.z = fallZ + headZ * drift
       } else {
         root.position.x += (_anchor.x - root.position.x) * k
         root.position.z += (_anchor.z - root.position.z) * k

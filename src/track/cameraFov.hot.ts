@@ -82,8 +82,3 @@ export function fovWithSpeed(
 export function isNarrow(camera: Camera): boolean {
   return (camera as PerspectiveCamera).aspect < 1
 }
-
-/** An upright view that keeps about the base vertical FOV: a tablet, which sees less height than a phone. */
-export function isLowUpright(camera: Camera): boolean {
-  return isNarrow(camera) && (camera as PerspectiveCamera).aspect > 0.6
-}
