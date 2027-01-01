@@ -119,11 +119,11 @@ export function takeStation(out: Vector3, cam: Vector3, h: FlatDir, slope: numbe
 
 /**
  * Its places on the roofs' orbit, each from `from` seconds after it went over to it: the car turns under it so evenly that in one place
- * it is one picture (#3053). Any nearer and it is over the circuit's rails.
+ * it is one picture (#3053). The swoop goes `up` into the sky: against the city it was no new picture by sunrise (#3302). Any nearer and it is over the circuit's rails.
  */
 export const ROOF_STATIONS: readonly (StationPlace & { from: number })[] = [
   { from: 0, near: 0.7, side: 0, up: 0 },
-  { from: 2.9, near: 0.48, side: 0, up: 40 },
+  { from: 2.6, near: 0.46, side: 0, up: 85 },
 ]
 
 export function roofStation(seconds: number): StationPlace {

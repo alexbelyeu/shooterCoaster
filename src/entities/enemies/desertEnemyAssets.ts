@@ -5,6 +5,10 @@ import { darkUnder } from './enemyPaint'
 import { withEmissivePatch, withRim, withVertexPatch } from './enemyRim'
 import { SCORPION_BODY_COLOR, SCORPION_PINCER_COLOR, SCORPION_LEG_COLOR } from './enemyPalette'
 import type { Warmable } from './warmable'
+import type { FeatherShade } from './birdEnemyAssets'
+
+/** Blue-black: a crow's paint is too dark for any share of it to show, so the wash carries it. */
+export const CROW_SHADE: FeatherShade = new THREE.Vector4(...new THREE.Color('#2a344e'), 0.4)
 
 type Vec3 = [number, number, number]
 

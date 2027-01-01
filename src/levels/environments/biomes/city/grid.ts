@@ -87,6 +87,12 @@ const DUSK_FADE = 1.6
  */
 export const SMOKE = { puffs: [{ from: 10.1, to: 13.2 }, { from: GRID_DOWN.at, to: 29.4 }], fade: 0.8 } as const
 
+/**
+ * And it blows off the sun as the Helicopter comes (#3302): half the blackout's dark stays in the sky, so he fights against
+ * the sunrise with the city under him still out, and over the rooftop circuit (`all`) the sun is all the way through for a rider he is still up on.
+ */
+export const SMOKE_CLEARS = { half: 40, all: 53.5 } as const
+
 /** The Helicopter's searchlight, shot out, sets off a last surge `beyond` units behind it (#3139): else an upright phone has one picture for its whole fight. */
 export const LAMP_SURGE = { beyond: 2400, color: [0.25, 1, 0.4] } as const
 
@@ -268,6 +274,11 @@ export function duskAt(state: GridState, x: number, z: number): number {
 export function smokeAt(t: number): number {
   const { from, to } = SMOKE.puffs[t < SMOKE.puffs[1].from ? 0 : 1]
   return smoothstep(Math.min(t - from, to - t) / SMOKE.fade)
+}
+
+/** The share of the blackout's dark the Sunrise Ride's sky keeps at level second `t` (`SMOKE_CLEARS`). */
+export function smokeLeft(t: number): number {
+  return 1 - (smoothstep((t - SMOKE_CLEARS.half) / 5) + smoothstep((t - SMOKE_CLEARS.all) / 2)) / 2
 }
 
 /** Writes level second `t`'s fronts into `state`; `fellAt` the second the boss fell and (`x`, `z`) where, or null. */
