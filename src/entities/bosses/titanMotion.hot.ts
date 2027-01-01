@@ -141,14 +141,17 @@ export function crackGlow(hpFraction: number): number {
 export const TITAN_OPEN_GLOW = { min: 2.5, max: 4, hz: 1.4 } as const
 
 export function openPulse(age: number): number {
-  const { min, max, hz } = TITAN_OPEN_GLOW
+  const min = TITAN_OPEN_GLOW.min
+  const max = TITAN_OPEN_GLOW.max
+  const hz = TITAN_OPEN_GLOW.hz
   return min + (max - min) * (0.5 - 0.5 * Math.cos(age * hz * 2 * Math.PI))
 }
 
 /** Multiplies all its glow: 1 while it fights; on defeat down to black, one bright flash of the cracks, then dark as it sinks. */
 export function defeatHeat(sinceDefeat: number): number {
   if (sinceDefeat < 0) return 1
-  const { darkS, flashS } = TITAN_DEFEAT
+  const darkS = TITAN_DEFEAT.darkS
+  const flashS = TITAN_DEFEAT.flashS
   if (sinceDefeat < darkS) return 1 - smooth(sinceDefeat / darkS)
   const f = (sinceDefeat - darkS) / flashS
   return f < 1 ? 2.5 * Math.sin(f * Math.PI) : 0
@@ -162,7 +165,10 @@ export function riseOffset(age: number, riseS: number = TITAN_RISE.riseS): numbe
 
 export function defeatSink(sinceDefeat: number): number {
   if (sinceDefeat < 0) return 0
-  const { darkS, flashS, sinkS, sinkDepth } = TITAN_DEFEAT
+  const darkS = TITAN_DEFEAT.darkS
+  const flashS = TITAN_DEFEAT.flashS
+  const sinkS = TITAN_DEFEAT.sinkS
+  const sinkDepth = TITAN_DEFEAT.sinkDepth
   return -sinkDepth * smooth((sinceDefeat - darkS - flashS) / sinkS)
 }
 

@@ -139,7 +139,8 @@ export const GUARDIAN_NIGHT = { label: 'Only One Burns True!', beatS: 1.1, deal:
 
 /** Whether glyph `i` (left 0, right 1 of its pair) is the true one, `age` s into the fight. */
 export function burnsTrue(i: number, age: number): boolean {
-  const { beatS, deal } = GUARDIAN_NIGHT
+  const beatS = GUARDIAN_NIGHT.beatS
+  const deal = GUARDIAN_NIGHT.deal
   return deal[Math.floor(age / beatS) % deal.length] === i % 2
 }
 

@@ -243,7 +243,7 @@ export function blockLag(ix: number, iz: number): number {
 
 /** How far the front's edge has gone past the block holding (x, z), in units of its fade: 0 not reached, 1 all through. */
 function passed(front: Front, x: number, z: number, width: number): number {
-  const { pitch } = STREET_GRID
+  const pitch = STREET_GRID.pitch
   const ix = Math.round(x / pitch)
   const iz = Math.round(z / pitch)
   const d = Math.hypot(ix * pitch - front.x, iz * pitch - front.z) + GRID_DOWN.jitter * pitch * blockLag(ix, iz)

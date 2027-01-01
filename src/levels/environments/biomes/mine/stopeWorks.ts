@@ -17,7 +17,11 @@ const GROWN = [[-1150, -560, 78, false], [-1138, -575, 48, true], [-1055, -585, 
 
 /** Adds the scaffolds and the crystals. */
 export function stopeWorks({ beams, lanterns, crystals }: { beams: Beam[]; lanterns: V3[]; crystals: Crystal[] }): void {
-  const { at, half, top, drop, landings } = SCAFFOLDS
+  const at = SCAFFOLDS.at
+  const half = SCAFFOLDS.half
+  const top = SCAFFOLDS.top
+  const drop = SCAFFOLDS.drop
+  const landings = SCAFFOLDS.landings
   at.forEach(([x, z], side) => {
     const foot = hallFloor(x, z)
     for (const s of [-half, half]) beam(beams, [x + s, foot, z], [x + s, FLOOR_Y + 6, z], 4)

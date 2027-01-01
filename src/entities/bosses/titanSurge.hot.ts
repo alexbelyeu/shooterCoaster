@@ -153,7 +153,7 @@ export function surgeHeat(sinceDefeat: number): number {
 }
 
 /** His root under the lake: `depth`, or deeper once he is so near (`distance` from the rider) that his crown would stand over `crownSlope`. */
-export function rideDepth(distance: number, eyeOverLake: number, { depth, crownSlope }: { depth: number; crownSlope: number } = SURGE): number {
+export function rideDepth(distance: number, eyeOverLake: number, { depth, crownSlope }: { depth: number; crownSlope: number } = { depth: SURGE.depth, crownSlope: SURGE.crownSlope }): number {
   return Math.max(depth, TITAN_BODY.crown[1] - eyeOverLake - crownSlope * distance)
 }
 

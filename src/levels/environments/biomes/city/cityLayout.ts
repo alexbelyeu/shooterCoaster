@@ -150,7 +150,8 @@ export function layoutCity(track: ArcTable, extent: number, seed = 7323): CityLa
     towers.push({ ...t, signTop: Math.max(0, ...hung.map((s) => s.y + s.h / 2)) })
   }
   for (const t of RIDE_TOWERS) build({ ...t, detail: 'full' }, signsFor(t, nearestTrackPoint(track, t.x, t.z), rng))
-  const { pitch, street } = STREET_GRID
+  const pitch = STREET_GRID.pitch
+  const street = STREET_GRID.street
   const lot = (pitch - street) / 2
   const reach = extent * CITY_REACH
   const n = Math.ceil(reach / pitch)
@@ -221,8 +222,12 @@ export function layoutHeroTower(): { tiers: Tower[]; neon: NeonSign[] } {
 export const SCREEN_FRAME = { bar: 4, depth: 6 } as const
 
 function screenFrame(out: NeonSign[]): void {
-  const { bar, depth } = SCREEN_FRAME
-  const { y, width, height, yaw } = BIG_SCREEN
+  const bar = SCREEN_FRAME.bar
+  const depth = SCREEN_FRAME.depth
+  const y = BIG_SCREEN.y
+  const width = BIG_SCREEN.width
+  const height = BIG_SCREEN.height
+  const yaw = BIG_SCREEN.yaw
   const at = { x: LANDMARK_SITE.x + BIG_SCREEN.x, z: LANDMARK_SITE.z + BIG_SCREEN.z }
   for (const side of [-1, 1]) {
     out.push(
@@ -316,7 +321,7 @@ const STREETS_TRIED = 3
  * `offsets` off the street's centre line (`STREET_GRID`: those lines lie at odd multiples of half the pitch).
  */
 function acrossStreets(p: Point, reach: number, offsets: readonly number[], visit: (q: Point) => void): void {
-  const { pitch } = STREET_GRID
+  const pitch = STREET_GRID.pitch
   for (const alongX of [true, false]) {
     const nearest = Math.round((alongX ? p.z : p.x) / pitch - 0.5)
     for (let k = -reach; k <= reach; k++) {
@@ -462,7 +467,8 @@ export function crewPost(towers: readonly Tower[], index: TrackIndex, p: Point, 
 
 /** Which way the street under a spot runs (the one along x where two cross); null inside a block. */
 export function streetAxis(x: number, z: number): 'x' | 'z' | null {
-  const { pitch, street } = STREET_GRID
+  const pitch = STREET_GRID.pitch
+  const street = STREET_GRID.street
   const offLine = (c: number) => Math.abs(((c / pitch - 0.5) % 1 + 1.5) % 1 - 0.5) * pitch
   if (offLine(z) <= street / 2) return 'x'
   if (offLine(x) <= street / 2) return 'z'

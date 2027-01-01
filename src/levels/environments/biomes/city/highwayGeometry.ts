@@ -54,7 +54,12 @@ const litBelow = (shape: THREE.BufferGeometry, at: Vec3, color: number, m: THREE
 
 /** The deck's underside at the crossing: dark steel into `structure`, what the alarm lights into `neon`, row by row toward the corner. */
 function soffit(under: THREE.Matrix4, structure: THREE.BufferGeometry[], neon: THREE.BufferGeometry[]): void {
-  const { reach, bay, girders, girder, beam, deep } = SOFFIT
+  const reach = SOFFIT.reach
+  const bay = SOFFIT.bay
+  const girders = SOFFIT.girders
+  const girder = SOFFIT.girder
+  const beam = SOFFIT.beam
+  const deep = SOFFIT.deep
   const rows = girders.length - 1
   const delay = (z: number) => Math.min(rows - 1, Math.floor(((girders[rows] - z) / (girders[rows] - girders[0])) * rows)) * 0.1
   for (const z of girders) {

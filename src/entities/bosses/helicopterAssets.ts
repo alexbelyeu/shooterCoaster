@@ -24,7 +24,9 @@ const LAMP = '#fff1b8'
 const AMBER = '#ffb020'
 const BEAM_COLOR = '#fff4d0'
 
-const { rotorRadius, rotorY, tailRotor } = HELI_LAYOUT
+const rotorRadius = HELI_LAYOUT.rotorRadius
+const rotorY = HELI_LAYOUT.rotorY
+const tailRotor = HELI_LAYOUT.tailRotor
 const TAIL_Z = tailRotor[2]
 
 /** Cabin, tail boom, fin, skids, the canopy's glass and the lights along it. */
