@@ -136,7 +136,7 @@ export const level6: LevelConfig = {
       { type: 'rat', count: 7, waveLabel: 'Rats on the Mats!', weight: 2, formationSpread: 3, bystanders: { type: 'climber', count: 3 } },
       { type: 'rat', count: 7, weight: 2, formationSpread: 3 },
       { type: 'lanternfly', count: 9, formationSpread: 3, swarmLead: [7] },
-      { type: 'lanternfly', count: 36, waveLabel: 'Lanternflies!', weight: 7, formationSpread: 2.5, swarmLead: [6, 12] },
+      { type: 'lanternfly', count: 36, waveLabel: 'Lanternflies!', weight: 7, formationSpread: 3.2, swarmLead: [6, 12] },
       { type: 'lanternfly', count: 6, weight: 2, formationSpread: 2, bystanders: { type: 'climber', count: 3 } },
       { type: 'rat', count: 4, waveLabel: 'The Pack!', weight: 0.5, formationSpread: 3, bystanders: { type: 'climber', count: 3 } },
       { type: 'lanternfly', count: 2, weight: 7, formationSpread: 4.5 },
