@@ -16,7 +16,11 @@ const CAROUSEL_RING = { ahead: 230, side: 0, up: 30 }
  * before the 32 s one slips away, or a slow player's chain lapses between them (#3033).
  */
 const RAIL_RINGS = { ahead: 550, side: 0, up: 170 }
-const RAIL_RINGS_AT = [19, 25, 32, 33, 35, 36]
+const RAIL_RINGS_AT = [19, 25]
+/** The 32 s ring is one short (#3307, `climbBalloon`). */
+const SHORT_RAIL_RING_AT = 32
+const LATE_RAIL_RINGS_AT = [33, 35, 36]
+const railRing = (count: number) => ({ type: 'balloon', count, formation: 'ring', formationOrigin: RAIL_RINGS }) as const
 
 /** The Hall of Mirrors' balloons (#1369) hang in level 1's tunnel from this second, before the car reaches it (15.5 s), the first at its mouth for the way down (#3146). */
 const TUNNEL_BALLOONS_AT = 14
@@ -40,11 +44,11 @@ const SECOND_LIFT_AT = 34
 const spares = (count: number) => onLook('balloon', 'line', 1, count, 600, 0, 40)
 
 /**
- * Two for an upright phone over the start of the lift hill (#3307), between the opening row and the carousel's ring. Taken from the loop's way out, as the Barker's
- * Call pays a fifth of the balloons' points: a count that isn't a multiple of five makes `maxScore` a fraction. Near the end of the list, so they move few other waves' seeded slots.
+ * Two for an upright phone over the start of the lift hill (#3307), between the opening row and the carousel's ring. One comes from the 32 s rail ring and one from
+ * the loop's way out, each next to its row in the list, so no other wave's seeded slots move. The Barker's Call pays a fifth of the balloons' points, so their count stays a multiple of five.
  */
 const CLIMB_AT = 2
-const CLIMB_BALLOONS = onLook('balloon', 'line', 1, 2, 750, 0, 40)
+const climbBalloon = (side: number) => onLook('balloon', 'line', 1, 1, 750, side, 40)
 
 /**
  * On the turn that swings the Blimp out of sight (#3120), two to his right (#3146): in view
@@ -107,7 +111,7 @@ export const level1: LevelConfig = {
       { type: 'balloon', count: 8, spill: true, weight: 14 },
     ],
     boss: 'goldenBlimp',
-  }), [RAIL_RINGS_AT, { type: 'balloon', count: 5, formation: 'ring', formationOrigin: RAIL_RINGS }], [[TUNNEL_BALLOONS_AT], { type: 'balloon', count: 8, tunnel: true }], [[LOOP_UP_AT], { type: 'balloon', count: 8, waveLabel: 'Loop the Loop!', loop: 'up' }], [[LOOP_DOWN_AT], { type: 'balloon', count: 8, loop: 'down' }], [[LOOP_OUT_AT], { type: 'balloon', count: 7, loop: 'out' }], [[FAR_TURN_AT], FAR_TURN[0]], [[FAR_TURN_AT], FAR_TURN[1]], [[TURN_BALLOONS_AT], TURN_BALLOONS[0]], [[TURN_BALLOONS_AT], TURN_BALLOONS[1]], [[TOW_BALLOONS_AT], TOW_BALLOONS], [[CREST_AT], spares(2)], [[PICNIC_AT], spares(4)], [[SECOND_LIFT_AT], spares(2)], [[CLIMB_AT], CLIMB_BALLOONS]),
+  }), [RAIL_RINGS_AT, railRing(5)], [[SHORT_RAIL_RING_AT], railRing(4)], [[CLIMB_AT], climbBalloon(-20)], [LATE_RAIL_RINGS_AT, railRing(5)], [[TUNNEL_BALLOONS_AT], { type: 'balloon', count: 8, tunnel: true }], [[LOOP_UP_AT], { type: 'balloon', count: 8, waveLabel: 'Loop the Loop!', loop: 'up' }], [[LOOP_DOWN_AT], { type: 'balloon', count: 8, loop: 'down' }], [[LOOP_OUT_AT], { type: 'balloon', count: 8, loop: 'out' }], [[CLIMB_AT], climbBalloon(20)], [[FAR_TURN_AT], FAR_TURN[0]], [[FAR_TURN_AT], FAR_TURN[1]], [[TURN_BALLOONS_AT], TURN_BALLOONS[0]], [[TURN_BALLOONS_AT], TURN_BALLOONS[1]], [[TOW_BALLOONS_AT], TOW_BALLOONS], [[CREST_AT], spares(2)], [[PICNIC_AT], spares(4)], [[SECOND_LIFT_AT], spares(2)]),
   starThresholds: STAR_SHARES,
   environment: { treeCount: 120 },
 }
