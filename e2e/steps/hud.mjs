@@ -233,13 +233,13 @@ async function sidewaysMeterProblems(page, width, height) {
     const standIns = document.createElement('div')
     standIns.innerHTML =
       '<div class="hud-weapon is-visible"><div class="hud-weapon-ring"><svg width="52" height="52"></svg></div><span class="hud-weapon-label">Piercing</span></div>' +
-      '<div class="hud-showstopper"></div><div class="hud-showstopper-hint">You\'ve earned a Showstopper! Tap the rocket.</div>' +
+      '<div class="hud-showstopper"></div>' +
       '<div class="hud-bystander-hint">Penguins are friends. Don\'t shoot them!</div>'
     $('.hud').append(standIns)
     const others = [
       // The radar is only drawn on levels with a track map, so it may be absent.
       ...['.hud-pause-button', '.mute-button', '.hud-radar'].filter((sel) => $(sel)).map((sel) => box(sel, $(sel))),
-      ...['the pickup badge', 'the rocket', "the Showstopper's hint"].map((name, i) => box(name, standIns.children[i])),
+      ...['the pickup badge', 'the rocket'].map((name, i) => box(name, standIns.children[i])),
     ]
     // Gone 3 s into the ride, before a chain can earn a rosette: held to the bare meter.
     const hint = box('the bystander hint', standIns.lastChild)

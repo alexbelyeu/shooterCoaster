@@ -65,10 +65,10 @@ describe('popupPlace', () => {
 
   /** The frames, and where the Showstopper's how-to line hangs in each (`.hud-showstopper-hint`, at its largest). */
   const frames: [w: number, h: number, touch: boolean, hint: Box][] = [
-    [960, 540, false, { x: 650, y: 310, w: 291, h: 78 }],
-    [1440, 900, false, { x: 890, y: 670, w: 291, h: 78 }],
-    [390, 844, true, { x: 162, y: 539, w: 212, h: 61 }],
-    [844, 390, true, { x: 617, y: 181, w: 212, h: 61 }],
+    [960, 540, false, { x: 273, y: 78, w: 415, h: 82 }],
+    [1440, 900, false, { x: 513, y: 78, w: 415, h: 82 }],
+    [390, 844, true, { x: 37, y: 182, w: 317, h: 82 }],
+    [844, 390, true, { x: 264, y: 78, w: 317, h: 82 }],
   ]
 
   it.each(
@@ -125,7 +125,7 @@ describe('popupPlace', () => {
     ['six plain prizes', Array.from({ length: 6 }, () => KILL_POPUP)],
     ["four and the encore's last", [KILL_POPUP, KILL_POPUP, KILL_POPUP, KILL_POPUP, SIGN_POPUP]],
   ])('a burst on one spot of a landscape phone all stays readable: %s', (_label, sizes) => {
-    const keepOut = [crosshair(422, 195, true), { x: 617, y: 181, w: 212, h: 61 }]
+    const keepOut = [crosshair(422, 195, true)]
     const placed: Box[] = []
     for (const size of sizes) {
       const { screenX, startY } = popupPlace(size, 422, 195, 844, 390, keepOut, placed)
@@ -141,7 +141,7 @@ describe('popupPlace', () => {
     expect(overlap(popupBox(SIGN_POPUP, screenX, startY), card)).toBe(0)
   })
 
-  it('goes behind a card before it covers the crosshair or the how-to line', () => {
+  it('goes behind a card before it covers the crosshair or a sign', () => {
     const keepOut = [{ x: 123, y: 350, w: 144, h: 144 }, { x: 162, y: 539, w: 212, h: 61 }]
     const card = boardBox({ offsetWidth: 270, offsetTop: 200, offsetHeight: 80 }, 390)
     const { screenX, startY } = popupPlace(SIGN_POPUP, 195, 240, 390, 844, keepOut, [card])
