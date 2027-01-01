@@ -171,7 +171,7 @@ const JELLY_GLOW_APPLY = /* glsl */ `{
     float face = dot(normal, normalize(vViewPosition));
     float fold = 0.5 + 0.5 * cos(8.0 * atan(vJelly.z, vJelly.x));
     fold *= fold * min(1.0, 0.5 * length(vJelly.xz));
-    totalEmissiveRadiance = mix(deep, diffuse, fold) * vColor.g * (0.35 + 0.45 * charge) + emissive * 0.3 * charge * fold;
+    totalEmissiveRadiance = (mix(deep, diffuse, fold) * vColor.g * (0.35 + 0.45 * charge) + emissive * 0.3 * charge * fold) * uJellyGlow;
     diffuseColor.a = opacity * (1.0 - 0.5 * face * (1.0 - fold)) * smoothstep(-0.15, 0.1, vJelly.y + 0.2 * fold);
   } else {
     normal = normalize(vViewPosition);
@@ -187,18 +187,21 @@ const JELLY_GLOW_APPLY = /* glsl */ `{
   if (diffuseColor.a < 0.02) discard;
 }`
 
-/** Charge the Jelly (#1374): each charge lights the lamp a step further, warmer and wider. */
-function jellyMat(color: string, charge: number) {
+/** Charge the Jelly (#1374): each charge lights the lamp a step further, warmer and wider. `glow` multiplies the bell's light alone: brighter tentacles sweeping past the car read as flicker. */
+function jellyMat(color: THREE.ColorRepresentation, charge: number, glow = 1) {
   const rimmed = withRim(
     new THREE.MeshPhongMaterial({ color, emissive: '#ffcf8a', emissiveIntensity: charge / 2, vertexColors: true, transparent: true, opacity: 0.8 }),
     { color, intensity: 0.8, power: 2 },
   )
   const swimming = withVertexPatch(rimmed, 'jelly', { uJellySwim: JELLY_SWIM }, JELLY_SWIM_PARS, JELLY_SWIM_MOVE)
-  return withEmissivePatch(swimming, 'jelly', {}, JELLY_SWIM_PARS, JELLY_GLOW_APPLY)
+  return withEmissivePatch(swimming, 'jelly', { uJellyGlow: { value: glow } }, `${JELLY_SWIM_PARS}uniform float uJellyGlow;\n`, JELLY_GLOW_APPLY)
 }
 
 /** A jelly's material by its charge (0 at rest, 1 and 2 charged), then its colour: made at load, one program for all. */
 export const JELLY_CHARGE_MATS = [0, 1, 2].map((charge) => JELLY_COLORS.map((c) => jellyMat(c, charge)))
+
+/** A jelly's hit flash, by its colour (#3268): itself paled and lit up, as the shared flat white blanked 15% of the screen on a swollen bell beside the car. */
+export const JELLY_FLASH_MATS = JELLY_COLORS.map((c) => jellyMat(new THREE.Color(c).lerp(new THREE.Color('#ffffff'), 0.4), 1, 2.4))
 
 // ── Flying fish: a silver dart, two fanned wing-fins (#1861) ──────
 // +z is the nose. The body is a lathe laterally pressed, counter-shaded steel back → silver flank → white belly.
@@ -287,4 +290,4 @@ export const SHOAL_SHIMMER_GEO = new THREE.CircleGeometry(1, 16).rotateX(-Math.P
 export const SHOAL_SHIMMER_MAT = new THREE.MeshBasicMaterial({ color: '#031a20', transparent: true, opacity: 0.75, depthWrite: false })
 
 /** For ShaderWarmup (`warmable.ts`). */
-export const OCEAN_ENEMY_WARMUP: readonly Warmable[] = [SHARK_MAT, ...JELLY_CHARGE_MATS, FFISH_MAT, FFISH_WING_MAT, SHOAL_SHIMMER_MAT]
+export const OCEAN_ENEMY_WARMUP: readonly Warmable[] = [SHARK_MAT, ...JELLY_CHARGE_MATS, ...JELLY_FLASH_MATS, FFISH_MAT, FFISH_WING_MAT, SHOAL_SHIMMER_MAT]

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { eventBus } from '@/core/EventBus'
 import { SHOWSTOPPER_FIRED_EVENT } from '@/combat/showstopper'
 import { useSettingsStore } from '@/store/useSettingsStore'
-import { hintMoment, hintUp, watchShowstopperFired } from './showstopperHint'
+import { ENTRANCE_MS, entranceLeftMs, hintMoment, hintUp, watchShowstopperFired } from './showstopperHint'
 
 // persist reads `window.localStorage` when the store is created; this save's line ran its four seconds before #3267.
 vi.hoisted(() => {
@@ -40,7 +40,7 @@ describe('the Showstopper hint is up', () => {
   const loaded = hintMoment(true, false)
   const withBoss = hintMoment(true, true)
 
-  it('when one loads, and once more as the boss arrives with it unfired', () => {
+  it('when one loads, and once more for the boss with it unfired', () => {
     expect(hintUp(false, hintMoment(false, false), 0)).toBe(false)
     expect(hintUp(false, loaded, 0)).toBe(true)
     expect(hintUp(false, loaded, loaded)).toBe(false)
@@ -56,5 +56,19 @@ describe('the Showstopper hint is up', () => {
 
   it('never for a player who has fired one', () => {
     for (const moment of [loaded, withBoss]) expect(hintUp(true, moment, 0)).toBe(false)
+  })
+})
+
+describe("the boss's entrance keeps the line down (#3296)", () => {
+  it('for three seconds from his arrival', () => {
+    expect(ENTRANCE_MS).toBe(3000)
+    expect(entranceLeftMs(40, 40)).toBe(3000)
+    expect(entranceLeftMs(40, 42)).toBe(1000)
+    expect(entranceLeftMs(40, 43)).toBe(0)
+  })
+
+  it('not before he comes, nor again when a pause brings the HUD back later in the fight', () => {
+    expect(entranceLeftMs(null, 40)).toBe(0)
+    expect(entranceLeftMs(40, 55)).toBe(0)
   })
 })

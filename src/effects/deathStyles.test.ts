@@ -1,5 +1,7 @@
-import { BASE_VERTICAL_FOV } from '@/track/cameraFov.hot'
+import { BASE_VERTICAL_FOV, MAX_VERTICAL_FOV } from '@/track/cameraFov.hot'
 import { describe, it, expect } from 'vitest'
+import { BoxGeometry, DodecahedronGeometry, PlaneGeometry, Quaternion, Vector3, type BufferGeometry } from 'three'
+import { createRng } from '@/utils/rng'
 import { getAllLevels } from '@/levels/LevelRegistry'
 import type { EnemyType } from '@/types/level'
 import { SCORE_VALUES } from '@/levels/scoring'
@@ -33,7 +35,12 @@ import {
   dustSize,
   fallOf,
   styleCounts,
+  particleSet,
+  SHAPE_STRETCH,
+  type DeathLayer,
   type DeathStyle,
+  type ParticleSetName,
+  type ParticleShape,
 } from './deathStyles'
 import { AXLE_STEAM_DEATH_STYLE, BLIMP_CRASH_DEATH_STYLE, PAPER, PARK_DUST_DEATH_STYLE } from './worldDeathStyles/themePark'
 import { SNOW_BURST_DEATH_STYLE, ICE_BREAK_OUT_DEATH_STYLE, SNOWBALL_DEATH_STYLE, YETI_PART_DEATH_STYLE } from './worldDeathStyles/arctic'
@@ -41,7 +48,7 @@ import { WHALE_SPLASH_DEATH_STYLE } from '@/effects/worldDeathStyles/ocean'
 import { DUNE_SLIDE_DUST_STYLE, SAND_BURST_DEATH_STYLE, SCORPION_SHARD_DEATH_STYLE } from '@/effects/worldDeathStyles/desert'
 import { TITAN_PART_DEATH_STYLE, TITAN_BREAK_DEATH_STYLE, LAVA_BURST_DEATH_STYLE } from '@/effects/worldDeathStyles/volcanic'
 import { MEDUSA_SNAKE_DEATH_STYLE, MEDUSA_CHALK_BURST_DEATH_STYLE } from '@/effects/worldDeathStyles/gym'
-import { HELI_PART_DEATH_STYLE, HELI_SMOKE_DEATH_STYLE, HELI_CRASH_DEATH_STYLE } from '@/effects/worldDeathStyles/city'
+import { HELI_PART_DEATH_STYLE, HELI_SMOKE_DEATH_STYLE, HELI_CRASH_DEATH_STYLE, HOVER_DRONE_DEATH_STYLE } from '@/effects/worldDeathStyles/city'
 import {
   ROC_BOLT_DEATH_STYLE,
   ROC_PART_DEATH_STYLE,
@@ -310,24 +317,67 @@ describe('scaleDeathStyle', () => {
   })
 })
 
-describe('nearSizeCap (#2465)', () => {
-  // A 16:9 frame's focal terms at a 75° vertical field of view.
-  const down = 1 / Math.tan((75 / 2) * (Math.PI / 180))
-  const across = down / (16 / 9)
+describe('nearSizeCap (#2465, #3269)', () => {
+  /** A frame's focal terms (x, y): `fov` degrees down, `aspect` wide. */
+  const focal = (fov: number, aspect: number): [number, number] => {
+    const down = 1 / Math.tan((fov / 2) * (Math.PI / 180))
+    return [down / aspect, down]
+  }
+  const [across] = focal(BASE_VERTICAL_FOV, 16 / 9)
+  /** Each mesh's own corners, unstretched, as `ParticleExplosion` builds them. */
+  const corners = (geometry: BufferGeometry) =>
+    Array.from({ length: geometry.attributes.position.count }, (_, i) => new Vector3().fromBufferAttribute(geometry.attributes.position, i))
+  const CORNERS: Record<ParticleSetName, Vector3[]> = {
+    glow: corners(new BoxGeometry(1, 1, 1)), chunks: corners(new DodecahedronGeometry(0.6, 0)), dust: corners(new PlaneGeometry(1, 1)),
+  }
 
-  it.each([5, 40, 300])('draws a cube at most 5.1%% of the frame wide mid-frame, corner to corner, %d units off', (depth) => {
-    const cornerToCorner = Math.sqrt(3) * nearSizeCap(depth, across)
-    expect((cornerToCorner * across) / (2 * depth)).toBeLessThanOrEqual(0.051)
+  /** The area inside a set of screen points, by its width across 90 directions (Cauchy: a convex outline is as long as pi times its mean width; no outline holds more than a circle as long). */
+  const areaAtMost = (points: [number, number][]) => {
+    let widths = 0
+    for (let d = 0; d < 90; d++) {
+      const along = points.map(([x, y]) => x * Math.cos((d * Math.PI) / 90) + y * Math.sin((d * Math.PI) / 90))
+      widths += Math.max(...along) - Math.min(...along)
+    }
+    return ((widths / 90) ** 2 * Math.PI) / 4
+  }
+
+  it.each([['a 16:9 screen', ...focal(BASE_VERTICAL_FOV, 16 / 9)], ['an upright phone', ...focal(MAX_VERTICAL_FOV, 390 / 844)], ['an iPad', ...focal(BASE_VERTICAL_FOV, 4 / 3)]])(
+    'on %s no piece of a burst covers over a fiftieth of the frame, at any depth, turn or place in it', (_name, zx, zy) => {
+      const rng = createRng(3269)
+      let worst = 0
+      for (const shape of Object.keys(SHAPE_STRETCH) as ParticleShape[]) {
+        const set = particleSet({ shape } as DeathLayer)
+        for (let n = 0; n < 60; n++) {
+          const depth = 2 + rng() * 100
+          const turn = new Quaternion().setFromAxisAngle(new Vector3(rng() - 0.5, rng() - 0.5, rng() - 0.5).normalize(), rng() * 7)
+          if (set === 'dust') turn.identity()
+          // Its middle anywhere in the frame, corners too: there perspective stretches it most.
+          const at = new Vector3(((rng() * 2 - 1) * depth) / zx, ((rng() * 2 - 1) * depth) / zy, -depth)
+          const size = nearSizeCap(depth, Math.min(zx, zy), set)
+          const seen = CORNERS[set].map((c): [number, number] => {
+            const v = c.clone().multiply(new Vector3(...SHAPE_STRETCH[shape])).multiplyScalar(size).applyQuaternion(turn).add(at)
+            return [(v.x * zx) / -v.z, (v.y * zy) / -v.z]
+          })
+          worst = Math.max(worst, areaAtMost(seen) / 4)
+        }
+      }
+      expect(worst).toBeLessThanOrEqual(0.02)
+    })
+
+  it.each(['glow', 'chunks', 'dust'] as const)('draws no %s at the lens or behind it', (set) => {
+    expect(nearSizeCap(0, across, set)).toBe(0)
+    expect(nearSizeCap(-20, across, set)).toBe(0)
   })
 
-  it('draws nothing at the lens or behind it', () => {
-    expect(nearSizeCap(0, across)).toBe(0)
-    expect(nearSizeCap(-20, across)).toBe(0)
+  it("leaves a downed drone's plating its own size from 60 units off", () => {
+    const { layers, scale } = HOVER_DRONE_DEATH_STYLE
+    const plate = layers.find((l) => l.shape === 'chunk')!
+    expect(nearSizeCap(60, across, 'chunks')).toBeGreaterThan(plate.size * scale * 1.3)
   })
 
   it('leaves a jelly popped down the track at its own size', () => {
     const { layers, scale } = JELLY_CHARGED_DEATH_STYLE
-    expect(nearSizeCap(200, across)).toBeGreaterThan(layers[0].size * scale * 1.3)
+    expect(nearSizeCap(200, across, 'glow')).toBeGreaterThan(layers[0].size * scale * 1.3)
   })
 
   it("a charged jelly's burst is still the bigger pop", () => {

@@ -32,6 +32,25 @@ describe('flicker', () => {
   })
 })
 
+describe('a spike on the line (#3298)', () => {
+  // A clear spike, then one `jump` up and `back` short of where it began.
+  const run = (jump: number, back: number) =>
+    [50, 100, 50, 50, 50 + jump, 50 + back].map((v, i) => frame(i / 2, (x, y) => (y < 2 && x < 2 ? v : 50)))
+
+  it('is not counted, and `most` says another browser could', () => {
+    expect(flickerSpikes(run(40, 6.1))[0]).toMatchObject({ count: 1, most: 2 })
+    expect(flickerSpikes(run(17.8, 0))[0]).toMatchObject({ count: 1, most: 2 })
+    expect(flickerSpikes(run(40, 7))[0]).toMatchObject({ count: 1, most: 1 })
+  })
+
+  it('is named in the line only when it could break the ceiling', () => {
+    const spikes = flickerSpikes(run(40, 6.1))
+    expect(flickerSummary('level5', spikes, { flickerSpikesMax: 1 })).toBe('level5 flicker: worst 1 / ceiling 1 (top 1/8, first at 0.5 s); another Chrome could read 2 (top 1/8)')
+    expect(flickerSummary('level5', spikes, { flickerSpikesMax: 2 })).toBe('level5 flicker: worst 1 / ceiling 2 (top 1/8, first at 0.5 s)')
+    expect(flickerSummary('level5', spikes, undefined)).toBe('level5 flicker: worst 1, no ceiling (top 1/8, first at 0.5 s)')
+  })
+})
+
 describe('flicker ceiling (#2035)', () => {
   // A region that blinks for one step every third, from 1 s: four spikes, at 1, 2.5, 4 and 5.5 s.
   const blinking = Array.from({ length: 14 }, (_, i) => frame(i / 2, (x, y) => (i % 3 === 2 && y >= 10 && x >= 14 ? 200 : 50)))

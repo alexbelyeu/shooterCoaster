@@ -1,9 +1,10 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import type * as THREE from 'three'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
 import { useEnemyRandom } from './enemyRandom'
 import { SEA_DIVE, divingY } from './seaDive.hot'
-import { JELLY_CHARGE_MATS, JELLY_GEO, JELLY_SWIM } from './oceanEnemyAssets'
+import { JELLY_CHARGE_MATS, JELLY_FLASH_MATS, JELLY_GEO, JELLY_SWIM } from './oceanEnemyAssets'
+import { setFlashMaterial } from './hitFlash'
 import { useSeaDive } from './useSeaDive'
 import { funnelY, inPull, spiralAt, type SpiralPoint } from '@/levels/environments/biomes/ocean/maelstrom'
 import { MAELSTROM_NOW } from '@/levels/environments/biomes/ocean/maelstromNow'
@@ -35,6 +36,7 @@ export default function Jellyfish(props: EnemyProps) {
   }))
   const bodyRef = useRef<THREE.Group>(null)
   const meshRef = useRef<THREE.Mesh>(null)
+  useLayoutEffect(() => setFlashMaterial(meshRef.current!, JELLY_FLASH_MATS[colorIdx]), [colorIdx])
   const escapes = props.onEscape !== undefined
   const dive = useSeaDive('jellyfish', escapes)
   const charges = useGameStore((s) => getLevelConfig(s.currentLevel ?? '')?.jellyCharge === true)

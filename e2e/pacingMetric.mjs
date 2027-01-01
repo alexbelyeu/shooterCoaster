@@ -127,16 +127,25 @@ function shortHash(text) {
   return ((h ^ (h >>> 16)) & 0xffff).toString(16).padStart(4, '0')
 }
 
+/** After `FINGERPRINT_SECONDS`, one hash for each this many level seconds (#3298: level 5's runs parted at 28.5 s, past the steps' end). */
+const FINGERPRINT_BLOCK_S = 5
+
 /**
- * The run's first `FINGERPRINT_SECONDS` in one line for the job log (#2527), so two runs of one seed show the step where they
- * part: `<level s>:<score>/<live>/<shootable>#<ids>@<view>` a step, `ids` a hash of the shootable targets in the order the
- * model player reads them, `view` of the ride's progress and those targets' distances.
+ * The run in one line for the job log (#2527), so two runs of one seed show the step where they part. Its first `FINGERPRINT_SECONDS`
+ * are `<level s>:<score>/<live>/<shootable>#<ids>@<view>` a step, `ids` a hash of the shootable targets, `view` of the ride's progress and those targets' distances; then `<from s>+#<hash>` a block of steps.
  */
 export function pacingFingerprint(samples) {
-  return samples
-    .filter((s) => s.t <= FINGERPRINT_SECONDS)
-    .map((s) => `${round(s.t, 2)}:${s.score}/${s.live}/${s.targets}#${shortHash(s.ids.join())}@${shortHash([s.track, ...s.away].map((v) => v.toFixed(4)).join())}`)
-    .join(' ')
+  const steps = []
+  const blocks = new Map()
+  for (const s of samples) {
+    const step = `${round(s.t, 2)}:${s.score}/${s.live}/${s.targets}#${shortHash(s.ids.join())}@${shortHash([s.track, ...s.away].map((v) => v.toFixed(4)).join())}`
+    if (s.t <= FINGERPRINT_SECONDS) steps.push(step)
+    else {
+      const from = Math.floor(s.t / FINGERPRINT_BLOCK_S) * FINGERPRINT_BLOCK_S
+      blocks.set(from, `${blocks.get(from) ?? ''} ${step}`)
+    }
+  }
+  return [...steps, ...[...blocks].map(([from, text]) => `${from}+#${shortHash(text)}`)].join(' ')
 }
 
 /** One row a level second, for pacing.json (`bunch`: the most shootable enemies in one aim-assist circle that second). */

@@ -1,1 +1,0 @@
-- `src/app/App.tsx`: over index.html's poster the title's `Animated` enters at full opacity (`posterShown()`), and its wrapper `.title-layer` (`global.css`) holds the title's z-index, so PLAY is above the poster (z-index 5) and takes taps; PLAY / WORLDS dismiss a poster still up once the veil is black (`e2e/steps/loading.mjs` `watchPosterTitle`, `posterTapCheck`, #3236).

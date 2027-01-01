@@ -1,1 +1,0 @@
-- `src/levels/configs/level4.ts`: `HELIX_SKUA` (33 s) hangs ~700 units out and high as the helix turns to the brutes, so it outlives the ring of ten and an iPad and a phone have it until `NEXT_HELIX_SKUA` flies in at 35.4 s; a `column`, as a narrow screen shifts a ring along the ride (`waveSight.ts` `pickInView`) (#3226).

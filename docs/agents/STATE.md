@@ -88,13 +88,14 @@ Real players, W51 (`docs/marketing/metrics/2026-W51.md`): 5 visitors, 6 starts, 
 
 ## Known bugs and problems (ranked)
 
-1. **Production nightly** (#1203, `agent:prod-broken`): red every night from 23 to 30 Dec, on different steps. The 30 Dec run (production @
-   0a76a65e, from before #3082) had one red check, `race`, and its `main` part ran out of its 60 minutes. #3082 fixes the check and #3181 splits the
-   parts; both are in the 31 Dec deploy (d252374f), so the 31 Dec nightly is the first that can go green. M5 asks for three green nights running.
+1. **Production nightly** (#1203, `agent:prod-broken`): red every night from 23 to 31 Dec, on different steps. The 31 Dec run (production @
+   d252374f) finished all its parts for the first time and had three red checks: `mobile-level1`'s pause card (fixed by #3251), `race` and `wave` (#3250).
+   All three pass on `main` and are in the 1 Jan deploy (ab8c75d5), so the 1 Jan nightly is the next that can go green. M5 asks for three green nights running.
    Why `level2`'s results reveal was slow on 29 Dec is still not known; a red run now lists when each step came.
 2. **Telemetry dead**: no errors or frame data from real players.
-3. **Shared JS is full again** (31 Dec): 497.9 KB of 498 on `main` @ 0cfc3992, a day after #3126 raised it from 496.5. That decision asks for the next answer to
-   be what leaves the shared chunks, not a third raise. `world-jungle` (38.0 of 38) and `world-gym` (54.9 of 55) are full too.
+3. **The JS budgets are full** (1 Jan, `main` @ cc6b9e04, bytes left): `world-gym` 0 (87 with #3315), `world-sky` 4, `world-jungle` 21, `world-mine` 75,
+   `world-city` 79, shared 99. #3312 merged with one byte free and turned `main` red by 2 (#3314): other chunks' hashed names move a gzip size by a few
+   bytes; #3316 makes the merge gate allow for it. A PR that adds code to these has to cut some. Raises are the Director's.
 
 ## Tech debt / architecture notes
 

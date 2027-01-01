@@ -21,7 +21,7 @@ import { pointInFrame } from './bossAim.hot'
 import { approachAngle, inWindow } from './bossCycle.hot'
 import {
   LUNGE_IMPACT_S, PERCH, SCORPION_LUNGE, SCORPION_RISE, lungeAmount, lungeImpactBetween, FIRST_RISE, firstRiseHeld, SCORPION_BODY, STAND, standAt, standOnLook, pivotOnLook, roomAcross, ACROSS_YAW, openPartY, type RiderView, type Stand,
-  carryWithLook, perchClear, pickPerch, pickSeenPerch, riseOffset, scorpionPartShut, tailGlow, scorpionShut, strikeClock, easeTurn, STRIKE_HOLD, leadLook, STRIKE_WINDOW, type Perch, type PerchInput,
+  carryWithLook, perchClear, pickPerch, pickSeenPerch, riseOffset, scorpionPartShut, tailGlow, VENOM_EBB_S, venomEbb, scorpionShut, strikeClock, easeTurn, STRIKE_HOLD, leadLook, STRIKE_WINDOW, type Perch, type PerchInput,
 } from './scorpionMotion.hot'
 import { createTailPose, faceYaw, footStep, layTail, standGround, type TailPose } from './scorpionGait.hot'
 import { SCORPION_TAIL } from './bossBodies'
@@ -167,6 +167,13 @@ describe('its tail by night (#2952)', () => {
     expect(tailGlow(wps, left((id) => id.startsWith('tail') && id !== 'tail-0')), 'half on its last segment').toBe(0.5)
     expect(tailGlow(wps, left((id) => id === 'tail-3'))).toBe(0)
     expect(tailGlow(wps, left((id) => id.startsWith('claw')))).toBe(0)
+  })
+
+  it("the broken tail's light comes up whole, ebbs away and swells back, never as a flash (#3300)", () => {
+    expect(venomEbb(0)).toBe(1)
+    expect(venomEbb(VENOM_EBB_S / 2)).toBeCloseTo(0)
+    expect(venomEbb(VENOM_EBB_S)).toBeCloseTo(1)
+    for (let t = 0; t < VENOM_EBB_S; t += 0.1) expect(Math.abs(venomEbb(t + 0.1) - venomEbb(t))).toBeLessThan(0.05)
   })
 })
 

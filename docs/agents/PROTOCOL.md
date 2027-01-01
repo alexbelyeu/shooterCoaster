@@ -65,7 +65,7 @@ the same PR. Keep claim comments in the `Claimed by …` form, since the page re
 | `docs/agents/STEERING.md` | **Alex** | Direction from Alex. Overrides everything except CLAUDE.md hard rules. Agents never edit it, except the Director may tick items as done. |
 | `docs/agents/VISION.md` | Director | What the finished game is, the quality bar, the roadmap |
 | `docs/agents/STATE.md` | Director (weekly), Maintainer (fixes) | Honest snapshot of what exists, what's broken, what's half-done |
-| `docs/agents/DECISIONS.md` | Maintainer (folds the inbox nightly) | Architecture/design decisions with reasons. Read the inbox too for the latest. |
+| `docs/agents/DECISIONS.md` | Maintainer (folds the inbox nightly) | Architecture/design decisions with reasons. Read the inbox too for the latest; past years are in `docs/agents/decisions/<year>.md` (`grep -n` them). |
 | `docs/agents/decisions/inbox/` | Anyone, one new file per decision | Where every new decision entry goes. Never edit `DECISIONS.md` directly. |
 | `docs/reports/` | Reporter | Weekly reports |
 | GitHub Issues | Director creates, builders consume | The work queue |
