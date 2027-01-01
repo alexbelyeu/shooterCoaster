@@ -1,3 +1,4 @@
+// These imports stand in the order that gzips this chunk smallest: modules that read alike within gzip's 32 KB of each other (#3328).
 import type { World } from '@/levels/environments/worlds'
 import { worldMechanics } from '@/levels/levelMechanics'
 import { city } from '.'
