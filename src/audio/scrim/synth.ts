@@ -4,14 +4,14 @@
  * Ported from Scrimshaw Jukebox (docs/audio/reference/scrimshaw-jukebox.html, the `ScrimSynth`
  * script), simonw/tools commit 5fc8e8b, Apache-2.0 (docs/audio/reference/LICENSE-scrimshaw-apache-2.0.txt).
  * Modified for ShooterCoaster: TypeScript; the noise buffer, waveforms and plucked-string cache
- * live in a `SynthCore` shared by every track on one context; `createSynth` takes a `voicing`
- * ('jukebox' is the original mix bus, 'game' sits under the SFX) and returns `dispose()`;
+ * live in a `SynthCore` shared by every track on one context; `createSynth` is the bus that
+ * sits under the SFX (the original one is `jukeboxVoicing` in `testing/audioRender.ts`) and returns `dispose()`;
  * `session.play` reuses one parameter object instead of allocating per note; the helpers, `makeIR` and one-note
  * access to the instruments and drums are exported for the arcade SFX bake (`audio/arcade/`); a session plays a score's
  * intensity layers (`layers.ts`) by ramping each voice's level gain, plus a low-pass when the score has layers; the game
  * voicing's panners take a mono voice up to stereo first (`upmixPanner`).
- * The original instruments are unchanged, but for the world palette's marks (`'` `\` `/`, #1513) where a score writes them. The arcade palette (`fmbass` … `rain`, `bigkick` … `glitch`, marked below) is
- * ShooterCoaster's own, not from Scrimshaw.
+ * The original instruments are unchanged, but for the world palette's marks (`'` `\` `/`, #1513) where a score writes them. The arcade palette (`fmbass` … `siren`, `bigkick` … `glitch`, marked below) is
+ * ShooterCoaster's own, not from Scrimshaw. Instruments no score or sound plays are in `spareInstruments.ts`, which players don't download.
  */
 
 import { ARTICULATION, type CompiledSong, type ScoreEvent, type Section, type Voice } from './score'
@@ -63,14 +63,14 @@ interface Insert {
   nodes: AudioNode[]
 }
 
-interface Instrument {
+export interface Instrument {
   rev: number
   level: number
   play(S: SynthCore, out: AudioNode, t: number, d: number, f: number, v: number, p: NoteOpts): void
   insert?(S: SynthCore, bright: number): Insert
 }
 
-interface Drum {
+export interface Drum {
   rev: number
   level: number
   hit(S: SynthCore, out: AudioNode, t: number, v: number): void
@@ -143,7 +143,7 @@ function O(S: SynthCore, type: OscillatorType | PeriodicWave, f: number, t: numb
   return o
 }
 /** Sustained envelope; returns the time the voice is silent. */
-function adsr(param: AudioParam, t: number, d: number, { a = 0.01, dc = 0.1, s = 1, r = 0.1, peak = 1 }) {
+export function adsr(param: AudioParam, t: number, d: number, { a = 0.01, dc = 0.1, s = 1, r = 0.1, peak = 1 }) {
   const tOn = t + a, tOff = Math.max(t + d, tOn + 0.003)
   param.setValueAtTime(0, t)
   param.linearRampToValueAtTime(peak, tOn)
@@ -218,7 +218,7 @@ function noiseSrc(S: SynthCore, t: number, stop: number) {
   src.stop(stop)
   return src
 }
-function vibrato(S: SynthCore, t: number, stop: number, targets: OscillatorNode[], { rate = 5, depth = 10, delay = 0.2, rise = 0.3 }) {
+export function vibrato(S: SynthCore, t: number, stop: number, targets: OscillatorNode[], { rate = 5, depth = 10, delay = 0.2, rise = 0.3 }) {
   const lfo = keep(S.ctx.createOscillator())
   lfo.frequency.value = rate * (0.94 + Math.random() * 0.12)
   const g = G(S)
@@ -238,18 +238,16 @@ function metal(S: SynthCore, out: AudioNode, t: number, stop: number, mult = 1) 
 }
 
 /* -------------------------------------------------------------- waveforms */
-const WAVES: Record<string, number[]> = {
+export const WAVES: Record<string, number[]> = {
   organ: [1, .8, .5, .42, 0, .25, 0, .2],
   pipe: [1, .55, .32, .4, .08, .18, 0, .2, 0, .07, 0, .06],
   clarinet: [1, .05, .72, .04, .45, .02, .26, 0, .12, 0, .06],
-  oboe: [.5, 1, .85, .5, .36, .22, .15, .1, .06],
-  bassoon: [.45, 1, .78, .56, .42, .3, .22, .14, .1, .06],
   reed: [1, .55, .45, .32, .3, .22, .18, .13, .11, .08, .06, .05],
   horn: [1, .5, .3, .18, .1, .05],
   /** A 30 % pulse (the melodica's reed): harmonic n at sin(0.3πn)/n. */
   pulse30: Array.from({ length: 16 }, (_, i) => Math.abs(Math.sin(Math.PI * (i + 1) * .3)) / (i + 1)),
 }
-function wave(S: SynthCore, name: string) {
+export function wave(S: SynthCore, name: string) {
   if (!S.waves[name]) {
     const h = WAVES[name], n = h.length + 1
     const re = new Float32Array(n), im = new Float32Array(n)
@@ -321,7 +319,7 @@ const PLUCK: Record<string, PluckCfg> = {
 }
 
 /* ------------------------------------------------------------ instruments */
-const INST: Record<string, Instrument> = {
+export const INST: Record<string, Instrument> = {
   steeldrum: { rev: 0.22, level: 0.66, play(S, out, t, d, f, v, p) {
     const tau = clamp(0.5 * Math.pow(440 / f, 0.45), 0.15, 1.1)
     const lp = F(S, 'lowpass', 5200 * p.bright, 0.5); lp.connect(out)
@@ -471,20 +469,6 @@ const INST: Record<string, Instrument> = {
     vibrato(S, t, end, [o], { rate: 4.6, depth: 5, delay: .4, rise: .4 })
     noise(S, out, t, { f: f * 3, q: 1, a: .01, tau: .02, peak: v * .02 })
   } },
-  oboe: { rev: 0.3, level: 1.98, play(S, out, t, d, f, v, p) {
-    const g = G(S); const lp = F(S, 'lowpass', Math.min(9000, 3800 * p.bright), 0.6)
-    lp.connect(g).connect(out)
-    const end = adsr(g.gain, t, d, { a: p.att || .03, dc: .2, s: .9, r: p.rel || .08, peak: v * .36 })
-    const o = O(S, wave(S, 'oboe'), f, t, end, p); o.connect(lp)
-    vibrato(S, t, end, [o], { rate: 5.5, depth: 8, delay: .25, rise: .3 })
-  } },
-  bassoon: { rev: 0.25, level: 1.72, play(S, out, t, d, f, v, p) {
-    const g = G(S); const lp = F(S, 'lowpass', Math.min(6000, 1700 * p.bright), 0.7)
-    lp.connect(g).connect(out)
-    const end = adsr(g.gain, t, d, { a: p.att || .04, dc: .2, s: .85, r: p.rel || .08, peak: v * .45 })
-    const o = O(S, wave(S, 'bassoon'), f, t, end, p); o.connect(lp)
-    vibrato(S, t, end, [o], { rate: 5, depth: 5, delay: .35, rise: .3 })
-  } },
   accordion: { rev: 0.22, level: 2.06, play(S, out, t, d, f, v, p) {
     const g = G(S); const lp = F(S, 'lowpass', Math.min(9000, (2600 + f) * p.bright), 0.7)
     lp.connect(g).connect(out)
@@ -574,7 +558,7 @@ for (const w of ['sine', 'square', 'saw', 'triangle']) {
 
 /* ------------------------------------------------ arcade palette (ShooterCoaster) */
 /** Each note disconnects every node it made once its last source has ended. */
-function ownedNote(play: Instrument['play']): Instrument['play'] {
+export function ownedNote(play: Instrument['play']): Instrument['play'] {
   return (S, out, t, d, f, v, p) => {
     const nodes: AudioNode[] = (collecting = [])
     try {
@@ -776,15 +760,6 @@ const ARCADE: Record<string, Instrument> = {
     const lfo = O(S, 'sine', 1, t, end); lfo.frequency.setValueAtTime(.6, t)
     const depth = G(S, f * .17); lfo.connect(depth).connect(o.frequency)
   }) },
-  /** City rain held for the note: hiss banded at 4–12× the note, with droplets ticking through it. */
-  rain: { rev: 0.4, level: 1.55, play: ownedNote((S, out, t, d, f, v, p) => {
-    const amp = G(S); const hp = F(S, 'highpass', clamp(f * 4, 1500, 9000), .5); const lp = F(S, 'lowpass', clamp(f * 12, 4000, 14000) * p.bright, .5)
-    hp.connect(lp).connect(amp).connect(out)
-    const end = adsr(amp.gain, t, d, { a: p.att || Math.min(.4, d * .25), dc: .2, s: 1, r: p.rel || Math.min(.5, d * .25), peak: v * .25 })
-    noiseSrc(S, t, end).connect(hp)
-    const drops = Math.min(16, Math.floor(d / .15))
-    for (let i = 0; i < drops; i++) noise(S, out, t + Math.random() * d, { f: f * (4 + Math.random() * 4), q: 6, tau: .004, peak: v * .05 })
-  }) },
 }
 /** `vocoder` formants [from Hz, to Hz, Q, gain]: "oo" gliding to "ah", and a fixed 3.4 kHz edge. */
 const VOCODER_FORMANTS: [number, number, number, number][] = [[300, 730, 6, .6], [870, 1090, 8, .6], [2240, 2440, 8, .45], [3300, 3500, 7, .3]]
@@ -824,7 +799,7 @@ function choirVoice(S: SynthCore, out: AudioNode, t: number, d: number, f: numbe
 }
 
 /* ----------------------------------------------------------------- drums */
-const DRUM: Record<string, Drum> = {
+export const DRUM: Record<string, Drum> = {
   kick: { rev: 0.05, level: 0.95, hit(S, out, t, v) {
     const g = G(S); g.connect(out)
     const end = perc(g.gain, t, { a: .003, tau: .13, peak: v * 1.0 })
@@ -865,10 +840,6 @@ const DRUM: Record<string, Drum> = {
   tumba: { rev: 0.18, level: 0.76, hit(S, out, t, v) { hand(S, out, t, v, 235, .15) } },
   bongo: { rev: 0.15, level: 0.91, hit(S, out, t, v) { hand(S, out, t, v, 520, .055) } },
   bongolo: { rev: 0.15, level: 0.82, hit(S, out, t, v) { hand(S, out, t, v, 395, .07) } },
-  clave: { rev: 0.25, level: 0.83, hit(S, out, t, v) {
-    partial(S, out, t, 2450, { a: .001, tau: .022, peak: v * .6 })
-    noise(S, out, t, { f: 2450, q: 8, tau: .01, peak: v * .2 })
-  } },
   block: { rev: 0.25, level: 0.98, hit(S, out, t, v) {
     partial(S, out, t, 880, { a: .001, tau: .028, peak: v * .6 })
     partial(S, out, t, 1460, { a: .001, tau: .014, peak: v * .25 })
@@ -879,12 +850,8 @@ const DRUM: Record<string, Drum> = {
     const end = perc(g.gain, t, { a: .001, tau: .085, peak: v * .7 })
     O(S, 'square', 545, t, end).connect(bp); O(S, 'square', 815, t, end).connect(bp)
   } },
-  guiro: { rev: 0.15, level: 3.85, hit(S, out, t, v) {
-    for (let i = 0; i < 10; i++) noise(S, out, t + i * .016, { f: 2900, q: 2, tau: .004, peak: v * .32 * (.55 + .45 * i / 9) })
-  } },
   tomlo: { rev: 0.25, level: 0.74, hit(S, out, t, v) { tom(S, out, t, v, 92) } },
   tommid: { rev: 0.25, level: 0.79, hit(S, out, t, v) { tom(S, out, t, v, 132) } },
-  tomhi: { rev: 0.25, level: 0.83, hit(S, out, t, v) { tom(S, out, t, v, 182) } },
   bodhran: { rev: 0.2, level: 0.76, hit(S, out, t, v) {
     partial(S, out, t, 78, { a: .003, tau: .13, peak: v * .9, bend: 1.5, bendTau: .02 })
     partial(S, out, t, 128, { a: .002, tau: .05, peak: v * .25 })
@@ -937,7 +904,7 @@ function hand(S: SynthCore, out: AudioNode, t: number, v: number, f: number, tau
   partial(S, out, t, f * 1.52, { a: .001, tau: tau * .3, peak: v * .15 })
   noise(S, out, t, { f: slap ? 2600 : 1600, q: 1, tau: slap ? .02 : .008, peak: v * (slap ? .5 : .18) })
 }
-function tom(S: SynthCore, out: AudioNode, t: number, v: number, f: number) {
+export function tom(S: SynthCore, out: AudioNode, t: number, v: number, f: number) {
   partial(S, out, t, f, { a: .002, tau: .2, peak: v * .85, bend: 1.55, bendTau: .025 })
   partial(S, out, t, f * 1.6, { a: .001, tau: .06, peak: v * .15 })
   noise(S, out, t, { type: 'lowpass', f: 1600, q: .5, tau: .02, peak: v * .2 })
@@ -1400,6 +1367,7 @@ function synTom(S: SynthCore, out: AudioNode, t: number, v: number, f: number) {
 }
 Object.assign(DRUM, WORLD_DRUMS)
 
+/* What the game ships; `spareInstruments.ts` holds the rest of the palette. */
 export const MELODIC_INSTRUMENTS = Object.keys(INST)
 export const DRUM_INSTRUMENTS = Object.keys(DRUM)
 export const ARCADE_INSTRUMENTS = [...Object.keys(ARCADE), ...Object.keys(ARCADE_DRUMS)]
@@ -1476,8 +1444,6 @@ export function createCore(ctx: Ctx): SynthCore {
  * 'game': music under the SFX: a 30 Hz high-pass, the same EQ and glue compressor, then a lower limiter and output so
  * a score lands at the sound bible's −18…−16 LUFS through the game's music channel, peaks well under the master limiter.
  */
-export type Voicing = 'jukebox' | 'game'
-
 const GAME_VOICING = {
   highPassHz: 32,
   /** Limiter threshold (dBFS) of the music bus; DynamicsCompressor adds its own make-up gain, which `out` absorbs. */
@@ -1505,30 +1471,29 @@ export interface Synth {
   dispose(): void
 }
 
-export function createSynth(S: SynthCore, dest: AudioNode, { voicing = 'jukebox', raw = false }: { voicing?: Voicing; raw?: boolean } = {}): Synth {
+/** The mix bus's nodes, for `route` to wire from `master` to `dest`; it answers with any it adds. */
+export interface Bus { master: GainNode; lowShelf: BiquadFilterNode; highShelf: BiquadFilterNode; comp: DynamicsCompressorNode; limiter: DynamicsCompressorNode; out: GainNode; dest: AudioNode }
+export interface SynthOptions { route?: (S: SynthCore, bus: Bus) => AudioNode[]; panner?: (ctx: Ctx) => StereoPannerNode }
+
+/** The game's bus. "Nothing below 30 Hz": 24 dB/oct under the bass's lowest notes (E1 = 41 Hz). */
+function gameRoute(S: SynthCore, { master, lowShelf, highShelf, comp, limiter, out, dest }: Bus): AudioNode[] {
+  const hp1 = F(S, 'highpass', GAME_VOICING.highPassHz, .7), hp2 = F(S, 'highpass', GAME_VOICING.highPassHz, .7)
+  master.connect(hp1).connect(hp2).connect(lowShelf).connect(highShelf).connect(comp).connect(limiter).connect(out).connect(dest)
+  return [hp1, hp2]
+}
+
+export function createSynth(S: SynthCore, dest: AudioNode, { route = gameRoute, panner = upmixPanner }: SynthOptions = {}): Synth {
   const { ctx } = S
-  const game = voicing === 'game'
   const master = G(S, 0.72)
   const lowShelf = F(S, 'lowshelf', 180, .7, 2)
   const highShelf = F(S, 'highshelf', 7500, .7, -2.5)
   const comp = ctx.createDynamicsCompressor()
   comp.threshold.value = -15; comp.knee.value = 10; comp.ratio.value = 3.2; comp.attack.value = 0.006; comp.release.value = 0.22
-  const out = G(S, game ? GAME_VOICING.out : 1)
+  const out = G(S, GAME_VOICING.out)
   const limiter = ctx.createDynamicsCompressor()
-  limiter.threshold.value = game ? GAME_VOICING.limiterDb : -3; limiter.knee.value = 0; limiter.ratio.value = 20
+  limiter.threshold.value = GAME_VOICING.limiterDb; limiter.knee.value = 0; limiter.ratio.value = 20
   limiter.attack.value = 0.001; limiter.release.value = 0.1
-  const chain: AudioNode[] = [master, lowShelf, highShelf, comp, limiter, out]
-  if (raw) {
-    // measurement chain: rough K-weighting, no compression
-    const hp = F(S, 'highpass', 60, .7), hs = F(S, 'highshelf', 1500, .7, 4)
-    chain.push(hp, hs)
-    master.connect(hp).connect(hs).connect(out).connect(dest)
-  } else if (game) {
-    // "nothing below 30 Hz": 24 dB/oct under the bass's lowest notes (E1 = 41 Hz)
-    const hp1 = F(S, 'highpass', GAME_VOICING.highPassHz, .7), hp2 = F(S, 'highpass', GAME_VOICING.highPassHz, .7)
-    chain.push(hp1, hp2)
-    master.connect(hp1).connect(hp2).connect(lowShelf).connect(highShelf).connect(comp).connect(limiter).connect(out).connect(dest)
-  } else master.connect(lowShelf).connect(highShelf).connect(comp).connect(limiter).connect(out).connect(dest)
+  const chain: AudioNode[] = [master, lowShelf, highShelf, comp, limiter, out, ...route(S, { master, lowShelf, highShelf, comp, limiter, out, dest })]
 
   const verb = ctx.createConvolver()
   verb.buffer = makeIR(ctx, 2.8, 3.4)
@@ -1588,7 +1553,7 @@ export function createSynth(S: SynthCore, dest: AudioNode, { voicing = 'jukebox'
         const def = v.drum ? DRUM[v.inst] : INST[v.inst]
         const full = v.vol * def.level
         const level = G(S, layerSounds(v.layer, intensity) ? full : 0)
-        const pan = game ? upmixPanner(ctx, v.pan) : ctx.createStereoPanner()
+        const pan = panner(ctx)
         pan.pan.value = v.pan
         level.connect(pan).connect(bus)
         const send = G(S, v.rev != null ? v.rev : def.rev)

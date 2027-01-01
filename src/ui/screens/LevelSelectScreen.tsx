@@ -35,7 +35,6 @@ import {
   navigateCards,
   totalStars,
   wallColumns,
-  withPreviewWorlds,
   worldStill,
   type RushCard,
   type TourCard,
@@ -49,6 +48,8 @@ const phoneWall = window.matchMedia('(max-width: 600px), (max-height: 520px)')
 
 /** A phone held upright: one board a row, each with a prize ticket of its own; the same query as the stylesheet's. */
 const uprightPhone = window.matchMedia('(max-width: 600px)')
+/** Room for the next ride's open medal ticket and the ride after it. A phone's browser bars take it (#3327). */
+const ticketRoom = window.matchMedia('(min-height: 800px)')
 
 function useMatches(query: MediaQueryList): boolean {
   const subscribe = useCallback(
@@ -111,7 +112,7 @@ function LevelWall() {
   const dailyStreak = useGameStore((s) => s.dailyStreak)
   const stampCard = useGameStore((s) => s.stampCard)
 
-  const [worlds] = useState(() => withPreviewWorlds(getAllLevels(), isE2E ? e2eLevelSelect.extraWorlds : 0))
+  const [worlds] = useState(() => isE2E ? e2eLevelSelect.worlds(getAllLevels()) : getAllLevels())
   const cards = useMemo(
     () => buildLevelCards(worlds, savedScores, isLevelUnlocked, leaderboards, savedMedals, levelMedals),
     [worlds, savedScores, isLevelUnlocked, leaderboards, savedMedals],
@@ -160,8 +161,8 @@ function LevelWall() {
 
   const phone = useMatches(phoneWall)
   const upright = useMatches(uprightPhone)
-  /** An upright phone's open prize tickets (#3145): the next ride's to begin with. Opening one leaves the others, or the board under the finger would jump. */
-  const [tickets, setTickets] = useState<ReadonlySet<string>>(() => new Set([cards[focusIndex].id]))
+  /** An upright phone's open prize tickets (#3145): the next ride's to begin with, where there is room. Opening one leaves the others, or the board under the finger would jump. */
+  const [tickets, setTickets] = useState<ReadonlySet<string>>(() => new Set(ticketRoom.matches ? [cards[focusIndex].id] : []))
 
   // Mount only: start keyboard players on the next level to play, and a phone with its board in sight.
   useEffect(() => {

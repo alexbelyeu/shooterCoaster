@@ -630,7 +630,7 @@ export async function resultsActionsProblems(page, label) {
     const screen = document.querySelector('.results-screen')
     return {
       vw: window.innerWidth,
-      vh: window.innerHeight,
+      vh: screen ? screen.getBoundingClientRect().top + screen.clientTop + screen.clientHeight : window.innerHeight, // a phone's screen stops over the sound button
       hScroll: screen ? screen.scrollWidth > screen.clientWidth : true,
       boxes: boxes.map((b) => ({ name: b.name, left: b.r.left, top: b.r.top, right: b.r.right, bottom: b.r.bottom })),
     }

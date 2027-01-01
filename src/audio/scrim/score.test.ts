@@ -71,7 +71,6 @@ describe('score parity with the original Scrimshaw compiler', () => {
     ['missing pattern', 'pattern A\nlead | C4--------------- |\nloop A B'],
     ['from a missing pattern', 'pattern A from Z\nlead | C4--------------- |\nloop A'],
     ['from itself', 'pattern A from B\nlead | C4--------------- |\npattern B from A\nlead | D4--------------- |\nloop A B'],
-    ['unknown instrument', 'voice x kazoo\npattern A\nlead | C4--------------- |\nloop A'],
     ['bad voice option', 'voice y flute loud\nvoice z flute volume=2\npattern A\nlead | C4--------------- |\nloop A'],
     ['bad center', 'voice y flute center=Q9\npattern A\nlead | C4--------------- |\nloop A'],
     ['music before a pattern', 'lead | C4--------------- |\npattern A\nlead | C4--------------- |\nloop A'],

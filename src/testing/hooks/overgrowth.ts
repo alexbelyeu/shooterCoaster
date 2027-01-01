@@ -1,6 +1,6 @@
 /** Overgrowth (#1415). */
 import { rideDragLost } from '@/track/rideDrag.hot'
-import { overgrowthTally } from '../e2eState'
+import { overgrowthTally } from '../e2eDefaults'
 import { defineHook } from './defineHook'
 
 declare module '../e2eHook' {

@@ -2,7 +2,7 @@
 import { getCollisionTargets, processHit } from '@/combat/CollisionManager'
 import { gameTime } from '@/core/gameClock'
 import { BALLOON_SPLIT } from '@/levels/balloonSplit'
-import { enemyRegistry } from '../e2eState'
+import { enemyRegistry } from '../e2eDefaults'
 import { _aim, isMounted, onScreenNDC, probe } from './shared'
 import { readSight } from './sight'
 import { defineHook } from './defineHook'

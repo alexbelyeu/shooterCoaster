@@ -1,3 +1,4 @@
+import { withPreviewWorlds } from '@/testing/previewWorlds'
 import { turnedRide } from '@/levels/environments/nightPreset'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
@@ -18,7 +19,6 @@ import {
   turnedPostcardSky,
   totalStars,
   wallColumns,
-  withPreviewWorlds,
   worldStill,
   type CardRect,
   type LevelSelectSource,

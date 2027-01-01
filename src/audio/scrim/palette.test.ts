@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { compile, DRUMS, MELODIC, noteToMidi } from './score'
-import { INSTRUMENT_RANGES, lintRanges } from './lint'
-import { ARCADE_INSTRUMENTS, createCore, createSynth, DRUM_INSTRUMENTS, fallStart, MELODIC_INSTRUMENTS, WORLD_INSTRUMENTS } from './synth'
+import { compile, DRUMS, noteToMidi } from './score'
+import { INSTRUMENT_RANGES, lintInstruments, lintRanges, MELODIC } from './lint'
+import { addSpareInstruments, SPARE_DRUM_INSTRUMENTS, SPARE_MELODIC_INSTRUMENTS } from './spareInstruments'
+import * as shipped from './synth'
+import { createCore, createSynth, fallStart, WORLD_INSTRUMENTS } from './synth'
 import FORMAT from '../../../docs/audio/SCORE-FORMAT.md?raw'
+
+addSpareInstruments()
+const MELODIC_INSTRUMENTS = [...shipped.MELODIC_INSTRUMENTS, ...SPARE_MELODIC_INSTRUMENTS]
+const DRUM_INSTRUMENTS = [...shipped.DRUM_INSTRUMENTS, ...SPARE_DRUM_INSTRUMENTS]
+const ARCADE_INSTRUMENTS = [...shipped.ARCADE_INSTRUMENTS, 'rain']
 
 const PALETTE: Record<string, string> = import.meta.glob('../../../docs/audio/palette/*.scrim', { query: '?raw', import: 'default', eager: true })
 const WORLD_DEMOS: Record<string, string> = import.meta.glob('../../../docs/audio/palette/world/*.scrim', { query: '?raw', import: 'default', eager: true })
@@ -45,6 +52,10 @@ describe('instrument list', () => {
   it('the compiler accepts exactly the synth\'s instruments', () => {
     expect([...MELODIC].sort()).toEqual([...MELODIC_INSTRUMENTS].sort())
     expect([...DRUMS].sort()).toEqual([...DRUM_INSTRUMENTS].sort())
+  })
+
+  it('the lint names a voice whose instrument the synth lacks', () => {
+    expect(lintInstruments(compile('voice x kazoo\nvoice y bell\nvoice z kick'))).toEqual(['Unknown instrument "kazoo".'])
   })
 
   it('every melodic instrument has a lint range, and the documented ones match it', () => {

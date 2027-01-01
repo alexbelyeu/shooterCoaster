@@ -2,7 +2,7 @@
 import { renderOffline, type OfflineRenderScope } from '@/audio/offlineRender'
 import { setMusicDucked, setPauseMix } from '@/audio/AudioEngine'
 import { ENEMY_HIT_FLASH_MS } from '@/combat/hitFeedback'
-import { loadArcade, silentBut, silentSfx, type Placement, type SfxEngine } from '@/audio/sfx'
+import { loadArcade, silentBut, type Placement, type SfxEngine } from '@/audio/sfx'
 import type { KillSound } from '@/audio/sfxDesign'
 import type { WorldAmbienceDraw } from '@/audio/arcade/ambience'
 import { spatial } from '@/audio/spatial'
@@ -14,11 +14,42 @@ import type { RideVariant } from '@/types/game'
 import type { BiomeType } from '@/types/level'
 import { loadLevelScene } from '@/canvas/loadLevelScene'
 import { FRENZY_INTENSITY, MAX_INTENSITY } from '@/audio/scrim/layers'
+import { lintInstruments } from '@/audio/scrim/lint'
 import { barSection, compile, type CompiledSong, type ScoreEvent, type Section } from '@/audio/scrim/score'
-import { createCore, createSynth, type Voicing } from '@/audio/scrim/synth'
+import { addSpareInstruments } from '@/audio/scrim/spareInstruments'
+import { createCore, createSynth, toolbox, type Bus, type SynthCore, type SynthOptions } from '@/audio/scrim/synth'
 import { createRng } from '@/utils/rng'
 import { THEME_OPTIONS, loadThemes } from '@/audio/scores'
 import { daySlot, scoreSlot } from '@/audio/scores/scoreSlot'
+
+addSpareInstruments()
+
+/** A mix render's music-only stem. */
+const silentSfx = silentBut({ prepare: () => Promise.resolve() })
+
+/** `jukebox` is the original mix bus, `game` the one that sits under the SFX. */
+type Voicing = 'jukebox' | 'game'
+
+/** The bus a render asks for: the game's, the original's, or (`raw`) a measurement chain with rough K-weighting and no compression. */
+function voicingOf({ voicing = 'jukebox', raw = false }: { voicing?: Voicing; raw?: boolean }): SynthOptions {
+  if (voicing === 'game' && !raw) return {}
+  return {
+    ...(voicing !== 'game' && { panner: (ctx: BaseAudioContext) => ctx.createStereoPanner() }),
+    route(S: SynthCore, { master, lowShelf, highShelf, comp, limiter, out, dest }: Bus) {
+      if (voicing !== 'game') {
+        out.gain.value = 1
+        limiter.threshold.value = -3
+      }
+      if (!raw) {
+        master.connect(lowShelf).connect(highShelf).connect(comp).connect(limiter).connect(out).connect(dest)
+        return []
+      }
+      const hp = toolbox.F(S, 'highpass', 60, .7), hs = toolbox.F(S, 'highshelf', 1500, .7, 4)
+      master.connect(hp).connect(hs).connect(out).connect(dest)
+      return [hp, hs]
+    },
+  }
+}
 
 /** Renders a compiled song offline, scheduling in small chunks like the live player (the original's `renderOffline`; here, not in `synth.ts`, so players never download it). */
 async function renderScoreOffline(
@@ -28,7 +59,7 @@ async function renderScoreOffline(
   opts: { raw?: boolean; chunk?: number; voicing?: Voicing } = {},
 ): Promise<AudioBuffer> {
   const ctx = new OfflineAudioContext(2, Math.ceil(seconds * sampleRate), sampleRate)
-  const syn = createSynth(createCore(ctx), ctx.destination, opts)
+  const syn = createSynth(createCore(ctx), ctx.destination, voicingOf(opts))
   const sess = syn.session(song)
   const all: [ScoreEvent, number, Section][] = song.intro.events.map((e) => [e, e.t + 0.05, song.intro.sections[e.s]])
   let off = song.intro.dur
@@ -765,6 +796,8 @@ function toBase64(buffer: AudioBuffer): string {
 
 function compileOrThrow(text: string): CompiledSong {
   const song = compile(text)
+  const unknown = lintInstruments(song)
+  if (unknown.length) throw new Error(unknown.join('\n'))
   if (song.errors.length) throw new Error(`score errors:\n${song.errors.map((e) => `line ${e.line}: ${e.msg}`).join('\n')}`)
   return song
 }

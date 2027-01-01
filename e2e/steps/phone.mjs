@@ -3,6 +3,7 @@ import { devices } from 'playwright'
 import path from 'node:path'
 import { tapCentre, waitFrames, waitVisible } from '../pageChecks.mjs'
 import { hudCallProblems, showstopperHudProblems } from '../showstopperHud.mjs'
+import { BROWSER_PHONE, BROWSER_PHONE_SIDE } from '../rideFigures.mjs'
 import { LEVEL_CHUNK_DELAY_MS, OUT, SEED, SHOT_TIMEOUT, has } from '../smokeConfig.mjs'
 import { NOT_LOADED, collectErrors, delayLevelChunk, getStats, levelReady, pollUntil } from './level.mjs'
 import { BULLET_SCREEN_CAP } from './play.mjs'
@@ -10,17 +11,19 @@ import { ridePhotoDeveloped, ridePhotoProblems } from './photo.mjs'
 import { pastFirstFinish, resultsActionsProblems, revealStall, shareMenuProblems, soundButtonProblems } from './results.mjs'
 import { HUD_SELECTORS, aspectProblems, audioBurstProblems, hudLayoutProblems, longChainProblems, offsetTapKills, weaponAimSweepProblems, weaponProblems } from './hud.mjs'
 import { pauseCardLayout, widestPauseCard } from './pause.mjs'
-import { backInSightProblems, settingsLayout } from './menus.mjs'
+import { backInSightProblems, phoneBackProblems, SAFARI_SIZES, settingsLayout } from './menus.mjs'
 import { musicCrossfade, musicSwitches } from './audio.mjs'
 import { holdLevel, playToFirstEnemy } from './target.mjs'
 
 export const MOBILE_LEVEL = 'level1'
-// Full-screen 390x844 portrait (the descriptor's 664 px viewport assumes Safari's toolbars); DPR 2 instead of 3 keeps
+// Full-screen 390x844 portrait; the descriptor's own viewport, with Safari's toolbars, is `BROWSER_PHONES`. DPR 2 instead of 3 keeps
 // software rendering tolerable.
 const { defaultBrowserType: _unused, ...IPHONE } = devices['iPhone 13']
 export const PHONE = { ...IPHONE, viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 }
+/** The phone as a link opens it, in Safari (#3326): each size's name in a shot and a failure. */
+const BROWSER_PHONES = [['browser', BROWSER_PHONE], ['browser-side', BROWSER_PHONE_SIDE]]
 
-/** Boss bar (#181) on the phone, from a paused run: resumed with the boss summoned, it must sit inside the viewport and clear of the HUD in portrait and landscape (mobile-level1-boss.png). */
+/** Boss bar (#181) on the phone, from a paused run: resumed with the boss summoned, it must sit inside the viewport and clear of the HUD in portrait and landscape, full screen and in Safari (mobile-level1-boss*.png). */
 async function mobileBossHud(page) {
   const selectors = [...HUD_SELECTORS, '.hud-boss']
   // Game time frozen first: the wall-clock level timer may be nearly out by now.
@@ -41,8 +44,18 @@ async function mobileBossHud(page) {
   await page.setViewportSize({ width: 844, height: 390 })
   await waitFrames(page, 2, { minMs: 500, maxMs: 8000 })
   const landscape = await hudLayoutProblems(page, 'landscape 844x390 with the boss bar', selectors)
+  const problems = [...portrait.problems, ...landscape.problems]
+  const rects = { portrait: portrait.rects, landscape: landscape.rects }
+  for (const [name, viewport] of BROWSER_PHONES) {
+    await page.setViewportSize(viewport)
+    await waitFrames(page, 2, { minMs: 500, maxMs: 8000 })
+    const hud = await hudLayoutProblems(page, `phone ${name} ${viewport.width}x${viewport.height} with the boss bar`, selectors)
+    problems.push(...hud.problems)
+    rects[name] = hud.rects
+    await page.screenshot({ path: path.join(OUT, `mobile-${MOBILE_LEVEL}-boss-${name}.png`), timeout: SHOT_TIMEOUT })
+  }
   await page.setViewportSize({ width: 390, height: 844 })
-  return { problems: [...portrait.problems, ...landscape.problems], rects: { portrait: portrait.rects, landscape: landscape.rects } }
+  return { problems, rects }
 }
 
 /**
@@ -85,9 +98,9 @@ async function mobileResultsPhoto(page, { ended }) {
 }
 
 /** The phones whose results the corner's sound button must keep off (#3020). */
-const SOUND_PHONES = [[360, 640], [568, 320], [844, 390], [390, 844]]
+const SOUND_PHONES = [[360, 640], [568, 320], [844, 390], [390, 844], [BROWSER_PHONE.width, BROWSER_PHONE.height], [BROWSER_PHONE_SIDE.width, BROWSER_PHONE_SIDE.height]]
 
-/** Phone results (#87, #40): initials by tap through 44 px buttons, then the buttons, board and share menu fit portrait and landscape (mobile-results*.png). */
+/** Phone results (#87, #40): initials by tap through 44 px buttons, then the buttons, board and share menu fit portrait and landscape, full screen and in Safari (mobile-results*.png). */
 async function mobileResults(page) {
   const problems = []
   await pastFirstFinish(page, 'level1')
@@ -158,6 +171,19 @@ async function mobileResults(page) {
     await page.waitForTimeout(500)
     problems.push(...(await soundButtonProblems(page, `phone ${width}x${height}`)))
   }
+  await page.setViewportSize(BROWSER_PHONE_SIDE)
+  await page.waitForTimeout(1000)
+  problems.push(...(await resultsActionsProblems(page, 'phone browser-side 750x342')))
+  await page.screenshot({ path: path.join(OUT, 'mobile-results-browser-side.png'), timeout: SHOT_TIMEOUT })
+  problems.push(...(await shareMenuProblems(page, 'phone browser-side 750x342', { shot: 'mobile-share-browser-side.png' })).problems)
+  // #3327: in a phone's browser the plates are whole before any scrolling, whatever the board lists.
+  for (const [width, height] of SAFARI_SIZES) {
+    await page.setViewportSize({ width, height })
+    await page.waitForTimeout(500)
+    await page.evaluate(() => document.querySelector('.results-screen').scrollTo(0, 0))
+    problems.push(...(await resultsActionsProblems(page, `phone browser ${width}x${height}`)))
+    await page.screenshot({ path: path.join(OUT, `mobile-results-${width}x${height}.png`), timeout: SHOT_TIMEOUT })
+  }
   await page.setViewportSize({ width: 390, height: 844 })
   await page.waitForTimeout(1000)
   // No share sheet in headless Chromium, so the phone gets the menu too: it must fit 390 px.
@@ -219,9 +245,11 @@ async function phoneImageShareProblems(page) {
 }
 
 /** Touch playtest on a phone-sized viewport: real taps through the whole flow. */
-const WALL_PHONES = [[390, 844], [360, 640], [844, 390]]
-/** How many rides are starred at each of those sizes (none, all, none): one reopening a size, as each costs seconds on a slow runner. */
-const WALL_STARS = [0, 1, 0]
+const WALL_PHONES = [[390, 664], [360, 640], [390, 844], [844, 390]]
+/** From this height an upright phone opens on the next ride's medal ticket (#3327). */
+const TICKET_HEIGHT = 800
+/** How many rides are starred at each of those sizes (none, all, none, none): one reopening a size, as each costs seconds on a slow runner. */
+const WALL_STARS = [0, 1, 0, 0]
 /** How much longer than a new save's an upright phone's wall may be with every ride starred (#3145). */
 const WALL_GROWTH = 1.15
 
@@ -255,6 +283,11 @@ async function phoneWallProblems(browser, base) {
     await ctx.close()
     return ['phone: the poster never left, so level select was not checked']
   }
+  await page.getByRole('button', { name: 'Settings' }).tap({ timeout: 30000 }).catch((e) => problems.push(`phone: tap the title's Settings: ${e.message.split('\n')[0]}`))
+  if (await waitVisible(page, '.settings-card', 30000)) {
+    problems.push(...(await phoneBackProblems(page, 'title')))
+    await page.locator('.settings-back').tap({ timeout: 30000 }).catch((e) => problems.push(`phone: tap Back to the title: ${e.message.split('\n')[0]}`))
+  } else problems.push("phone: the title's Settings never opened")
   const ids = await page.evaluate(() => window.__SC_TEST__.levels().map((l) => l.id))
   const newLengths = {}
   for (const [i, [width, height]] of WALL_PHONES.entries()) {
@@ -270,10 +303,11 @@ async function phoneWallProblems(browser, base) {
       problems.push(`phone: no next-ride card on the wall at ${at}`)
       continue
     }
-    const seen = await page.evaluate(phoneWallFigures, nextCard)
+    const seen = await page.evaluate(phoneWallFigures, [nextCard, TICKET_HEIGHT])
     if (seen.off.length) problems.push(`phone: the next ride's ${seen.off.join(', ')} not on the first screen at ${at}`)
     if (seen.booth.length) problems.push(`phone: level select opens on ${seen.booth.join(', ')} at ${at}`)
     if (seen.unreachable.length) problems.push(`phone: missing, under 44 px or out of reach at ${at}: ${seen.unreachable.join(', ')}`)
+    if (height > width && !starred && !seen.second) problems.push(`phone: the second ride's name is not on the first screen at ${at}`)
     if (seen.sideways) problems.push(`phone: level select scrolls ${seen.sideways} px sideways at ${at}`)
     await page.locator('.gun-finish-plate').tap({ timeout: 5000 }).catch((e) => problems.push(`phone: tap the gun plate: ${e.message.split('\n')[0]}`))
     const guns = await page.evaluate(() =>
@@ -285,9 +319,9 @@ async function phoneWallProblems(browser, base) {
     const open = starred === ids.length ? STAR_FINISHES : 1 // unstarred: only the plain finish is open
     if (guns.length !== open || guns.includes(false)) problems.push(`phone: gun finishes to tap at ${at} ${JSON.stringify(guns)}, expected ${open}`)
     await page.screenshot({ path: path.join(OUT, `mobile-wall-${width}x${height}.png`), timeout: SHOT_TIMEOUT })
-    if (width > height) continue
-    // Both upright sizes on this one save: a resize costs far less than reopening the wall.
-    for (const [w, h] of WALL_PHONES.filter(([w, h]) => w < h)) {
+    if (width > height || height >= TICKET_HEIGHT) continue
+    // Both widths on this one save, every ticket folded: a resize costs far less than reopening the wall.
+    for (const [w, h] of WALL_PHONES.slice(0, 2)) {
       await page.setViewportSize({ width: w, height: h })
       await page.waitForFunction((w) => window.innerWidth === w, w, { timeout: 5000 })
       const length = await page.evaluate(() => document.querySelector('.level-select').scrollHeight)
@@ -303,7 +337,7 @@ async function phoneWallProblems(browser, base) {
   return problems
 }
 
-/** #3145: the next ride's prize ticket is out and the others fold; one tap on a ride's Medals plate, or the arrow keys, opens its own. */
+/** #3145: the prize tickets fold (#3327: in a phone's browser the next ride's too); one tap on a ride's Medals plate, or the arrow keys, opens its own. */
 async function medalPlateProblems(page, ids, at) {
   const problems = []
   const plate = (id) => `.level-card[data-level="${id}"] ~ .level-medals-plate`
@@ -314,7 +348,7 @@ async function medalPlateProblems(page, ids, at) {
         .map((t) => t.parentElement.querySelector('.level-card').dataset.level),
     )
   const folded = await tickets()
-  if (folded.length !== 1) problems.push(`phone: medal tickets open at first at ${at}: ${folded.join(', ') || 'none'}, expected the next ride's alone`)
+  if (folded.length) problems.push(`phone: medal tickets open at first at ${at}: ${folded.join(', ')}, expected none`)
   const bad = await page.evaluate((plates) => {
     const wall = document.querySelector('.level-select')
     const opened = wall.scrollTop
@@ -333,9 +367,8 @@ async function medalPlateProblems(page, ids, at) {
     return wrong
   }, ids.map(plate))
   if (bad.length) problems.push(`phone: Medals plates missing, under 44 px or over the medals at ${at}: ${bad.join(', ')}`)
-  const shut = ids.filter((id) => !folded.includes(id))
-  await page.locator(plate(shut[1])).tap({ timeout: 5000 }).catch((e) => problems.push(`phone: tap a Medals plate: ${e.message.split('\n')[0]}`))
-  if (!(await tickets()).includes(shut[1])) problems.push(`phone: a tap on ${shut[1]}'s Medals plate did not open its ticket at ${at}`)
+  await page.locator(plate(ids[2])).tap({ timeout: 5000 }).catch((e) => problems.push(`phone: tap a Medals plate: ${e.message.split('\n')[0]}`))
+  if (!(await tickets()).includes(ids[2])) problems.push(`phone: a tap on ${ids[2]}'s Medals plate did not open its ticket at ${at}`)
   await page.locator(`.level-card[data-level="${ids[0]}"]`).focus()
   await page.keyboard.press('ArrowDown')
   if (!(await tickets()).includes(ids[1])) problems.push(`phone: ArrowDown to ${ids[1]} did not open its medal ticket at ${at}`)
@@ -344,7 +377,7 @@ async function medalPlateProblems(page, ids, at) {
 }
 
 /** Runs in the page. */
-function phoneWallFigures(nextCard) {
+function phoneWallFigures([nextCard, ticketHeight]) {
   const wall = document.querySelector('.level-select')
   const inSight = (el) => {
     const r = el.getBoundingClientRect()
@@ -365,14 +398,18 @@ function phoneWallFigures(nextCard) {
   const ways = ['.level-card-daily', '.level-card-rush', '.level-card-tour', '.gun-finish-plate', '.level-select-pass', '.level-select-book', '.level-select-back']
   if (wall.querySelector('.level-rule')) ways.push('.level-select-ending')
   const opened = wall.scrollTop
-  const unreachable = [...ways, '.prize-shelf', '.level-feats'].filter((sel) => {
+  const second = inSight(wall.querySelectorAll('.level-card[data-level] .level-plate')[1])
+  // Upright in a phone's browser the medals are folded behind their plates (`medalPlateProblems`).
+  const folded = window.innerHeight > window.innerWidth && window.innerHeight < ticketHeight
+  if (!folded) ways.push('.level-feats')
+  const unreachable = [...ways, '.prize-shelf'].filter((sel) => {
     const el = [...wall.querySelectorAll(sel)].find((e) => e.offsetHeight > 0)
     if (!el || el.offsetWidth < 44 || el.offsetHeight < 44) return true
     el.scrollIntoView({ block: 'center' })
     return !onTop(el)
   })
   wall.scrollTop = opened
-  return { off, booth, unreachable, sideways: wall.scrollWidth - wall.clientWidth }
+  return { off, booth, second, unreachable, sideways: wall.scrollWidth - wall.clientWidth }
 }
 
 export async function runMobile(browser, base) {
@@ -586,6 +623,7 @@ export async function runMobile(browser, base) {
       await page.screenshot({ path: path.join(OUT, 'mobile-settings.png'), timeout: SHOT_TIMEOUT })
       pauseCards.settings = settings.rect
       problems.push(...(await backInSightProblems(page)).map((p) => `touch: ${p}`))
+      problems.push(...(await phoneBackProblems(page, 'pause')))
       const aimNote = await page.locator('#settings-aim-label .settings-note').textContent()
       if (!/tap/.test(aimNote)) problems.push(`touch: aim assist tells a finger "${aimNote}"`)
       await page.locator('.settings-back').tap({ timeout: 30000 }).catch((e) => problems.push(`tap settings Back: ${e.message}`))
