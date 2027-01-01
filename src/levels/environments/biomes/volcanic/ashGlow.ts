@@ -3,7 +3,7 @@ import { clamp01, smoothstep } from '@/utils/ease'
 import { sheetLevel } from '../../shared/sheetLightning.hot'
 import { valueNoise } from '@/utils/valueNoise.hot'
 
-/** By night the ash over the plain catches the lake's light from below, so the Magma Titan stands black against it (#3244); by day it catches the eruption's. */
+/** By night the ash over the plain catches the lake's light from below, so the Magma Titan stands black against it (#3244). By day it catches the volcano's. */
 export const ASH_GLOW = { x: -1200, y: 0, z: 0, radius: 6000 } as const
 
 /** Level seconds: a dull glow as the lake fills, then full as the Titan rises out of it, a new picture for his fight. */
@@ -15,10 +15,11 @@ export function ashGlowLevel(t: number): number {
   return COMES.dull * dull + (1 - COMES.dull) * blaze
 }
 
-/** Level seconds by day: behind the climb and out of the mountain again, slow enough that no region of the screen flickers (#3306, #3319). */
-const ERUPTION = { from: 3.5, life: 24, rise: 4, fall: 2.5 } as const
+/** Level seconds by day: behind the climb, and over the plain as the car comes out of the mountain; lit under the dragon's hips too, the screen flickered more (#3306, #3319). */
+const CLIMB = { from: 3.5, life: 6.5, rise: 3, fall: 2.5 } as const
+const ERUPTED = { from: 17, life: 9.5, rise: 2, fall: 1.5 } as const
 
-export const dayGlowLevel = (t: number): number => smoothstep(sheetLevel(ERUPTION, t))
+export const dayGlowLevel = (t: number): number => smoothstep(Math.max(sheetLevel(CLIMB, t), sheetLevel(ERUPTED, t)))
 
 /** In radii: from under the hills to over the top of an upright phone's view. */
 const BAND = { foot: -0.1, top: 1.1, columns: 72, rows: 14 } as const

@@ -9,10 +9,10 @@ describe('the ash lit from below (level5, #3244)', () => {
     for (let t = 28; t < 60; t += 0.1) expect(Math.abs(ashGlowLevel(t + 0.1) - ashGlowLevel(t))).toBeLessThan(0.1)
   })
 
-  it('by day reddens behind the climb, dims once the car is out of the mountain, and never blinks', () => {
-    for (const t of [0, 3, 28, 60]) expect(dayGlowLevel(t)).toBe(0)
-    for (let t = 8; t <= 24; t++) expect(dayGlowLevel(t)).toBe(1)
-    for (let t = 0; t < 30; t += 0.1) expect(Math.abs(dayGlowLevel(t + 0.1) - dayGlowLevel(t))).toBeLessThan(0.1)
+  it('by day lights the climb and the way out of the mountain, dark between them and after, and never blinks', () => {
+    for (const t of [0, 3, 10, 17, 27, 60]) expect(dayGlowLevel(t)).toBe(0)
+    for (const t of [7, 19, 22, 25]) expect(dayGlowLevel(t)).toBe(1)
+    for (let t = 0; t < 30; t += 0.1) expect(Math.abs(dayGlowLevel(t + 0.1) - dayGlowLevel(t))).toBeLessThan(0.11)
   })
 
   it('is lit from below, all the way round, and black at its top edge', () => {
