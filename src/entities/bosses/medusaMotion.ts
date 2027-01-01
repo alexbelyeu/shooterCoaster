@@ -188,6 +188,12 @@ export interface RootPose {
 }
 
 /**
+ * A rider whose first four snakes took longer than this many seconds of her fight breaks each side snake and stare snake
+ * left in one hit (#3366). Three hits a second are through them in 6.8 s, one in 7.8 s or more.
+ */
+export const MEDUSA_TIRES = { afterS: 7.4, harm: 3 } as const
+
+/**
  * Her stare (#1395), in seconds from when it begins and world units out from the hub: her eyes open, then the stone
  * spreads out from her through the hall, over the rails ahead and the car, until both its snakes are shot (#1752); then
  * it cracks off, out from her the same way. Grey creeps in from the screen's edges once it holds the rider.
