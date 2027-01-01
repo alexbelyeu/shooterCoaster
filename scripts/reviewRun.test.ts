@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DESKTOP, NIGHT_LEVELS, PHONE, PHONE_SIDE, REVIEW_DEFAULTS, TABLET, dailyRide, deviceFlag, mouseNote, reviewFolder, reviewHits, reviewSeed, reviewShape, reviewVariant, rideFlags, sameSettings, sheetColumns, tableRuns, tableSeeds, wasStopped, wrapLabel } from './reviewRun.mjs'
+import { DESKTOP, NIGHT_LEVELS, PHONE, PHONE_BROWSER, PHONE_BROWSER_SIDE, PHONE_SIDE, REVIEW_DEFAULTS, TABLET, dailyRide, deviceFlag, mouseNote, reviewFolder, reviewHits, reviewSeed, reviewShape, reviewVariant, rideFlags, sameSettings, sheetColumns, tableRuns, tableSeeds, wasStopped, wrapLabel } from './reviewRun.mjs'
 import { NIGHT_CHECK, turnedRideName } from '../e2e/shards.mjs'
 import { getAllLevels } from '@/levels/LevelRegistry'
 import { dailySeed } from '@/levels/daily'
@@ -28,6 +28,18 @@ describe('the ride review size and folder (#2288)', () => {
     expect(reviewFolder('level8', PHONE_SIDE)).toBe('level8-phone-side')
     expect(reviewFolder('level8', reviewShape({ size: '844x390' }))).toBe('level8-844x390')
     expect(reviewFolder('level8', PHONE_SIDE, 'night', 1, 42)).toBe('level8-night-phone-side-hits1-seed42')
+  })
+
+  it('rides the phone in Safari, upright and sideways, into folders of its own (#3326)', () => {
+    expect(deviceFlag(['--level', 'level1', '--phone-browser'])).toBe('phone-browser')
+    expect(deviceFlag(['--level', 'level1', '--phone-browser-side'])).toBe('phone-browser-side')
+    expect(reviewShape({ device: 'phone-browser' })).toEqual({ size: '390x664', touch: true })
+    expect(reviewShape({ device: 'phone-browser-side' })).toEqual({ size: '750x342', touch: true })
+    expect(mouseNote(reviewShape({ size: '390x664' }))).toBe('riding 390x664 as a mouse player; --phone-browser rides it as a touch one')
+    expect(reviewFolder('level1', PHONE_BROWSER)).toBe('level1-phone-browser')
+    expect(reviewFolder('level1', PHONE_BROWSER_SIDE)).toBe('level1-phone-browser-side')
+    expect(reviewFolder('level1', PHONE_BROWSER, 'night', 1, 42)).toBe('level1-night-phone-browser-hits1-seed42')
+    expect(reviewFolder('daily-2027-01-11', PHONE_BROWSER_SIDE)).toBe('daily-2027-01-11-phone-browser-side')
   })
 
   it('refuses flags that disagree', () => {
@@ -132,11 +144,20 @@ describe('the review table (#3100)', () => {
     expect(folders({ night: true, device: 'phone-side' })).toEqual(['level1-phone-side', 'level1-night-phone-side'])
   })
 
+  it('sets the phone in Safari against the same phone full screen, held the same way (#3326)', () => {
+    expect(folders({ device: 'phone-browser' })).toEqual(['level1-phone', 'level1-phone-browser'])
+    expect(tableRuns({ device: 'phone-browser' }).heading).toBe('phone 390x844 / phone-browser 390x664')
+    expect(folders({ device: 'phone-browser-side' })).toEqual(['level1-phone-side', 'level1-phone-browser-side'])
+    expect(tableRuns({ device: 'phone-browser-side' }).heading).toBe('phone-side 844x390 / phone-browser-side 750x342')
+    expect(folders({ night: true, device: 'phone-browser' })).toEqual(['level1-phone-browser', 'level1-night-phone-browser'])
+  })
+
   it('asks the ride review for each run', () => {
     const asked = (flags: Parameters<typeof tableRuns>[0]) => tableRuns(flags).runs.map((run) => rideFlags({ ...run, seed: 42 }).join(' '))
     expect(asked({})).toEqual(['--seed 42 --size 960x540', '--seed 42 --phone'])
     expect(asked({ night: true, device: 'phone' })).toEqual(['--seed 42 --phone', '--seed 42 --phone --night'])
     expect(asked({ device: 'phone-side' })).toEqual(['--seed 42 --phone', '--seed 42 --phone-side'])
+    expect(asked({ device: 'phone-browser-side' })).toEqual(['--seed 42 --phone-side', '--seed 42 --phone-browser-side'])
     expect(asked({ device: 'tablet' })).toEqual(['--seed 42 --phone', '--seed 42 --tablet'])
   })
 
