@@ -360,8 +360,8 @@ describe('boss defeat (#2253)', () => {
     store().startRun('level1', { mode })
     kills(5)
     COMBO_HOLD.won = true
-    store().setBoss({ name: 'Boss', hp: [1], maxHp: [1], defeated: false })
-    store().setBoss({ name: 'Boss', hp: [0], maxHp: [1], defeated: true })
+    store().setBoss({ name: 'Boss', hp: [1], maxHp: [1], harm: 1, defeated: false })
+    store().setBoss({ name: 'Boss', hp: [0], maxHp: [1], harm: 1, defeated: true })
     store().endRun(40)
     resetComboRuntime()
     expect(store().runMode).toMatchObject({ mode: mode.mode, stage: 1 })

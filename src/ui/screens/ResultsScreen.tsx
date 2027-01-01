@@ -76,7 +76,7 @@ function snapshotRun() {
     secondsLeft: secondsLeft(s.timeRemaining, s.runMode),
     chainLostAt: s.chainLostAt,
     bossBeaten: s.bossSeconds !== null,
-    bossLeft: s.boss && !s.boss.defeated ? s.boss.name : null,
+    bossLeft: s.boss && !s.boss.defeated ? s.boss : null,
     /** A save's first finished ride (#2969): the star, the score and one thing to try. What it won is saved, and hangs on the level select. */
     first: countsForCampaign(s.runMode) && dareScore(s.runMode) === undefined && Object.keys(s.savedScores).length === 0,
     previousBest: best?.score ?? 0,
