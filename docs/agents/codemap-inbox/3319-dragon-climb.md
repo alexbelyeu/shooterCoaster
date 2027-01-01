@@ -1,0 +1,2 @@
+- `src/levels/environments/biomes/volcanic/dragon.ts`: `HIPS`, paler than the skull and 70 long, stays over the rails for two seconds, which changes an upright phone's picture at 8-10 s without a flicker spike; 40 long or in `BONE` it held one picture past 4.5 s (#3319).
+- `src/levels/environments/biomes/volcanic/ashGlow.ts`: `dayGlowLevel` lights the same ash band by day, from the climb (3.5 s) until the car is out of the mountain (27.5 s); it breaks up a sideways phone's climb, and its fade an upright phone's straight to the golem king (#3306, #3319).

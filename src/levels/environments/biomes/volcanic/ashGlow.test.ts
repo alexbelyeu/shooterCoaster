@@ -1,12 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { ashBand, ashGlowLevel, ashLight } from './ashGlow'
+import { ashBand, ashGlowLevel, ashLight, dayGlowLevel } from './ashGlow'
 
-describe('the ash lit from below (level5 by night, #3244)', () => {
-  it('lights the sky from 32 to 56 s, brighter once the Titan is up, and never blinks', () => {
+describe('the ash lit from below (level5, #3244)', () => {
+  it('by night lights the sky from 32 to 56 s, brighter once the Titan is up, and never blinks', () => {
     expect(ashGlowLevel(29)).toBe(0)
     for (let t = 32; t <= 56; t += 0.1) expect(ashGlowLevel(t)).toBeGreaterThan(0.25)
     for (let t = 42; t <= 56; t++) expect(ashGlowLevel(t)).toBe(1)
     for (let t = 28; t < 60; t += 0.1) expect(Math.abs(ashGlowLevel(t + 0.1) - ashGlowLevel(t))).toBeLessThan(0.1)
+  })
+
+  it('by day reddens behind the climb, dims once the car is out of the mountain, and never blinks', () => {
+    for (const t of [0, 3, 28, 60]) expect(dayGlowLevel(t)).toBe(0)
+    for (let t = 8; t <= 24; t++) expect(dayGlowLevel(t)).toBe(1)
+    for (let t = 0; t < 30; t += 0.1) expect(Math.abs(dayGlowLevel(t + 0.1) - dayGlowLevel(t))).toBeLessThan(0.1)
   })
 
   it('is lit from below, all the way round, and black at its top edge', () => {
