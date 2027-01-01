@@ -38,7 +38,7 @@ export const level8: LevelConfig = {
   message: 'You cleared Jungle Ruins!',
   nextLevel: 'level9',
   champion: true,
-  // Overgrowth (#1415): creepers across the rails in the cut and the east valley; shoot the knot or the car is snagged.
+  // Overgrowth (#1415): creepers across the rails in the cut and either side of the falls; shoot the knot or the car is snagged.
   // Shut the falls (#1416): shoot the sluice gate's glyph and the car rides behind dry falls into a shrine of masks.
   // The rope bridge (#1417) beside the jump, which its `bridge` wave crosses.
   mechanics: { overgrowth: true, sluice: true, ropeBridge: true, encore: true },
@@ -60,7 +60,7 @@ export const level8: LevelConfig = {
   // (31 s) and into the boss's tell (33 s, on the rider's look: the giants and the cloister hide a V there). Between them, for the seconds an upright phone
   // or an iPad had nothing (#3239, #3266): five over the rails in the cut (15 to 17 s), two out of the door (25 s), one before the bridge (27 s), two far off past it (29 s, further than its
   // ropes: nearer birds draw the fire off them), two as the car comes off it (32 s) and two for the turn before the cloister (33 s). Nothing nearer than the champion
-  // (31 to 34.6 s) may be in view before he falls: a bird in front takes the hits that beat him. Then columns over the rails round the helix and through the cloister
+  // (29 to 34 s, ~100 off) may be in view before he falls: a bird in front takes the hits that beat him, so the one of 27 s is near enough to be passed by then (#3348). Then columns over the rails round the helix and through the cloister
   // (`gallery`, 34 to 36 s) with snapjaws beside them (35 and 36 s, `HELIX_SNAPJAWS` and `WALL_SNAPJAWS`), and birds along the look's sweep past it, each in view for
   // a second or less (37 to 39 s). On a desktop the 38 s row is nearer than his chest glyphs and takes the first ~1 s of hits off them, which times the fight:
   // two birds more there lose the rider a window, 2 s; two fewer beat him 2 s early. At most 4 a second may come before 34 s, so the extras before it came off The Flock, the crest's two waves and the waves of 31 and 33 s.
@@ -101,13 +101,13 @@ export const level8: LevelConfig = {
   }), [[19], LATE_SNAPJAWS], [[20, 22], { ...PASSAGE_SPIDERS, count: 1 }],
     [[1], diamond(0.6, 400, 80, 70)], [[8], diamond(0.6, 220, 0, 40)], [[25], gallery(200, 2, 2)],
     [[32], row(2, 1, 250, 50, 60)],
-    [[34], gallery(240, 3)], [[34], one(450, 400, 85)], [[35], gallery(170, 2)], [[35], one(520, 240, 80)], [[35], gallery(240, 1)], [[36], gallery(240, 4, 1.8)],
+    [[34], gallery(240, 3)], [[34], one(450, 400, 85)], [[35], gallery(170, 2)], [[35], one(520, 240, 80)], [[35], gallery(240, 1)], [[36], gallery(240, 3, 1.8)], [[36], gallery(160, 1)],
     [[37], one(600, 130, 50)], [[37], one(600, 270, 50)], [[37], one(300, 390, 185)], [[37], one(300, 530, 185)], [[37], one(90, 610, 165)], [[38], row(4, 1.5, 315, 685, 260)],
     [[39], one(990, 530, 280)], [[39], one(990, 720, 300)],
     [[40], row(2, -1.6, 1090, -75, 290)], [[41], row(2, 1.1, 1000, 330, 290)], [[42, 53], FIGHT_TOUCANS], [[45], one(1300, -500, 200)], [[45], one(1300, 500, 200)], [[47], { ...FIGHT_TOUCANS, count: 3 }],
     [[4], FLOCK_LEAD], [[12], DROP_TOUCANS], [[35, 36], HELIX_SNAPJAWS], [[36], WALL_SNAPJAWS],
     // #3266, last in the list: enemies are dealt from one random stream in its order, so a wave put in higher up moves every bird after it.
-    [[16, 17], gallery(240, 2)], [[15], gallery(240, 1)], [[29], row(2, 1, 600, -200, 180)], [[27], gallery(240, 1)], [[33], one(450, 200, 160)], [[33], one(150, -200, 180)]),
+    [[16, 17], gallery(240, 2)], [[15], gallery(240, 1)], [[29], row(2, 1, 900, -200, 180)], [[27], gallery(180, 1)], [[33], one(240, 240, 70)], [[33], one(150, -200, 180)]),
   starThresholds: STAR_SHARES,
   // Fewer far trees than before #1193, #1418, #2771 and #3019: the triangles went to the undergrowth, the giants by the rails, the Bloom's nave and The Flock's lead.
   environment: { treeCount: 260 },

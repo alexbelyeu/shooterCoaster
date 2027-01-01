@@ -6,7 +6,7 @@ import StaticInstances from '@/levels/environments/shared/StaticInstances'
 import { mergePainted, painted, paintedBox } from '@/levels/environments/shared/paintedParts'
 import { yawScaleMatrix } from '@/levels/environments/shared/yawScaleMatrix'
 import { createRng } from '@/utils/rng'
-import { bigLeaves, colonnade, grove, headsByTheRide, onTemple, PATH_COLUMNS, undergrowth, vineGates } from './jungleLayout'
+import { bigLeaves, colonnade, grove, headsByTheRide, hidesRope, onTemple, PATH_COLUMNS, undergrowth, vineGates } from './jungleLayout'
 import { fallenGiant } from './fallenGiant'
 import { stranglerFig } from './stranglerFig'
 import { withLeafShade } from './jungleShaders'
@@ -69,7 +69,7 @@ export default function JungleDecorations({ groundFn, track }: BiomeDecorationsP
     const bigFerns = big.filter((_, i) => i % 4)
     const spin = () => rng() * Math.PI * 2
     const giants = [
-      ...u.giants.map((p) => yawScaleMatrix({ x: p.x, y: p.y - 2, z: p.z }, spin(), 55 + rng() * 35)),
+      ...u.giants.map((p) => yawScaleMatrix({ x: p.x, y: p.y - 2, z: p.z }, spin(), 55 + rng() * 35)).filter((_, i) => !hidesRope(u.giants[i])),
       ...[...gates.flatMap((g) => g.giants), ...grove(track, groundFn)].map((p) => yawScaleMatrix(p, p.yaw, p.scale)),
     ]
     const [leaves, fronds] = [false, true].map((leaflets) => withLeafShade(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }), leaflets))

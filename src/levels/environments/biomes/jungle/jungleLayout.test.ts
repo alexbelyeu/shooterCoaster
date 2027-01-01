@@ -4,7 +4,9 @@ import { buildArcTable } from '@/track/arcLength'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { rideModel, rideProfile } from '@/track/ridePhysics'
 import { PROFILE_RATE } from '@/track/ridePhysics.hot'
+import { withDarkSections, withTunnels } from '@/track/setPieces'
 import { getTrackDimensions } from '@/track/trackDimensions'
+import { drawnTerrain } from '@/utils/thinTerrain'
 import { createHeightFunction, onTerraces, sampleTrackPath, type Terrace } from '@/utils/terrainNoise'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { FALLS_SITE, RAVINE, RIDE_EYE, TEMPLE, TEMPLE_SITE, TEMPLE_PASSAGE } from './config'
@@ -19,6 +21,7 @@ import {
   fireflyCount,
   godRays,
   headsByTheRide,
+  hidesRope,
   mistBanks,
   onTemple,
   OPENING_MIN_DIST,
@@ -149,6 +152,13 @@ describe('the undergrowth', () => {
       expect(by(u.saplings, 60), `saplings at ${s}`).toBeGreaterThan(0)
     }
   })
+})
+
+it("clears the one giant that hides the rope bridge's east rope, where the level lays them: round its dark passage, on the ground as drawn (#3348)", () => {
+  const { track } = shippedLevel('level8')
+  const laid = withDarkSections(withTunnels(table, track.tunnels, getTrackDimensions(track).trackScale), track.darkSections)
+  const drawn = drawnTerrain('jungle', groundFn, sampleTrackPath((t) => curve.getPointAt(t))).surface
+  expect(undergrowth(laid, drawn).giants.filter(hidesRope)).toHaveLength(1)
 })
 
 describe('vine gates', () => {

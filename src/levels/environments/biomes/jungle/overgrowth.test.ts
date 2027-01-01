@@ -23,7 +23,7 @@ const profile = rideProfile(table, speeds, 60)
 const tAt = (s: number) => tAtLoopDistance(table, riddenBetween(profile, 0, s))
 
 describe("level 8's Overgrowth (#1415)", () => {
-  it('grows its creepers in the valleys: none in the dark passage, behind the falls, in a mechanic, on the helix or in the fight', () => {
+  it('grows its creepers in the cut, before the falls and after them: none in the dark passage, behind the falls, in a mechanic, on the helix or in the fight', () => {
     expect(creepers).toHaveLength(CREEPER_SECONDS.length)
     const [inAt, outAt] = curtainCrossings(table).map((c) => table.t[c.index])
     const dark = track.darkSections![0]
@@ -35,7 +35,8 @@ describe("level 8's Overgrowth (#1415)", () => {
       expect(c.knotT).toBeLessThan(helix)
     }
     expect(creepers.filter((c) => c.knotT < dark.from)).toHaveLength(3)
-    expect(creepers.filter((c) => c.knotT > outAt)).toHaveLength(2)
+    expect(creepers.filter((c) => c.knotT > dark.to && c.knotT < inAt)).toHaveLength(1)
+    expect(creepers.filter((c) => c.knotT > outAt)).toHaveLength(1)
     expect(CREEPER_SECONDS[CREEPER_SECONDS.length - 1] + SNAG_DRAG.cap).toBeLessThan(level.boss!.at)
   })
 
