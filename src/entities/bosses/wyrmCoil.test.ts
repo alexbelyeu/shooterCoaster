@@ -4,10 +4,11 @@ import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { withCoil } from '@/track/setPieces'
 import { MINE_LEVEL_TRACK } from '@/levels/environments/biomes/mine/mineLevel'
 import { BASE_VERTICAL_FOV, fovForAspect } from '@/track/cameraFov.hot'
+import { RUN_SECONDS } from '@/levels/pacing'
 import { MINE_WYRM } from './bossSpecs'
 import { COIL_CAR, COIL_REACH, WYRM_COIL, buildCoil, type CoilFrame } from './wyrmCoil'
 import {
-  COIL_BEATS, COIL_HEAD, COIL_LUNGE, COIL_PULSE, COIL_RISE, COIL_SLACK, beatOpen, coilAngle, coilFrame, coilPoint, coilPose, coilSegmentS, headDrop, headPose, heartInView,
+  COIL_BEATS, COIL_HEAD, COIL_LUNGE, COIL_PULSE, COIL_RISE, COIL_SLACK, COIL_TIRES, beatOpen, coilAngle, coilFrame, coilHarm, coilPoint, coilPose, coilSegmentS, headDrop, headPose, heartInView,
   pulseBetween, pulseTell, type CoilPose,
 } from './wyrmCoil.hot'
 
@@ -148,6 +149,26 @@ describe('the Wyrm coil (#1414)', () => {
       expect(phases).toEqual(COIL_BEATS.map((b) => (b.heart ? ['heart'] : ['back', 'back'])))
       expect(new Set(MINE_WYRM.weakPoints.map((w) => w.phase)).size).toBe(COIL_BEATS.length + 1)
       for (let i = 1; i < COIL_BEATS.length; i++) expect([beatOpen(i, 0), beatOpen(i, 0.95)]).toEqual([false, true])
+    })
+
+    it('all fall to one hit a second before the run ends, each at its full hits to a rider at two (#3359)', () => {
+      /** Seconds into the Coil its last heart breaks, the first shot `first` s into it. */
+      const beaten = (every: number, first: number) => {
+        let at = 0
+        let t = first
+        for (let beat = 0; beat < COIL_BEATS.length; beat++) {
+          for (const w of MINE_WYRM.weakPoints.filter((w) => w.phase === beat + 1)) {
+            for (let hp = w.hp; hp > 0; t += every) {
+              if (beatOpen(beat, t - at)) hp -= coilHarm(t)
+            }
+          }
+          at = t - every
+        }
+        return at
+      }
+      // The Coil closes at 42.5 s for a rider at one hit a second.
+      for (const first of [0.1, 0.5, 0.9]) expect(42.5 + beaten(1, first), `from ${first} s`).toBeLessThan(RUN_SECONDS - 1)
+      expect(beaten(0.5, 0.1)).toBeLessThan(COIL_TIRES.fromS)
     })
 
     it('hold each heart in the middle 60% of the view, on the side the lunge did not go', () => {

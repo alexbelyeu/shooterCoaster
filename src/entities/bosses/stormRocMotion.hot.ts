@@ -327,6 +327,14 @@ export function chestOpen(c: CarryState, rockOut: boolean, night = false, pressi
   return c.stage === 'grab' || (c.stage === 'hold' && (!(night && rockOut) || pressing)) || (c.stage === 'after' && (!rockOut || pressing))
 }
 
+/** From `fromS` into the fight a shot takes `harm` off it: only a rider slower than two hits a second is still fighting then (#3359). */
+export const ROC_TIRES = { fromS: 13.5, harm: 2 } as const
+
+/** What a shot takes off it `age` s into the fight. */
+export function rocHarm(age: number): number {
+  return age < ROC_TIRES.fromS ? 1 : ROC_TIRES.harm
+}
+
 /** The shortest fall, and the longest: one rock serves the carry, so a drop must land before the next grab starts. */
 export const ROCK_FALL_MIN_S = 0.4
 export const ROCK_FALL_MAX_S = ROC_CARRY.period - ROC_CARRY.grabS - ROC_CARRY.holdS - 0.05

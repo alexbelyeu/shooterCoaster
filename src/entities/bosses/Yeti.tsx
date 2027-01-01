@@ -22,7 +22,7 @@ import {
 import { approachAngle, inWindow, timeToWindow, windowAmount, windowCycle } from './bossCycle.hot'
 import {
   SLAB_STAND, YETI_BOARD_BY_S, YETI_FRAME, YETI_LEAP, YETI_RISE, YETI_SLAB, YETI_STAND, YETI_STANDS, YETI_LAST_ROAR, YETI_REEL_S, YETI_ROAR, YETI_NIGHT, YETI_THROW, YETI_WARNING, YETI_FLURRY, YETI_GUST, THROW_S,
-  chestRetracted, elbowPose, fistPose, flurryBall, flurryT, flurryThrowT, leapAt, frameCeiling, openingRoarT, ridgeFit, opensWithThrow, packedFist, riseOffset, slabPose, throwArmAlive, throwSwing, type Leap,
+  chestHarm, chestRetracted, elbowPose, fistPose, flurryBall, flurryT, flurryThrowT, leapAt, frameCeiling, openingRoarT, ridgeFit, opensWithThrow, packedFist, riseOffset, slabPose, throwArmAlive, throwSwing, type Leap,
 } from './yetiMotion.hot'
 import type { Point3 } from '@/utils/vec3'
 import { THROWING } from '@/entities/enemies/bruteThrow.hot'
@@ -249,7 +249,8 @@ export default function Yeti(props: BossProps) {
       }
     }
 
-    const move = ({ root, parts, state, dt, age, sinceDefeat, retract, forfeit, scaleHits, night }: BossFrame) => {
+    const move = (frame: BossFrame) => {
+      const { root, parts, state, dt, age, sinceDefeat, retract, forfeit, scaleHits, night } = frame
       const limbs = limbsRef.current
       const cars = carsRef.current
       const lumps = lumpsRef.current
@@ -285,6 +286,7 @@ export default function Yeti(props: BossProps) {
         shake(RISE_TRAUMA)
       }
       const boarding = boardAt >= 0
+      frame.harm = chestHarm(boardAt)
       if (boarding && !landed && age - boardAt >= YETI_BOARD.boundS) {
         landed = true
         landedAt = age
