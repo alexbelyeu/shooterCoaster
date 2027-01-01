@@ -248,7 +248,7 @@ Vocabulary:
   `big-sneeze` (a champion every hit claps more chalk on, his nose swelling, till he sneezes himself off: level 6's chalk bag rat, #2655),
   `glass-belly` (a champion who eats every shot: his glass belly fills with their light till he bursts: level 7's street sweeper, #2655),
   `spun-weathercock` (a champion on a pivot that every hit spins faster, till he screws himself up into the sky: level 9's weathercock, #2655),
-  `caked-sun` (a champion carrying the sun under a crust, each hit knocking a slab off and letting more light out: level 2's sun scarab, #2655),
+  `caked-sun` (a champion carrying the sun under a crust, each hit knocking a slab off and letting more light out, who sinks and raises his wings over the sky for a slow shot: level 2's sun scarab, #2655, #3276),
   `unrolling-tongue` (a champion with his tongue rolled up: every hit unrolls more of it, till it takes the toucans round him: level 8's frog, #2655),
   `thin-ice` (a champion too fat for his floe: every hit snaps a block off it, till he sits on nothing: level 4's walrus, #2655),
   `drop-the-king` (shoot the bearers from under a throne and it tips, then falls: level 5's golem king, #2648),
