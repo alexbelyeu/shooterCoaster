@@ -1,2 +1,0 @@
-- `src/ui/hud/Showstopper.tsx`: the how-to board hangs under the score, not top centre: bosses and champions come in there. On an upright phone with a boss it is the small board low by the rocket (`.hud:has(.hud-boss)` in `HUD.css`); sideways phones get the small board too (#3296).
-- `src/ui/hud/showstopperHint.ts`: the board is down for a boss's first 3 s (`ENTRANCE_MS`, `entranceLeftMs`; `showstopperHint.test.ts`), even one already up as he arrives; then it hangs once in his fight if one is loaded and unfired (#3296).

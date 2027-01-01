@@ -1,1 +1,0 @@
-- `src/entities/bosses/scorpionMotion.hot.ts`: by night the green light of the Giant Scorpion's broken tail (`tailGlow`) ebbs to nothing and swells back every `VENOM_EBB_S` (`venomEbb`, counted in `GiantScorpion.tsx` from when it comes up), so a beginner on a phone who never gets him to burrow isn't held under one green sky for 6.8 s (#3300; `scorpionMotion.test.ts`).

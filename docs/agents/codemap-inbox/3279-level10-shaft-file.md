@@ -1,1 +1,0 @@
-- `src/levels/configs/level10.ts`: the four bats at the shaft's foot (6 s, #3279) hang on the rails so a beginner (one hit a second) has one at 9.1 s, the last shot that keeps the chain until the miners; further ahead or tighter in file leaves one or none there. Three in the frame at 9 s, pinned in `levelPlacement.test.ts`.

@@ -161,6 +161,8 @@ export const MEDUSA_CRANE = {
    */
   lungeAt: [2.8, 5.8],
   lunge: 130,
+  /** By night, over a rider still on her side snakes: seconds of her fight at which she prowls to the left of the view, then the right, then stops (#3299). */
+  prowlAt: [12, 14.6, 17.5],
 } as const
 
 /**

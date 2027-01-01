@@ -1,2 +1,0 @@
-- `src/levels/configs/level7.ts`: `GAP_FILLERS`' two `lookSpot`s, sent at 16 s and 19 s, fill the desktop's 20-22 s before the highway's deck; a drone sent at 20 s or later shows only from ~22 s (#3254).
-- `src/levels/configs/level7.ts`: take no drone from the waves of 33-35 s but the one that hung at `230, 300, 20`: they fill an upright phone's 34-37 s; the filler sent at 38 s keeps desktop seed 42 from a 0.7 s gap as the Helicopter comes (#3254).
