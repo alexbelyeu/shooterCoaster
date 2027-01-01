@@ -175,6 +175,8 @@ interface GameState {
   combo: ComboState
   /** A Showstopper is loaded (#2353): the chain loads one (`combat/showstopper.ts`), and it stays through a lost chain until fired. */
   showstopper: boolean
+  /** The last moment of the ride its how-to line was up for in full (`ui/hud/showstopperHint.ts`); here, as the HUD unmounts in a pause (#3282). */
+  showstopperTold: number
   /** Call before `addScore`, so the kill scores at the tier it reaches. */
   registerKill: () => void
   /** A hit that feeds the chain without a kill (a jelly's charging hit, #2073): counts in the combo, not in `kills`. */
@@ -363,6 +365,7 @@ const FRESH_RUN = {
   bestCombo: 0,
   combo: NO_COMBO,
   showstopper: false,
+  showstopperTold: 0,
   timeScale: 1,
   frenzy: 'off',
   boss: null,
