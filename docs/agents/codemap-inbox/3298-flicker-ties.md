@@ -1,3 +1,0 @@
-- `src/testing/nearerTarget.ts`: the model player's order of targets: nearest first, two equally far by id, so a run doesn't part between two Chrome versions on a float's last bit (#3298, `nearerTarget.test.ts`).
-- `scripts/flicker.mjs`: `most` is the spikes another browser could count (`FLICKER_EDGE`); `flickerSummary` names it when it is over the ceiling (#3298).
-- `src/levels/environments/biomes/volcanic/dragon.ts`: `RIB` colours the bones the car passes close under (ribs, wing, hips, tail) darker than the skull's `BONE`: pale, each flashed the top of the screen (#3298).

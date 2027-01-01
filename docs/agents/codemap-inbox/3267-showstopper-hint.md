@@ -1,3 +1,0 @@
-- `src/ui/hud/showstopperHint.ts`: the Showstopper's how-to line hangs as one loads and again as the boss arrives (`hintMoment`, `hintUp`; `showstopperHint.test.ts`), on every ride until one is fired (`showstopperFired` in the settings store, #3267). Replaces `watchShowstopperHint` and `showstopperHintSeen` (#2410).
-- `src/ui/hud/Showstopper.tsx`: the how-to line is a board (`.hud-showstopper-hint`) in the small wave lines' place, top centre, no longer over the rocket; it isn't mounted while it waits, so trick calls no longer keep a place clear for it (#3267).
-- `src/ui/hud/callStage.ts`: the Showstopper's how-to line is up alone on every ride, not only a first one; a trick made under it pays without its call (`src/effects/killPopup.ts`, #3267).

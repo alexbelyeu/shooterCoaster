@@ -1,1 +1,0 @@
-- `src/ui/screens/PauseScreen.css`: on every phone held sideways (landscape, up to 520 px tall) a stage's or turn's line (`.pause-stage`) and the score each have their own row; upright under 360 px wide the title is 2rem. `widestPauseCard` in `e2e/steps/pause.mjs` measures all ten names with the stars and the longest turn line (#3252).

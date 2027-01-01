@@ -1,1 +1,0 @@
-- `scripts/bundleBudgets.mjs`: `recorderFailures`, why `check:bundle` may not leave the `?perf=1` recorder's chunk (`RECORDER_CHUNK`, `startPerfRecorder-*.js`) out of the shared and total figures: index.html loads it, or a chunk a player can download imports it statically (`bundleBudgets.test.ts`, #3214).
