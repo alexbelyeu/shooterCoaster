@@ -329,8 +329,8 @@ on. (Until #925 it counted `stats().onScreenEnemies`, every live enemy whose cen
 the gym's ride with stretches where every enemy was behind a wall or a speck across the hall.) Pure `pacingMetric.mjs` (`pacingMetric.test.ts`) turns that into `noTargetShare` (share of
 the run with nothing on screen) and the gaps (`longestGapSeconds`, `longestGap` with its start time and track fraction,
 `gaps` of 1 s or more); the first 2 s after GO and the boss tell are meant to be empty, so they count neither way and end a
-gap. It prints one line per level (`level2 pacing: no target 7% of 60 s, longest gap 2.0 s at 4 s (track 0.03)`), a fingerprint of the run's
-first 20 s (`pacingFingerprint`, #2527: compare two job logs' lines to find the step where one seed's runs part) and
+gap. It prints one line per level (`level2 pacing: no target 7% of 60 s, longest gap 2.0 s at 4 s (track 0.03)`), a fingerprint of the
+run (`pacingFingerprint`, #2527, a step at a time to 20 s, then a hash every 5 s: compare two job logs' lines to find the step where one seed's runs part) and
 writes `e2e-results/pacing.json`: those metrics per level plus a `timeline`, one row a level second (`t`, fewest and most
 targets on screen `min` / `max`, `track`, `waveTell`, `bossTell`, `bunch`: the most in one aim-assist circle; in a boss fight `bossPhase` and `bossParts`, the phase's standing weak points as `id hp verdict`, the verdict `shootable` / `offscreen` / `tiny` / `occluded` / `retracted` / `unregistered`, from `sight().boss`, #1273), which is where to look for where a gap or a bunch is; a run that fails with its boss standing also prints the fight to the log, a line each time its phase or a weak point changes (`bossTrace`). Each step gets a
 wall-clock deadline (#535): a step still held after the frame deadline (`--seconds` × 4 s; the first step the level's 60 s
@@ -364,6 +364,11 @@ the ride review counts its own run the same way, #2079): a region of the 8×6 gr
 Probes taken while the encore (#2686) is up are left out, as every other pacing measure leaves it out. The line ends `level8 flicker: worst 9 / ceiling 9 (bottom 4/8, first at 14.1 s)` (`— over` past it),
 `pacing.json` keeps each level's `flicker` regions, and a level with a region over its `pacing.flickerSpikesMax` fails naming the
 region and its first three spike times (`flickerProblems`); `flickerKnownOver: "#<open issue>"` warns instead (`flickerGate`).
+**Flicker, local against CI** (#3298): the runner's speed does not move this count, the browser did. CI runs Chrome 145, a session's image a newer one (159 in Jan 2027), and a `sin`
+another Chrome rounds differently parted level 5's run at 28.5 s: two of the champion's bearers stand exactly as far from the rider, and the last bit of a
+float said which took the shot. The model player now breaks such ties by id (`src/testing/nearerTarget.ts`), and the run is the same in both. What is left is under 0.5 of a region's mean luma, so a spike that near a line
+of the rule can count in one browser and not the other (`FLICKER_EDGE`): the line ends `; another Chrome could read 10 (top 2/8)` when that could break the ceiling. To read what CI reads, run the step with
+`SC_CHROME="$(scripts/ensure-browser.sh --match-ci)"`; compare the two `fingerprint` lines first.
 **Boss chain** (#2170, #2182): each sample keeps the run's `combo` and `comboLapses`, and a 2×+ chain that lapses with the boss active or beaten (#2253) fails
 (`level9 lost a 40-link chain at 43.5 s with the boss active`, `chainLosses` / `bossChainProblems`); `pacing.chainKnownOver: "#<open issue>"` warns
 instead (`bossChainGate`). The model player keeps its chain as a player would: once two more hits no longer fit in the window, an open boss
