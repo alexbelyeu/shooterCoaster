@@ -429,6 +429,7 @@
   .settings-group:last-child > .settings-row:last-child {
     position: relative;
     z-index: 1;
+    margin-top: 5px; /* clear of the foot of Clear local data's plate */
     background: var(--fair-oxblood);
   }
 }
