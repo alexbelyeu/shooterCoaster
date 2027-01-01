@@ -76,9 +76,11 @@ export const level9: LevelConfig = {
     [[17], kitesAhead(2)], [[18], kitesAhead(2)], [[32], kitesAhead(1, 900, 0, 75)], [[18], kitesAhead(3, 450, 0, 100)],
     // An upright phone's view down the helix to the Fortress (#2694), the first three off the look, where the helix turns to; the far pair stays under the fight's own, so they never bunch.
     // One far kite at 32 s and one at 36 s outlast the near ones, so a phone has something at 34.3 and 38.3 s (#3307)
-    [[35], kitesAhead(3, 500, -300, 0)], [[36], kitesAhead(1, 900, 0, 75)], [[36], kitesAhead(3, 500, 0, 150)],
-    [[37], kitesAhead(3)],
-    [[39], fortressPair(-450)],
+    [[35], kitesAhead(3, 500, -300, 0)], [[36], kitesAhead(1, 900, 0, 75)], [[36], kitesAhead(2, 500, 0, 150)],
+    [[37], kitesAhead(2)],
+    [[39], { ...fortressPair(-450), count: 1 }],
+    // Above the core and nearer than the Fortress's beams, which hide every other kite once it fills the view: a beginner had only the core to shoot (#3334).
+    [[50, 54, 57], kitesAhead(1, 180, 50, 90)],
     [[44, 48], { ...fortressPair(-340, 3), releasedBy: 'fortress:launch' }],
     [[41], { ...fortressPair(360), releasedBy: 'fortress:wing-gem-r' }],
     [[41], { ...fortressPair(-220), releasedBy: 'fortress:wing-gem-l' }]),

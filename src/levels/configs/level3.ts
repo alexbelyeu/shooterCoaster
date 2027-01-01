@@ -27,7 +27,10 @@ function jellyColumn(side: number, ahead = 200, up = 24, count = 3, formationSpr
 const jellyInGrip = (count: number, side: number, up: number): PacedWave =>
   ({ ...jellyfishLine(count, 1.5), formationOrigin: { ahead: 250, side, up, onLook: true } })
 
-/** Along the look from the corkscrew up to the Kraken, not by the rails, which leave an upright phone's frame there; jellies singly, so shots are free for his pads (#3142). */
+/**
+ * Along the look from the corkscrew up to the Kraken, not by the rails, which leave an upright phone's frame there; jellies singly, so shots are free for his pads (#3142).
+ * And one over the first crest, where that phone sees neither jelly line (#3334).
+ */
 const JELLY_AHEAD = onLook('jellyfish', 'line', 1.5, 1, 450, 0, 10)
 const fishAhead = (count: number): PacedWave => onLook('flyingFish', 'line', 1, count, 450, 0, 0)
 
@@ -100,7 +103,7 @@ export const level3: LevelConfig = {
       // left charging then draw the shots the Kraken needs before its eye leaves the view (~52 s).
       // Fish with the first jellies, out in front of the station: a jelly pops on its third shot or just under a second after its last (#3070), so the ride's first shot would pop nothing at once (#2297).
       { ...jellyColumn(-34), weight: 0.01, waveLabel: 'Into the Deep!' }, { ...flyingFish(4, 1.99), ...over(450, 0, 0, 2) }, jellyColumn(34), jellyColumn(-34), jellyColumn(34),
-      jellyfishLine(3, 7), jellyfishLine(3, 7, -1, 1),
+      jellyfishLine(2, 7), jellyfishLine(3, 7, -1, 1),
       shoal(5, 1, 1.5, 'Sharks!'), shoal(4, -1), shoal(4), shoal(3, -1), shoal(4), shoal(4, -1), FISH_SHOAL,
       jellyfishLine(3, 8, 1, 1.5, 'Jellyfish Bloom!'), jellyfishLine(3, 8, 1, 1.5), SURFERS, flyingFish(5, 2),
       jellyfishLine(3, 8, 1, 1), { ...jellyColumn(40, 450, 10, 3, 4), weight: 1 }, shoal(3, 1, 2), { ...ROLL_JELLIES, weight: 1 }, shoal(4),
@@ -111,7 +114,7 @@ export const level3: LevelConfig = {
     // A pair over the sea, one in his grip as the car goes under (nothing was in view there till his eye came round, #2514), one under
     // the sea below the rails, where the rider looks from 47 s, and one beside his eye as the car climbs out. The 35 s fish
     // are listed last so the fight's waves keep their seeded slots.
-  }), [[33, 34, 35], JELLY_AHEAD], [[36], fishAhead(3)], [[41], jellyColumn(50, 400, 10, 2, 4)], [[43], jellyInGrip(2, 0, 10)], [[45], jellyColumn(35, 280, -44, 2, 1)], [[47], jellyInGrip(1, 40, 40)], [[35], fishAhead(3)]),
+  }), [[8, 33, 34, 35], JELLY_AHEAD], [[36], fishAhead(3)], [[41], jellyColumn(50, 400, 10, 2, 4)], [[43], jellyInGrip(2, 0, 10)], [[45], jellyColumn(35, 280, -44, 2, 1)], [[47], jellyInGrip(1, 40, 40)], [[35], fishAhead(3)]),
   champion: true,
   starThresholds: STAR_SHARES,
   environment: { hasWater: true },

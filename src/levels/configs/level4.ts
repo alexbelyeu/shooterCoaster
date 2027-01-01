@@ -20,14 +20,16 @@ const skuaFile = (count: number, ahead: number, side: number, up: number, format
  * nearer than its fists for 8 s, and a player at 2 hits a second never beat it.
  */
 const YETI_LEAD_SKUA = onLook('skua', 'ring', 1, 1, 1300, 0, 250)
-const YETI_SKUAS: PacedWave = skuas({ count: 3, ...over(1500, 0, 250, 3) })
-/** Once those are shot, before the clingers land (#3243). */
+const YETI_SKUAS: PacedWave = skuas({ count: 2, ...over(1500, 0, 250, 3) })
+/** Once those are shot, before the clingers land (#3243), and as a beginner's last clinger goes (#3334). */
 const LATE_YETI_SKUA = onLook('skua', 'ring', 1, 1, 1100, 0, 260)
 /** Over its shoulder at 55-57 s, where a beginner, who has not beaten it, had only its chest to shoot (#3301). */
 const LAST_YETI_SKUAS = onLook('skua', 'ring', 1.5, 2, 800, 0, 260)
 
 /** Off the frozen wave's crest at 8-10 s, where an iPad had one skua or none (#3243). */
-const CREST_SKUAS = onLook('skua', 'ring', 1.5, 3, 700, 0, 130)
+const CREST_SKUAS = onLook('skua', 'ring', 1.5, 2, 700, 0, 130)
+/** At 11 s, when those have passed overhead and the ice cave still hides what is past it: a beginner on a sideways phone lost a first chain there (#3334). */
+const CREST_LAST_SKUA = onLook('skua', 'ring', 1, 1, 600, 0, 110)
 
 /** On the ridge's left turn at 31.6 s, between two rings an iPad sees neither of (#3120). */
 const TURN_SKUAS = onLook('skua', 'ring', 1, 2, 400, 90, 40)
@@ -145,7 +147,7 @@ export const level4: LevelConfig = {
     boss: 'yeti',
   }),
   // Throws allies (#1609): snowmen among the brutes, arriving with them, for them to hurl at the car (`bruteThrow.hot.ts`).
-  [[33], { type: 'snowman', count: 8, formation: 'line', formationSpread: 3 }], [[10], CAVE_MOUTH_SKUAS], [[6], CREST_SKUAS], [[13], CAVE_EXIT_SKUA], [[17], CAVE_SKUA], [[20], DIP_SKUAS], [[29], TURN_SKUA], [[30], TURN_SKUAS], [[30], NEXT_TURN_SKUAS], [[33], HELIX_SKUA], [[34], NEXT_HELIX_SKUA], [[36], VALLEY_SKUAS], [[36], VALLEY_LOOK_SKUAS], [[38, 40], YETI_LEAD_SKUA], [[41], YETI_SKUAS], [[46], LATE_YETI_SKUA], [[47], YETI_CLINGERS], [[53], LAST_YETI_SKUAS]),
+  [[33], { type: 'snowman', count: 8, formation: 'line', formationSpread: 3 }], [[10], CAVE_MOUTH_SKUAS], [[6], CREST_SKUAS], [[9], CREST_LAST_SKUA], [[13], CAVE_EXIT_SKUA], [[17], CAVE_SKUA], [[20], DIP_SKUAS], [[29], TURN_SKUA], [[30], TURN_SKUAS], [[30], NEXT_TURN_SKUAS], [[33], HELIX_SKUA], [[34], NEXT_HELIX_SKUA], [[36], VALLEY_SKUAS], [[36], VALLEY_LOOK_SKUAS], [[38, 40], YETI_LEAD_SKUA], [[41], YETI_SKUAS], [[46, 50], LATE_YETI_SKUA], [[47], YETI_CLINGERS], [[53], LAST_YETI_SKUAS]),
   champion: true,
   starThresholds: STAR_SHARES,
   // Big dark snowballs against the snow; Flash Freeze (#1381): its kills stand as ice that stops a shot.
