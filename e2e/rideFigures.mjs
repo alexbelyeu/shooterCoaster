@@ -1,6 +1,11 @@
 /** The ride figures an upright phone is judged on (#2288), the same for the nightly's phone report and the review's desktop / phone table. */
+import { devices } from 'playwright'
 
+/** The phone with the game full screen, as an installed app has it. */
 export const PHONE_SIZE = '390x844'
+/** The same phone in Safari, whose bars take the rest (#3326): what someone who opens a link gets, upright and sideways. */
+export const BROWSER_PHONE = devices['iPhone 13'].viewport
+export const BROWSER_PHONE_SIDE = devices['iPhone 13 landscape'].viewport
 
 /**
  * The boss's open weak points and how near the view's centre the nearest on screen is (NDC, the larger axis; null when none is),

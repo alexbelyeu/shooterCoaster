@@ -1,0 +1,2 @@
+- `e2e/rideFigures.mjs`: `BROWSER_PHONE` (390x664) and `BROWSER_PHONE_SIDE` (750x342) are the phone in Safari, bars on screen, read from Playwright's iPhone 13 descriptors; the ride review's `--phone-browser` / `--phone-browser-side` (`scripts/reviewRun.mjs` `DEVICES`) and the `mobileMenus` step's boss bar, pause card and results ride and check at them (#3326; `reviewRun.test.ts` pins the sizes).
+- `scripts/reviewRun.mjs`: `tableRuns` sets a phone in Safari against the same phone full screen, held the same way (#3326).
