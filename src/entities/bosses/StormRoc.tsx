@@ -35,7 +35,7 @@ import { flatForward, lookSlope, followHeading } from './bossAim.hot'
 import { aimPoint } from './bossProjectile.hot'
 import { smooth } from './bossCycle.hot'
 import {
-  ROC, ROC_CARRY, ROC_FALL, ROC_THROW, boltAt, carryAt, chestOpen, flyManoeuvre, followCourse, landingIndex, lanternsShut, passedCamera, pressSeconds,
+  ROC, ROC_CARRY, ROC_FALL, ROC_THROW, boltAt, carryAt, chestOpen, flyManoeuvre, followCourse, landingIndex, lanternsShut, passedCamera, pressSeconds, rocHarm,
   spanLandingIndex, islandGrabAt, rockAt, rockFallSeconds, rocAnchor, rocPose, type CarryState, type Course, type Manoeuvre, type NightHold, type RocPose,
   ROCK_KEEL, ROC_NIGHT, nightHold, rockGlow,
 } from './stormRocMotion.hot'
@@ -312,7 +312,9 @@ export default function StormRoc(props: BossProps) {
       rockHp = 1
     }
 
-    const move = ({ root, camera, retract, state, dt, age, sinceDefeat, night }: BossFrame) => {
+    const move = (frame: BossFrame) => {
+      const { root, camera, retract, state, dt, age, sinceDefeat, night } = frame
+      frame.harm = rocHarm(age)
       if (levelStepped()) crackle = createRng(Math.round(age * 1000))
       const fighting = sinceDefeat < 0
       if (fighting) flyManoeuvre(flight, dt, weakPointHp(state, 'wing-gem-r') > 0, weakPointHp(state, 'wing-gem-l') > 0)

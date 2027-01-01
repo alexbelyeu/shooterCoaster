@@ -18,7 +18,7 @@ import type { ArcTable } from '@/track/arcLength'
 import type { TowMechanic } from '@/track/mechanics'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import {
-  applyHit, createBossState, currentPhase, forfeitWeakPoint, hitScore, hpFraction, isDefeated, isExposed, setRetracted, weakPointHp,
+  applyHit, createBossState, currentPhase, forfeitWeakPoint, hitScore, hpFraction, isDefeated, isExposed, setRetracted, weakPointHp, wornHarm,
   type BossSpec, type BossState, type WeakPointSpec,
 } from './bossModel'
 
@@ -41,7 +41,7 @@ export interface BossFrame {
   forfeit: (weakPoint: string) => void
   /** Its weak points are hit at `scale` times their spec radius from now on (the Yeti shrunk aboard the train, #1385). */
   scaleHits: (scale: number) => void
-  /** What a hit takes until the next frame: 1 before each `move`, which may set less, a binary fraction (0.25) so hit points still come out whole (the Giant Scorpion under the sand, #2910), or more (a late one in its sinkhole, #3233). */
+  /** What a hit takes until the next frame: 1 before each `move`, which may set less, a binary fraction (0.25) so hit points still come out whole (the Giant Scorpion under the sand, #2910), or more (a late one in its sinkhole, #3233); times the part's `wornHarm`. */
   harm: number
   /** A Night Ride (`afterDark`, #2948): a boss swaps one of his day's moves for one he makes only then. */
   night: boolean
@@ -176,15 +176,16 @@ export default function BossBase({
   const hit = useCallback(
     (wpId: string) => {
       const before = stateRef.current
-      const after = applyHit(before, wpId, frame.harm)
-      if (after === before) return
-      stateRef.current = after
       const store = useGameStore.getState()
       const index = spec.weakPoints.findIndex((w) => w.id === wpId)
+      const worn = wornHarm(spec.weakPoints[index]?.worn, store.timeRemaining)
+      const after = applyHit(before, wpId, frame.harm * worn)
+      if (after === before) return
+      stateRef.current = after
       const part = parts.get(wpId)
       const partFx = fx[index]
       const destroyed = weakPointHp(after, wpId) <= 0
-      const points = hitScore(before, after, wpId)
+      const points = hitScore(before, after, wpId, worn)
       const { multiplier } = store.combo
       if (destroyed) {
         if (isDefeated(after)) clock.current.killer = index

@@ -252,6 +252,10 @@ const TICKET_HEIGHT = 800
 const WALL_STARS = [0, 1, 0, 0]
 /** How much longer than a new save's an upright phone's wall may be with every ride starred (#3145). */
 const WALL_GROWTH = 1.15
+/** The same phones on their side: in Safari, and full screen (#3363). */
+const SIDE_PHONES = [[750, 342], [844, 390]]
+/** The least of a ride's picture clear of its switches and name plate on a phone held sideways: 91% and up with the switches over it, 57 to 64% with them on it. */
+const PICTURE_CLEAR = 0.85
 
 /** `GUN_FINISHES` in src/combat/gunFinish.ts: the house gun is open from the start, six more by 30 stars, and the last takes a week's stamps. */
 const STAR_FINISHES = 7
@@ -332,6 +336,12 @@ async function phoneWallProblems(browser, base) {
     await page.setViewportSize({ width, height })
     await page.locator('.gun-finish-plate').tap({ timeout: 5000 }).catch((e) => problems.push(`phone: fold the gun row: ${e.message.split('\n')[0]}`))
     problems.push(...(await medalPlateProblems(page, ids, at)))
+    problems.push(...(await modePictureProblems(page, at)))
+    for (const [w, h] of [[width, height], ...SIDE_PHONES]) {
+      await page.setViewportSize({ width: w, height: h })
+      await page.waitForFunction((w) => window.innerWidth === w, w, { timeout: 5000 })
+      problems.push(...(await switchProblems(page, ids, `${w}x${h} with every ride starred`)))
+    }
   }
   await ctx.close()
   return problems
@@ -373,6 +383,62 @@ async function medalPlateProblems(page, ids, at) {
   await page.keyboard.press('ArrowDown')
   if (!(await tickets()).includes(ids[1])) problems.push(`phone: ArrowDown to ${ids[1]} did not open its medal ticket at ${at}`)
   if ((await page.evaluate(() => window.__SC_TEST__.phase())) !== 'levelSelect') problems.push(`phone: reading the medals left level select at ${at}`)
+  return problems
+}
+
+/** #3363: the Boss Rush and the Grand Tour each show a picture of their own once scrolled to. */
+async function modePictureProblems(page, at) {
+  const pictures = ['rush', 'tour'].map((kind) => [`.level-card-${kind} .level-postcard-still`, `/worlds/${kind}.webp`])
+  await page.locator('.level-card-rush').scrollIntoViewIfNeeded({ timeout: 5000 }).catch(() => {})
+  await page.locator('.level-card-tour').scrollIntoViewIfNeeded({ timeout: 5000 }).catch(() => {})
+  const shown = (pictures) => pictures.every(([sel, file]) => {
+    const img = document.querySelector(sel)
+    return img?.naturalWidth > 0 && img.src.endsWith(file)
+  })
+  const ok = await page.waitForFunction(shown, pictures, { timeout: 10000 }).then(() => true, () => false)
+  return ok ? [] : [`phone: the Boss Rush and Grand Tour tickets do not each show their own picture at ${at}`]
+}
+
+/** #3363: every ride's switches take a finger 44 px tall, none over another's; held sideways its picture is mostly in sight and the first row whole. */
+async function switchProblems(page, ids, at) {
+  const seen = await page.evaluate((ids) => {
+    const wall = document.querySelector('.level-select')
+    wall.scrollTop = 0
+    const cards = ids.map((id) => document.querySelector(`.level-card[data-level="${id}"]`))
+    const rects = cards.map((c) => c.getBoundingClientRect())
+    const cut = ids.filter((_, i) => rects[i].top < rects[0].top + 40 && rects[i].bottom > window.innerHeight)
+    const small = []
+    const covered = []
+    cards.forEach((card, i) => {
+      const switches = ['.level-rule', '.level-night'].map((sel) => card.parentElement.querySelector(`:scope > ${sel}`))
+      card.querySelector('.level-postcard').scrollIntoView({ block: 'center' })
+      const taps = switches.every((el) => {
+        if (!el) return false
+        const r = el.getBoundingClientRect()
+        const [x, y] = [r.x + r.width / 2, r.y + r.height / 2]
+        return [[x, y - 21], [x, y + 21], [r.left - 4, y], [r.right + 4, y]].every((p) => el.contains(document.elementFromPoint(...p)))
+      })
+      if (!taps) small.push(ids[i])
+      const picture = card.querySelector('.level-postcard').getBoundingClientRect()
+      const over = [...switches, card.querySelector('.level-plate')].filter(Boolean).map((el) => el.getBoundingClientRect())
+      let clear = 0
+      let all = 0
+      for (let x = picture.left + 1; x < picture.right; x += 3) {
+        for (let y = picture.top + 1; y < picture.bottom; y += 3) {
+          all++
+          if (!over.some((r) => x > r.left && x < r.right && y > r.top && y < r.bottom)) clear++
+        }
+      }
+      covered.push([ids[i], clear / all])
+    })
+    return { cut, small, covered, sideways: window.innerWidth > window.innerHeight }
+  }, ids)
+  const problems = []
+  if (seen.small.length) problems.push(`phone: a Rule or day / night switch missing, under 44 px tall or under another target at ${at}: ${seen.small.join(', ')}`)
+  if (!seen.sideways) return problems
+  const hidden = seen.covered.filter(([, clear]) => clear < PICTURE_CLEAR).map(([id, clear]) => `${id} ${Math.round(clear * 100)}%`)
+  if (hidden.length) problems.push(`phone: too little of a ride's picture clear at ${at}: ${hidden.join(', ')}`)
+  if (seen.cut.length) problems.push(`phone: the first row of rides runs off the screen at ${at}: ${seen.cut.join(', ')}`)
   return problems
 }
 

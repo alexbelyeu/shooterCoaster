@@ -905,14 +905,27 @@
     display: none;
   }
 
-  /* The switches and the name plate would leave little of a picture this small. */
   .level-board.fair-board {
     padding: 14px;
+  }
+
+  /* A row of their own for the switches, over a picture too small to share (#3363). */
+  .level-slot:has(> :is(.level-rule, .level-night)) .level-board {
+    padding-top: 41px;
   }
 
   .level-plate {
     margin-top: -4px;
     font-size: 1rem;
+  }
+
+  .level-card-body {
+    margin-top: 0.45rem;
+  }
+
+  .level-medals .fair-medal {
+    width: 20px;
+    height: 20px;
   }
 }
 

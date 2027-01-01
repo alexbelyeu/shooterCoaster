@@ -8,6 +8,30 @@ import { isInRun } from '@/store/startPhase'
 import { useGameStore, type StartRunOptions } from '@/store/useGameStore'
 
 const RIDE_KEY = 'shootercoaster-ride-again'
+const PRESS_KEY = 'shootercoaster-play-pressed'
+
+/** The title's two ways into a ride: PLAY, and past a shared link's dare. */
+export type PlayPress = 'play' | 'skipDare'
+
+/** Kept until the ride has started: a failed chunk can reload the title under the press (`staleReload.ts`, #3357). */
+export function keepPlayPress(press: PlayPress): void {
+  try {
+    window.sessionStorage.setItem(PRESS_KEY, press)
+  } catch {
+    // No storage: staleReload doesn't reload without it either.
+  }
+}
+
+/** The press a reload cut off, if any, and forgets it. */
+export function takePlayPress(): PlayPress | null {
+  try {
+    const press = window.sessionStorage.getItem(PRESS_KEY)
+    window.sessionStorage.removeItem(PRESS_KEY)
+    return press === 'play' || press === 'skipDare' ? press : null
+  } catch {
+    return null
+  }
+}
 
 /** Reloads the page, back into the current run if there is one (from its start), else on the title. */
 export function reloadIntoRide(): void {

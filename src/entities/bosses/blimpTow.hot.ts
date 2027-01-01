@@ -64,22 +64,17 @@ export function crippledPitch(since: number): number {
  * `clearance` over the ground (`BELLY_DOWN`): the drop off the tow's end pitches the view about 25° down, and at its flying
  * clearance it would sit above the frame. From
  * the second the car touches the rails the hook holds it `hold` s more, then opens and its line whips `whipUp` units up and
- * away towards the blimp as it reels in over `whipSeconds`. Beaten, the blimp then drifts `on` ahead as it
- * falls (time constant `driftTau`) and crashes there: in level 1's finale, clear of the rails
- * and in the view while the car rides on to its turn home (`blimpMotion.test.ts`). Not beaten,
+ * away towards the blimp as it reels in over `whipSeconds`. Beaten, the blimp crashes where it let go,
+ * flat on its belly: in level 1's finale, clear of the rails and in the view while the car rides on to its turn home
+ * (`blimpMotion.test.ts`); drifting on ahead took its fall up behind the boss bar (#3358). Not beaten,
  * the Golden Blimp stays on its tow place and leads the car home (#3024), and the carrier climbs away at `climb` units a second squared.
  */
-export const BLIMP_HANDOFF = { lowers: 140, clearance: 5, hold: 0.4, whipSeconds: 0.6, whipUp: 60, on: 100, driftTau: 0.7, climb: 50 } as const
+export const BLIMP_HANDOFF = { lowers: 140, clearance: 5, hold: 0.4, whipSeconds: 0.6, whipUp: 60, climb: 50 } as const
 
 /** How far through the whip `since` s after the set-down: 0 still held … 1 reeled in. Fast at first, a whip's crack. */
 export function whipProgress(since: number): number {
   const u = Math.min(1, Math.max(0, (since - BLIMP_HANDOFF.hold) / BLIMP_HANDOFF.whipSeconds))
   return 1 - (1 - u) * (1 - u)
-}
-
-/** How much of its drift (`on`) a crashing blimp has made, `sinceFall` s after it began to fall: 0 … 1. */
-export function crashDrift(sinceFall: number): number {
-  return sinceFall <= 0 ? 0 : 1 - Math.exp(-sinceFall / BLIMP_HANDOFF.driftTau)
 }
 
 /** How far the carrier (`TowCarrier.tsx`) has climbed away, `since` s after it let go. */

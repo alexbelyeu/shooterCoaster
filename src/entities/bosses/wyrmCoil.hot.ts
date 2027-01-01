@@ -64,6 +64,14 @@ export function beatOpen(beat: number, since: number): boolean {
   return since >= (beat === 0 ? COIL_RISE.heartOpenS : COIL_LUNGE.openS)
 }
 
+/** From `fromS` into the Coil a shot takes `harm` off it: only a rider slower than two hits a second is still fighting then (#3359). */
+export const COIL_TIRES = { fromS: 9.5, harm: 2 } as const
+
+/** What a shot takes off it `sinceCoil` s after it closed. */
+export function coilHarm(sinceCoil: number): number {
+  return sinceCoil < COIL_TIRES.fromS ? 1 : COIL_TIRES.harm
+}
+
 const _via = { x: 0, y: 0, z: 0 }
 const _way = { x: 0, y: 0, z: 0 }
 const _to = { x: 0, y: 0, z: 0 }

@@ -7,7 +7,8 @@ import { usePrefersReducedMotion } from '@/ui/reducedMotion'
 import Animated from '@/ui/Animated'
 import { markStartup } from '@/core/startupMarks'
 import { titleAction, type TitleAction } from './titleKeys'
-import { handPosterToUi, posterShown } from '@/app/poster'
+import { handPosterToUi, posterPlayPressed, posterShown } from '@/app/poster'
+import { keepPlayPress, takePlayPress, type PlayPress } from '@/app/rideAgain'
 import { ATTRACT_IDLE_MS, armClickSwallow, setTitleAttract } from '@/canvas/titleAttract'
 import { e2eAttractIdleMs } from '@/testing/e2eState'
 import { todaysDressing } from '@/canvas/fairCalendar'
@@ -95,6 +96,9 @@ export default function TitleScreen({ onPlay, onWorlds, onSettings }: TitleScree
   useEffect(() => {
     hintShownThisLoad = true
     markStartup('playReady')
+    // A PLAY pressed before this title was there to take it: on the poster, or on a page that reloaded under it.
+    const press = takePlayPress() ?? (posterPlayPressed() ? 'play' : null)
+    if (press) void leave(press)
   }, [])
 
   /** Any input counts as activity; out of attract mode it returns to the menu and says it did. */
@@ -127,9 +131,10 @@ export default function TitleScreen({ onPlay, onWorlds, onSettings }: TitleScree
     }
   }, [])
 
-  async function leave(action: TitleAction | 'skipDare') {
+  async function leave(action: TitleAction | PlayPress) {
     if (started.current) return
     started.current = true
+    if (action !== 'worlds') keepPlayPress(action)
     // A browser that refuses audio, or a slow network, still gets to play.
     const audio = startAudio(action !== 'worlds').catch(() => {})
     await Promise.race([audio, new Promise((r) => window.setTimeout(r, PLAY_AUDIO_WAIT_MS))])

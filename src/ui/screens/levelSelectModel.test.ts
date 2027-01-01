@@ -316,13 +316,13 @@ describe('the board wall at ten worlds (#1191)', () => {
 })
 
 describe('worldStill', () => {
-  it.each(getAllLevels().map((l) => l.id))('%s has its picture in public/ (missing? `npm run build && npm run stills -- --only <id>`)', (id) => {
+  it.each([...getAllLevels().map((l) => l.id), 'rush', 'tour'])('%s has its picture in public/ (missing? `npm run build && npm run stills -- --only <id>`)', (id) => {
     const file = `public${worldStill(id)}`
     expect(existsSync(file)).toBe(true)
     expect(statSync(file).size).toBeLessThanOrEqual(32 * 1024)
   })
 
-  it('keeps every picture together under 200 KB', () => {
+  it("keeps the worlds' pictures together under 200 KB", () => {
     const bytes = getAllLevels().reduce((sum, l) => sum + statSync(`public${worldStill(l.id)}`).size, 0)
     expect(bytes).toBeLessThan(200 * 1024)
   })
