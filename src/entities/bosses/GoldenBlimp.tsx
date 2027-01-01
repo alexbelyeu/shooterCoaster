@@ -5,11 +5,12 @@ import { fallOf, GOLDEN_TARGET_DEATH_STYLE, scaleDeathStyle } from '@/effects/de
 import { BLIMP_CRASH_DEATH_STYLE, PAPER } from '@/effects/worldDeathStyles/themePark'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { eventBus } from '@/core/EventBus'
+import { useGameStore } from '@/store/useGameStore'
 import { isNarrow } from '@/track/cameraFov.hot'
 import { rideProgress } from '@/track/rideProgress.hot'
 import BossBase, { type BossFrame, type BossHitEvent, type BossProps } from './BossBase'
-import { currentPhase, isExposed, type WeakPointSpec } from './bossModel'
-import { BLIMP_LAYOUT, GOLDEN_BLIMP } from './bossSpecs'
+import { currentPhase, isExposed, wornHarm, type WeakPointSpec } from './bossModel'
+import { BLIMP_LAYOUT, GOLDEN_BLIMP, LAST_CELL_WORN } from './bossSpecs'
 import {
   BLIMP_BALLOON_DARK_MAT, BLIMP_BALLOON_MAT, BLIMP_BULB_DARK_MAT, BLIMP_BULB_GEOS, BLIMP_BULB_LIT_MAT, BLIMP_BULLSEYE_GEO, BLIMP_BULLSEYE_MAT, BLIMP_HATCH_DOOR_GEO, BLIMP_HATCH_HINGE_Z, TARGET_RADIUS, TARGET_Y, BLIMP_CABLE_GEO, BLIMP_CABLE_MAT, BLIMP_CELL_GEO, BLIMP_GONDOLA_EXPOSED_MAT, BLIMP_GONDOLA_GEO,
   BLIMP_GONDOLA_MAT, BLIMP_GRAPPLE_GEO, BLIMP_HOOK_GEO, BLIMP_HULL_GEO, BLIMP_HULL_MAT, BLIMP_PROP_AT, BLIMP_PROP_GEO,
@@ -17,7 +18,7 @@ import {
 import { flatForward, leadHeading } from './bossAim.hot'
 import { BLIMP_NIGHT, hatchShut, hatchSwing, hatchTell, lampAt, lampHome, lampLights, lampOnLine, litTau, litX, towStage, waitsForTow } from './blimpMotion.hot'
 import { BALLOONS_X, BLIMP_HOVER, balloonsLeftX, flyHeight, hoverAnchor, hullFloor, lineEndX, towCentre, type BlimpPose } from './blimpFlight.hot'
-import { BLIMP_TOW as TOW, BELLY_DOWN, BLIMP_HANDOFF, BLIMP_HEADING, SEE_THROUGH, crashDrift, crippledDrop, crippledPitch, flyBeat, grappleReach, hangGrapple, prizeHold, towAnchor, whipProgress } from './blimpTow.hot'
+import { BLIMP_TOW as TOW, BELLY_DOWN, BLIMP_HANDOFF, BLIMP_HEADING, SEE_THROUGH, crippledDrop, crippledPitch, flyBeat, grappleReach, hangGrapple, prizeHold, towAnchor, whipProgress } from './blimpTow.hot'
 import { BLIMP_CRASH_EVENT, BLIMP_GRAPPLE_EVENT, BLIMP_HATCH_EVENT, BLIMP_RELEASE_EVENT, BLIMP_SET_DOWN_EVENT } from '@/track/towCatch.hot'
 
 const FALL_ACCEL = 90
@@ -91,10 +92,6 @@ export default function GoldenBlimp(props: BossProps) {
     let setDownAt = -1
     let releasedAt = -1
     /** Where it began to fall and the rider's heading then (x, z), for a towed blimp's crash beside the track. */
-    let fallX = 0
-    let fallZ = 0
-    let headX = 0
-    let headZ = 0
     /** 0 hovering as before the tow, 1 on its anchor. */
     let blend = 0
     /** Local x it centres in the rider's view on the tow, and on its crossing before it (`balloonsLeftX`). */
@@ -198,9 +195,10 @@ export default function GoldenBlimp(props: BossProps) {
       pose.rx = Math.cos(root.rotation.y)
       pose.rz = -Math.sin(root.rotation.y)
       root.rotation.x = Math.sin(age * 0.5) * 0.03 + lean
+      // Low over the lawn it flops on its belly: nose down, its tail stood up behind the boss bar (#3358).
       // Beaten, its nose goes over at once and it rocks on the cable (`crippledPitch`); it falls from that pitch at the rails.
       const sag = sinceDefeat < 0 ? 0 : crippledPitch(sinceDefeat) + (sinceFall < 0 ? Math.sin(age * 5) * 0.05 * Math.exp(-sinceDefeat) : 0)
-      root.rotation.z = sinceDefeat < 0 ? Math.sin(age * 0.7) * 0.03 : -Math.min(FALL_PITCH, sag + Math.max(0, sinceFall) * 0.25)
+      root.rotation.z = sinceDefeat < 0 ? Math.sin(age * 0.7) * 0.03 : -Math.min(FALL_PITCH, sag + Math.max(0, sinceFall) * 0.25) * (1 - low)
       pose.lean = root.rotation.x
       pose.roll = root.rotation.z
       pose.squash = landedAt < 0 ? 1 : 1 - (1 - FLAT) * Math.min(1, (sinceDefeat - landedAt) / DEFLATE_SECONDS)
@@ -216,16 +214,7 @@ export default function GoldenBlimp(props: BossProps) {
       if (sinceFall < 0) {
         root.position.x = _anchor.x
         root.position.z = _anchor.z
-        fallX = _anchor.x
-        fallZ = _anchor.z
-        headX = h.x
-        headZ = h.z
-      } else if (towed) {
-        // Let go of the car, it drifts on ahead as it falls (`BLIMP_HANDOFF`).
-        const drift = crashDrift(sinceFall) * BLIMP_HANDOFF.on
-        root.position.x = fallX + headX * drift
-        root.position.z = fallZ + headZ * drift
-      } else {
+      } else if (!towed) {
         root.position.x += (_anchor.x - root.position.x) * k
         root.position.z += (_anchor.z - root.position.z) * k
       }
@@ -285,7 +274,9 @@ export default function GoldenBlimp(props: BossProps) {
       if (isExposed(state, 'gondola')) BLIMP_GONDOLA_EXPOSED_MAT.emissiveIntensity = 1 + 0.6 * Math.sin(age * 7)
       prizeHold.root = root
       prizeHold.beaten = sinceDefeat >= 0
-      prizeHold.since = hatchLive ? age - exposedAt : -1
+      // Worn out, he is left to fall: a balloon lobbed then hangs before his last cell and takes its shot (#3358).
+      const lobbing = hatchLive && wornHarm(LAST_CELL_WORN, useGameStore.getState().timeRemaining) === 1
+      prizeHold.since = lobbing ? age - exposedAt : -1
       if (hatchLive && shut !== wasShut) {
         wasShut = shut
         eventBus.emit(BLIMP_HATCH_EVENT, shut ? 'shut' : 'open')

@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
   applyHit, bossMaxScore, createBossState, currentPhase, exposedWeakPoints, forfeitWeakPoint, hitScore, hpFraction,
-  BOSS_CALL, calledArrival, isDefeated, isExposed, maxHp, RIDE_ARRIVAL_GRACE_S, setRetracted, stageDue, weakPointHp, type BossSpec, type BossState,
+  BOSS_CALL, calledArrival, isDefeated, isExposed, maxHp, RIDE_ARRIVAL_GRACE_S, setRetracted, stageDue, weakPointHp, wornHarm, type BossSpec, type BossState,
 } from './bossModel'
 import { BLIMP_LAYOUT, BOSS_SPECS, GOLDEN_BLIMP, blimpHullRadius } from './bossSpecs'
 import { PLOUGH_HARM } from './scorpionSinkhole'
+import { shippedLevel } from '@/levels/shippedLevels'
+import { RUN_SECONDS } from '@/levels/pacing'
 
 const spec: BossSpec = {
   name: 'Test',
@@ -206,5 +208,47 @@ describe('blimpHullRadius', () => {
 
   it('tapers the tail more than the nose', () => {
     expect(blimpHullRadius(hullX - hullRx * 0.8)).toBeLessThan(blimpHullRadius(hullX + hullRx * 0.8))
+  })
+})
+
+describe('a boss whose parts wear out (#3358)', () => {
+  const at = shippedLevel('level1').boss!.at
+  const unworn: BossSpec = { ...GOLDEN_BLIMP, weakPoints: GOLDEN_BLIMP.weakPoints.map((w) => ({ ...w, worn: undefined })) }
+  // As the ride reviews' player shoots: the open hatch first, then the tail cell, the nose cell last.
+  const order = ['balloon-0', 'balloon-1', 'balloon-2', 'balloon-3', 'balloon-4', 'gondola', 'cell-0', 'cell-1']
+
+  /** Level second it falls to `rate` hits a second, all on it, from its arrival (null: it gets away), and what the fight paid. */
+  const fight = (boss: BossSpec, rate: number) => {
+    let s = createBossState(boss)
+    let paid = 0
+    for (let n = 1; at + n / rate < RUN_SECONDS; n++) {
+      const t = at + n / rate
+      const id = order.find((part) => isExposed(s, part))!
+      const worn = wornHarm(boss.weakPoints.find((w) => w.id === id)!.worn, Math.ceil(RUN_SECONDS - t))
+      const next = applyHit(s, id, worn)
+      paid += hitScore(s, next, id, worn)
+      s = next
+      if (isDefeated(s)) return { fellAt: t, paid }
+    }
+    return { fellAt: null, paid }
+  }
+
+  it('takes one hit point a hit until its seconds come, and always without the rule', () => {
+    expect(wornHarm({ lastS: 5, harm: 8 }, 6)).toBe(1)
+    expect(wornHarm({ lastS: 5, harm: 8 }, 5)).toBe(8)
+    expect(wornHarm(undefined, 0)).toBe(1)
+  })
+
+  it('the Golden Blimp falls to a hit a second from 56 s, two seconds or more before the end, and pays a little less than in full', () => {
+    const { fellAt, paid } = fight(GOLDEN_BLIMP, 1)
+    expect(fellAt).toBeGreaterThanOrEqual(56)
+    expect(fellAt).toBeLessThanOrEqual(RUN_SECONDS - 2)
+    expect(paid).toBeLessThan(bossMaxScore(GOLDEN_BLIMP))
+    expect(paid).toBeGreaterThan(0.8 * bossMaxScore(GOLDEN_BLIMP))
+    expect(fight(unworn, 1).fellAt).toBeNull()
+  })
+
+  it('leaves his fight with three hits a second as it was', () => {
+    expect(fight(GOLDEN_BLIMP, 3)).toEqual(fight(unworn, 3))
   })
 })
