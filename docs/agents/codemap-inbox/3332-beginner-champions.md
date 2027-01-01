@@ -1,0 +1,5 @@
+- `src/levels/environments/biomes/city/champion.ts`: the street sweeper takes five hits in 5.6 s, and a one-hit-a-second rider lands them all by 5.2 s (#3332).
+- `src/levels/environments/biomes/sky/champion.ts`: the weathercock takes five hits in 6 s and stands 104 units off (`NEAR` 0.4): at 260 kites and puffs took a beginner's shots (#3332).
+- `src/levels/environments/biomes/sky/nightSight.ts`: the ghost ship's second visit is at 28.3 s, after the weathercock's longer stay (#3332; it was 26.8).
+- `src/levels/environments/biomes/mine/champion.ts`: the bat matriarch takes five hits in 5.5 s at 104 units (`NEAR` 0.4), and wraps her wings once (`WRAP`, 1 to 1.35 s in), not every 2 s, so a shut costs a beginner one shot at most. She swoops down close at 2 s and crosses the view slowly: staying where she came, or swaying faster, one picture holds over 4.5 s on a phone (#3332).
+- `src/levels/environments/shared/champion.test.ts`: `beginner: true` also on levels 7, 9 and 10 (#3332).

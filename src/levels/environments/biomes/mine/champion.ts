@@ -10,11 +10,11 @@ const DARK = '#3a1838'
 const EMBER = '#ff5a26'
 const EYE = '#ffc070'
 
-const HITS = 8
-/** Her wings' beat, seconds: spread to screech, then wrapped round her and the pups. */
-const SPREAD = 1.5
-const WRAPPED = 0.5
-const beat = (age: number) => age % (SPREAD + WRAPPED)
+const HITS = 5
+/** How much nearer and smaller she is than she was drawn: as big in the frame, but in front of the bats that took a beginner's shots at her (#3332). */
+const NEAR = 0.4
+/** When she wraps her wings round her and the pups, seconds into the fight: once, early and briefly, so it costs a beginner one shot at most. */
+const WRAP = [1, 1.35]
 
 /** A pup at `x`, `y`: every one the same count of vertices, so the draw range drops them one by one. */
 const pup = ([x, y]: readonly number[]) =>
@@ -29,11 +29,12 @@ const pup = ([x, y]: readonly number[]) =>
 /** The mother of the colony (#2648), her pups clinging to her: she wraps her wings round them, and every hit while she screeches shakes one loose. */
 export const champion: Champion = {
   label: 'Empty Nest!',
-  from: 23,
-  seconds: 4.6,
-  ahead: 260,
+  from: 22.2,
+  seconds: 5.5, // five hits for a beginner's one a second (#3332)
+  ahead: 260 * NEAR,
   tempo: 0.9,
-  up: 20,
+  up: 20 * NEAR,
+  clear: 120 * NEAR,
   targets: [{ x: 0, y: 0, radius: 72, hits: HITS }],
   build: () => [
     sunShaded(
@@ -53,11 +54,10 @@ export const champion: Champion = {
     ),
     // The bats' own wings, hung from her shoulders.
     ...[-1, 1].map((s) => mergePainted(batWing(s)).translate(-s, 0, 0).scale(26, 45, 26)),
-    mergePainted([[0, 16], [-22, 4], [22, 4], [0, -10], [-22, -24], [22, -24], [0, -38], [0, -62]].map(pup)),
+    mergePainted([[0, 16], [-22, -4], [22, -4], [0, -28], [0, -60]].map(pup)),
   ],
   pose(body, { age, phase, left, jolt, end, fall, away }) {
-    const t = beat(age)
-    const wrapped = end >= 0 ? 0 : age < 0 ? 1 : clamp01(Math.max(1 - t / 0.15, (t - SPREAD) / 0.15))
+    const wrapped = end >= 0 ? 0 : clamp01(Math.max(1 - Math.max(0, age) / 0.15, Math.min(age - WRAP[0], WRAP[1] + 0.15 - age) / 0.15))
     for (let i = 0; i < 2; i++) {
       const wing = body.children[1 + i]
       const side = 2 * i - 1
@@ -66,11 +66,12 @@ export const champion: Champion = {
     }
     const { geometry } = body.children[3] as THREE.Mesh
     geometry.setDrawRange(0, (geometry.attributes.position.count / HITS) * Math.round(HITS * left))
-    // Low over the drift's floor, or her ears leave a wide screen.
-    body.position.set(30 * Math.sin(1.3 * age), 10 * Math.sin(4 * age) - 30 + 230 * away + 200 * fall * fall, -300 * fall)
+    // Two seconds in she swoops down close: staying as she came, one picture holds over 4.5 s (#3332). Low by then, or her ears leave a wide screen.
+    const swoop = clamp01((age - 2) / 0.4)
+    body.position.set(70 * Math.sin(1.1 * age), 10 * Math.sin(4 * age) - 45 * swoop + 230 * away + 200 * fall * fall, -300 * fall).multiplyScalar(NEAR)
     body.rotation.set(0, 0, 0.12 * jolt * Math.sin(45 * age) + 0.08 * Math.sin(1.3 * age) + 5 * fall)
-    body.scale.setScalar(1 + 0.08 * jolt)
+    body.scale.setScalar(NEAR * (0.9 + 0.35 * swoop + 0.08 * jolt))
   },
-  open: (age) => beat(age) < SPREAD,
+  open: (age) => age < WRAP[0] || age > WRAP[1],
   burst: nightBurst(['#ffb03a', EMBER, EYE], 'flutter', { gravity: -20 }),
 }
