@@ -73,9 +73,10 @@ export const level9: LevelConfig = {
     // beginner, whose car is in the drop a second sooner: the high row is over its foot, the one wide left round the turn west (#3275).
     [[13], onLook('kiteRaider', 'v', 0.8, 2, 250, 0, -350)], [[13], onLook('kiteRaider', 'v', 0.8, 2, 600, 0, -200)], [[14], onLook('kiteRaider', 'v', 0.8, 3, 600, 0, -200)],
     [[14], onLook('kiteRaider', 'v', 1.2, 3, 900, -300, 300)], [[16], onLook('kiteRaider', 'v', 1.2, 2, 450, -600, 200)],
-    [[17], kitesAhead(2)], [[18], kitesAhead(3)], [[18], kitesAhead(3, 450, 0, 100)],
+    [[17], kitesAhead(2)], [[18], kitesAhead(2)], [[32], kitesAhead(1, 900, 0, 75)], [[18], kitesAhead(3, 450, 0, 100)],
     // An upright phone's view down the helix to the Fortress (#2694), the first three off the look, where the helix turns to; the far pair stays under the fight's own, so they never bunch.
-    [[35], kitesAhead(4, 500, -300, 0)], [[36], kitesAhead(3, 500, 0, 150)],
+    // One far kite at 32 s and one at 36 s outlast the near ones, so a phone has something at 34.3 and 38.3 s (#3307)
+    [[35], kitesAhead(3, 500, -300, 0)], [[36], kitesAhead(1, 900, 0, 75)], [[36], kitesAhead(3, 500, 0, 150)],
     [[37], kitesAhead(3)],
     [[39], fortressPair(-450)],
     [[44, 48], { ...fortressPair(-340, 3), releasedBy: 'fortress:launch' }],
