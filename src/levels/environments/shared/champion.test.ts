@@ -45,16 +45,16 @@ import { CHAMPION_ENTER, CHAMPION_EXIT, pathAt } from './champion.hot'
 
 /** `beginner`: falls to one hit a second, on a stranger's first ride (#3270). `retimed`: the visits moved out of the champion's way, by their sight and seconds. A run's slow-mo has the car up to ~0.8 s behind the full-speed ride by then. */
 const CHAMPIONS = [
-  { level: 'level1', champion: park, beginner: true, sights: [parkNight, parkRare], retimed: { sight: parkNight, froms: [16.8, 17.4] } },
-  { level: 'level2', champion: desert, sights: [desertNight, desertRare], retimed: { sight: desertNight, froms: [19.1] } },
-  { level: 'level3', champion: ocean, sights: [oceanNight, oceanRare] },
-  { level: 'level4', champion: arctic, sights: [arcticNight, arcticRare], retimed: { sight: arcticRare, froms: [24.8] } },
-  { level: 'level5', champion: inferno, sights: [infernoNight, infernoRare], retimed: { sight: infernoRare, froms: [32] } },
+  { level: 'level1', champion: park, beginner: true, sights: [parkNight, parkRare], retimed: [{ sight: parkNight, froms: [16.8, 17.4] }] },
+  { level: 'level2', champion: desert, beginner: true, sights: [desertNight, desertRare], retimed: [{ sight: desertNight, froms: [19.1, 29.5] }] },
+  { level: 'level3', champion: ocean, beginner: true, sights: [oceanNight, oceanRare], retimed: [{ sight: oceanNight, froms: [24.8] }, { sight: oceanRare, froms: [24.8] }] },
+  { level: 'level4', champion: arctic, beginner: true, sights: [arcticNight, arcticRare], retimed: [{ sight: arcticRare, froms: [24.8] }] },
+  { level: 'level5', champion: inferno, sights: [infernoNight, infernoRare], retimed: [{ sight: infernoRare, froms: [32] }] },
   { level: 'level6', champion: gym, sights: [gymNight, gymRare] },
-  { level: 'level7', champion: city, sights: [cityRare], retimed: { sight: cityRare, froms: [24] } },
-  { level: 'level8', champion: jungle, sights: [jungleNight, jungleRare], retimed: { sight: jungleNight, froms: [] } }, // none had to move
-  { level: 'level9', champion: sky, sights: [skyNight, skyRare], retimed: { sight: skyNight, froms: [26.8] } },
-  { level: 'level10', champion: mine, sights: [mineRare], retimed: { sight: mineRare, froms: [29.4] } },
+  { level: 'level7', champion: city, sights: [cityRare], retimed: [{ sight: cityRare, froms: [24] }] },
+  { level: 'level8', champion: jungle, sights: [jungleNight, jungleRare], retimed: [{ sight: jungleNight, froms: [] }] }, // none had to move
+  { level: 'level9', champion: sky, sights: [skyNight, skyRare], retimed: [{ sight: skyNight, froms: [26.8] }] },
+  { level: 'level10', champion: mine, sights: [mineRare], retimed: [{ sight: mineRare, froms: [29.4] }] },
 ]
 
 /** A level's ride: its rails (tunnels on them), the rider's frame at level second `t`, and how far he has ridden. */
@@ -129,23 +129,24 @@ describe('champions (#2648)', () => {
 
     it.runIf(retimed).each([0, 0.8])('moved its sight only to where the rider sees it for most of the visit, on the narrowest screen, %f s behind the full-speed ride', (behind) => {
       const { table, profile, riddenBy, frameAt } = rideOf(level)
-      const { sight, froms } = retimed!
-      const visits = sight.visits.filter((v) => froms.includes(v.from))
-      expect(visits).toHaveLength(froms.length)
-      for (const visit of visits) {
-        const { tx, tz } = trackFrameAt(table, riddenBy(visit.at))
-        const place = new THREE.Group()
-        goldenTargetPosition(table, profile, visit, place.position)
-        place.rotation.y = Math.atan2(-tx, -tz)
-        const mesh = new THREE.Object3D()
-        place.add(mesh)
-        let seen = 0 // of 50 looks
-        for (let n = 0; n < 50; n++) {
-          const t = visit.from + (n / 50) * sight.seconds
-          sight.pose(mesh, n / 50)
-          if (tunnelAt(table.tunnels, riddenBy(t - behind)) < 0 && inRiderFrame(frameAt(t - behind), mesh.getWorldPosition(new THREE.Vector3()), 800)) seen++
+      for (const { sight, froms } of retimed!) {
+        const visits = sight.visits.filter((v) => froms.includes(v.from))
+        expect(visits).toHaveLength(froms.length)
+        for (const visit of visits) {
+          const { tx, tz } = trackFrameAt(table, riddenBy(visit.at))
+          const place = new THREE.Group()
+          goldenTargetPosition(table, profile, visit, place.position)
+          place.rotation.y = Math.atan2(-tx, -tz)
+          const mesh = new THREE.Object3D()
+          place.add(mesh)
+          let seen = 0 // of 50 looks
+          for (let n = 0; n < 50; n++) {
+            const t = visit.from + (n / 50) * sight.seconds
+            sight.pose(mesh, n / 50)
+            if (tunnelAt(table.tunnels, riddenBy(t - behind)) < 0 && inRiderFrame(frameAt(t - behind), mesh.getWorldPosition(new THREE.Vector3()), 800)) seen++
+          }
+          expect(seen, `visit at ${visit.from}`).toBeGreaterThanOrEqual(42)
         }
-        expect(seen, `visit at ${visit.from}`).toBeGreaterThanOrEqual(42)
       }
     })
 

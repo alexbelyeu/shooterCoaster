@@ -45,8 +45,8 @@ export const level2: LevelConfig = {
     // #2862: an upright phone sees few of the wide Vs, so 28 of their crows fly in on the
     // rider's look instead (`crowsAhead`), a second or two before the ride would run dry (one is shootable 1.4 to 2 s after its second).
     // #3151: 18 more of the Vs' crows fly there at 3, 4 and 5 s (in the gap of sky right of the bowed king), 7, 12 and 13 s (down the
-    // passage; the pair at 12 starts far off, so it is shot last), and 17, 19 and 21 s. The last V keeps 10: with 12 the crows left over delay the boss's fall
-    // on a desktop, and with 8 a phone runs dry as he comes.
+    // passage; the pair at 12 starts far off, so it is shot last), and 17, 19 and 21 s. The last V keeps 9: with 12 the crows left over delay the boss's fall
+    // on a desktop, and with 8 a phone runs dry as he comes. One each at 24 and 26 s is there as the sun scarab falls, fast or slowly shot (#3330).
     // #3307: two of the four at 1 s come at 0, to last a phone until the king's ring, and one at 25 s hangs at eye height, where the look pitches down off the airtime crest and the V is over the frame (26.8 s).
     // #1361: the two packs on the open sand, at the station and before the door, send some of theirs as sand wakes
     // (`wakes`), furrows ploughing in to their slots to be shot at the head before they surface.
@@ -79,15 +79,15 @@ export const level2: LevelConfig = {
       crowsAhead(2, -75, 500),
       { ...crowV(6, 3), waveLabel: 'More Crows!' },
       { type: 'scorpion', count: 4, formationSpread: 4, weight: 2 },
-      { ...crowV(8, 5), weight: 0.01 },
+      { ...crowV(7, 5), weight: 0.01 },
       crowsAhead(1, 0, 900),
       { type: 'scorpion', count: 4, waveLabel: 'Dune Slip!', slip: true, weight: 2 },
-      crowV(10, 5),
+      crowV(9, 5),
       { type: 'scorpion', count: 3, formationSpread: 4, weight: 16 },
     ],
     boss: 'giantScorpion',
     bossAt: 34,
-  }), [[3, 4, 5], crowsAhead(2, 190, 500, 130)], [[7, 17, 19], crowsAhead(2)], [[21], crowsAhead(2, 150, 900)], [[12], crowsAhead(2, 0, 800)], [[13], crowsAhead(2, 0, 500)], [[27], crowsAhead(3, -75, 900, 300)], [[38], crowsAhead(2)], [[42], crowsAhead(3)], [[44], crowV(3, 3)], [[45], crowsAhead(2)], [[47], crowV(2, 3)], [[49, 51, 54, 56], crowsAhead(2)], [[31], crowsAhead(1, 0, 1000)], [[30], crowsAhead(2, 400, 1300)], [[30], crowV(3, 5)], [[31], crowV(2, 5)], [[31], crowsAhead(2, 400, 1000)], [[38, 39], crowsAhead(3, 250, 1300)], [[37], crowsAhead(5, 450, 700, 300)], [[46], crowsAhead(2, 250, 1300)]),
+  }), [[3, 4, 5], crowsAhead(2, 190, 500, 130)], [[7, 17, 19], crowsAhead(2)], [[21], crowsAhead(2, 150, 900)], [[12], crowsAhead(2, 0, 800)], [[13], crowsAhead(2, 0, 500)], [[27], crowsAhead(3, -75, 900, 300)], [[24], crowsAhead(1, 200, 700)], [[26], crowsAhead(1, 0, 700)], [[38], crowsAhead(2)], [[42], crowsAhead(3)], [[44], crowV(3, 3)], [[45], crowsAhead(2)], [[47], crowV(2, 3)], [[49, 51, 54, 56], crowsAhead(2)], [[31], crowsAhead(1, 0, 1000)], [[30], crowsAhead(2, 400, 1300)], [[30], crowV(3, 5)], [[31], crowV(2, 5)], [[31], crowsAhead(2, 400, 1000)], [[38, 39], crowsAhead(3, 250, 1300)], [[37], crowsAhead(5, 450, 700, 300)], [[46], crowsAhead(2, 250, 1300)]),
   champion: true,
   starThresholds: STAR_SHARES,
   environment: {},

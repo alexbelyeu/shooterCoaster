@@ -8,15 +8,19 @@ const HIDE = '#8a2f9e'
 const DARK = '#240a34'
 const LAMP = '#fff27a'
 
+/** How much nearer and smaller he is than he was drawn: as big in the frame, but in front of the jellies and fish that took a beginner's shots at him (#3330). */
+const NEAR = 0.4
+
 /** An anglerfish up from the deep (#2655): only his lamp is soft, and it burns lower with every hit, till he is left in the dark. */
 export const champion: Champion = {
   label: 'Lights Out!',
-  from: 18.4,
-  seconds: 4, // gone before the Rogue Wave stands over the rails
-  ahead: 260,
+  from: 18,
+  seconds: 5.2, // five hits for a beginner's one a second (#3330), and leaving before the Rogue Wave stands over the rails
+  ahead: 260 * NEAR,
   tempo: 2,
   up: 0,
-  targets: [{ x: 0, y: 112, radius: 48, hits: 7 }],
+  clear: 120 * NEAR,
+  targets: [{ x: 0, y: 112, radius: 48, hits: 5 }],
   glow: 1,
   build: () => [
     sunShaded(
@@ -34,7 +38,7 @@ export const champion: Champion = {
     lightDisc(LAMP, '#ffb024', 42, 104, 8),
     sunShaded(mergePainted([-1, 1].map((s) => painted(new THREE.ConeGeometry(44, 90, 3), '#ff5fa2', [118 * s, -20, -30], [0, 0, 1.57 * s], [1, 1, 0.2])))),
   ],
-  pose({ children, position, rotation }, { phase, left, jolt, fall, away }) {
+  pose({ children, position, rotation, scale }, { phase, left, jolt, fall, away }) {
     const [, lamp, fins] = children
     const sway = Math.sin(1.3 * phase)
     lamp.position.set(0, 112, 16)
@@ -43,7 +47,8 @@ export const champion: Champion = {
     lamp.visible = left > 0.01
     fins.rotation.x = 0.5 * Math.sin(7 * phase)
     // In from the dark ahead and back into it; with his lamp out he rolls over and sinks.
-    position.set(22 * sway, 10 * Math.sin(2 * phase) - 50 - 500 * Math.max(0, fall - 0.4) ** 2, -900 * away - 30 * jolt)
+    position.set(22 * sway, 10 * Math.sin(2 * phase) - 50 - 500 * Math.max(0, fall - 0.4) ** 2, -900 * away - 30 * jolt).multiplyScalar(NEAR)
+    scale.setScalar(NEAR)
     rotation.z = 0.1 * sway + Math.PI * Math.min(1, 2 * fall)
   },
   burst: nightBurst([LAMP, '#ffffff'], 'hiss'),

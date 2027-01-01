@@ -26,7 +26,7 @@ export const nightSight: NightSight = {
   label: 'Light the Deep!',
   seconds: 3.4,
   visits: [
-    { from: 24, at: 28, side: 0, up: -12 },
+    { from: 24.8, at: 28, side: 0, up: -12 },
     { from: 29, at: 33.5, side: 0, up: -12 },
   ],
   radius: 44,
