@@ -233,12 +233,11 @@ export const ROC_ARC_GEO = new THREE.BoxGeometry(1, 1, 1)
 export const ROC_ARC_SEGMENTS = 14
 export const ROC_ARCS = 2
 
-/** Ball lightning, spun as it flies: a storm-blue ball in facets, two crooked hoops of lightning round it (#3269: all one white, it drew as a flat hexagon). */
+/** Ball lightning, spun as it flies, drawn in the lantern's lit material: a storm-blue ball in facets, a crooked hoop of lightning round it (#3269: all one white, it drew as a flat hexagon). */
 export const ROC_BOLT_GEO = mergePainted([
-  painted(new THREE.IcosahedronGeometry(25, 0), (_x, y) => (y > 8 ? '#7fc4ff' : y > -8 ? '#3f9cf0' : '#1f6fd0')),
-  ...[0.4, 2].map((turn) => painted(new THREE.TorusGeometry(26, 2.5, 3, 7), GLOW, [0, 0, 0], [turn, turn, 0])),
+  painted(new THREE.IcosahedronGeometry(25, 0), '#3f9cf0'),
+  painted(new THREE.TorusGeometry(26, 2.5, 3, 6), GLOW, [0, 0, 0], [1, 1, 0]),
 ])
-export const ROC_BOLT_MAT = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, fog: false })
 
 /** The rock its claws carry and drop on the track (#1402): one of the harbour's floating islands (unit radius, turf top at y 0), in their material. */
 export const ROC_ROCK_GEO = islandGeometry()
@@ -248,4 +247,4 @@ ROC_ROCK_MAT.emissive.set(GLOW)
 ROC_ROCK_MAT.emissiveIntensity = 0
 
 /** For ShaderWarmup (`warmable.ts`). */
-export const STORM_ROC_WARMUP: readonly Warmable[] = [ROC_MAT, ROC_GLOW_MAT, ROC_BOLT_MAT, ROC_GEM_MAT, ROC_GEM_SHUT_MAT, ROC_ROCK_MAT]
+export const STORM_ROC_WARMUP: readonly Warmable[] = [ROC_MAT, ROC_GLOW_MAT, ROC_GEM_MAT, ROC_GEM_SHUT_MAT, ROC_ROCK_MAT]

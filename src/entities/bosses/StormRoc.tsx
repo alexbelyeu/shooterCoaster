@@ -28,7 +28,7 @@ import type { WaveRelease } from '@/entities/spawning/waveRelease'
 import { ROC_BOLT, ROC_LAYOUT, STORM_ROC } from './bossSpecs'
 import { ROC_LAUNCH, SLIPSTREAM } from './rocLaunch'
 import {
-  ROC_ARCS, ROC_ARC_GEO, ROC_ARC_SEGMENTS, ROC_BODY_GEO, ROC_BOLT_GEO, ROC_BOLT_MAT, ROC_CHEST_GEM_GEO, ROC_TAIL_GLOW_GEO, ROC_GEM_MAT,
+  ROC_ARCS, ROC_ARC_GEO, ROC_ARC_SEGMENTS, ROC_BODY_GEO, ROC_BOLT_GEO, ROC_CHEST_GEM_GEO, ROC_TAIL_GLOW_GEO, ROC_GEM_MAT,
   ROC_GEM_SHUT_MAT, ROC_GLOW_MAT, ROC_MAT, ROC_ROCK_GEO, ROC_ROCK_MAT, ROC_WING_GEM_GEO, ROC_WING_GEO,
 } from './stormRocAssets'
 import { flatForward, lookSlope, followHeading } from './bossAim.hot'
@@ -513,7 +513,7 @@ export default function StormRoc(props: BossProps) {
       deathStyle={ROC_PART_DEATH_STYLE}
       defeatBurst={encore.burst}
     >
-      <instancedMesh ref={bolts} args={[ROC_BOLT_GEO, ROC_BOLT_MAT, ROC_THROW.pool]} visible={active} frustumCulled={false} count={0} />
+      <instancedMesh ref={bolts} args={[ROC_BOLT_GEO, ROC_GEM_MAT, ROC_THROW.pool]} visible={active} frustumCulled={false} count={0} />
       <mesh ref={rockMesh} geometry={ROC_ROCK_GEO} material={ROC_ROCK_MAT} scale={ROC_CARRY.rockRadius} visible={false} />
     </BossBase>
   )
