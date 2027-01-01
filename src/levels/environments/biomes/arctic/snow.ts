@@ -8,7 +8,7 @@ export const chainLight: ChainLight = { lit: { value: 0 }, at: [0, 1, 2, 3, 4] }
 /**
  * Snow in the low sun (#2468): the biome's lights alone leave flat ground navy, because the sun grazes it and the fill is dim.
  * The snow scatters the sky's fill itself: bright where a face turns to the sun, violet where it turns away, the aurora's
- * green on level crests, and wind-cut drift lines that show the ground's speed. Its steep faces are snow with patches of bedded ice (#2905, #3272). Off the hemisphere light, and
+ * green on level crests, and wind-cut drift lines that show the ground's speed. Off the hemisphere light, and
  * faster than it, so the cave and a Night Ride stay dark.
  */
 const snowHead = /* glsl */ `
@@ -22,7 +22,7 @@ const snowHead = /* glsl */ `
     // A long windward rise to a crest, then a short lee; gone once a drift is a few pixels wide.
     float ridge = fract(drift);
     ridge = (ridge * smoothstep(1.0, 0.86, ridge) - 0.45) * smoothstep(0.35, 0.1, fwidth(drift)) * smoothstep(0.6, 0.95, up);
-    // Steep faces: clean snow, and patches of old blue ice in beds thick and thin. Each bed is a dark seam under a white ledge that runs out along the slope, gone before it shimmers.
+    // Steep faces: clean snow and patches of old blue ice, whose beds run out along the slope: evenly spaced ones read as roof tiles (#3272).
     float bed = at.y / 28.0 + 0.8 * sin(at.y / 41.0 + q.x * 0.009) + 0.004 * q.y;
     float line = floor(bed + 0.5);
     float off = bed - line;
