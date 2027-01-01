@@ -120,12 +120,13 @@ export const GUARDIAN_SITE = { x: -700, z: -50 } as const
  * at `first`, across to `second`, then back (`near`), turned `turn` off the car (radians) so each bank shows another side of it (#2857).
  * An upright phone stands it `narrow` off them at `narrowX`, its glyphs in the frame and the crossing seen, and starts it from the other side,
  * where no tree hides them. On the ground (a wide view: `GUARDIAN_WIDE_SINK` in it) until its chest breaks, then sunk to `y`, its
- * eyes in the frame (`guardianMotion.test.ts`). `second` further right puts its chest glyph behind a tree, and the fight runs 3 s longer (#3144).
+ * eyes in the frame (`guardianMotion.test.ts`). `second` further right puts its chest glyph behind a tree, and the fight runs 3 s longer (#3144); `first`
+ * nearer the rails puts one behind a tree for 1.6 s, and a phone's `near` further right puts an eye off the screen's edge and behind his arm (#3278).
  */
 export const GUARDIAN_BANKS = {
-  first: { x: 170, narrowX: 250, y: -200, side: 380, narrow: -100, turn: 0 },
+  first: { x: 170, narrowX: 250, y: -200, side: 470, narrow: -100, turn: 0 },
   second: { x: 330, narrowX: 200, y: -280, side: -270, narrow: 190, turn: 0.25 },
-  near: { x: 250, narrowX: 350, y: -280, side: 300, narrow: -110, turn: -0.2 },
+  near: { x: 250, narrowX: 350, y: -280, side: 300, narrow: -50, turn: -0.2 },
 } as const
 
 /**

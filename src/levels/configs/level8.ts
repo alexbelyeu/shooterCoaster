@@ -24,8 +24,8 @@ const HELIX_SNAPJAWS = { type: 'snapjaw', count: 4, within: [450, 1100] } as con
 const WALL_SNAPJAWS = { type: 'snapjaw', count: 4, within: [600, 1000] } as const
 /** Ahead of The Flock: the birds of 2 and 3 s can all be behind the giants by 6 s (#3019). */
 const FLOCK_LEAD = diamond(0.6, 280, 0, 30)
-/** Down in the drop, by its rails: the rings are over the rider's head while the car dives (#3177). Nearer than the first creeper's knot, which waits for them (`CREEPER_SECONDS`). */
-const DROP_TOUCANS = onLook('toucan', 'v', 0.4, 4, 200, 0, -380)
+/** Down in the drop, by its rails: the rings are over the rider's head while the car dives (#3177). Nearer than the first creeper's knot, which waits for them (`CREEPER_SECONDS`). To the side: a slow rider flies through what he hasn't shot, and over the rails it hid them (#3278). */
+const DROP_TOUCANS = onLook('toucan', 'v', 0.4, 4, 200, 150, -380)
 
 export const level8: LevelConfig = {
   id: 'level8',
@@ -58,7 +58,7 @@ export const level8: LevelConfig = {
   // rope bridge over the ravine (27 s, #1417, unlabelled: the curtain hides it then; shoot its two anchor ropes and it swings down into the gorge with them,
   // `jungle/ropeBridge.ts`), toucans over the jump (28 s), on the helix
   // (31 s) and into the boss's tell (33 s, on the rider's look: the giants and the cloister hide a V there). Between them, for the seconds an upright phone
-  // or an iPad had nothing (#3239, #3266): five over the rails in the cut (15 to 17 s), two out of the door (25 s), two before the bridge (27 s), one far off past it (29 s, further than its
+  // or an iPad had nothing (#3239, #3266): five over the rails in the cut (15 to 17 s), two out of the door (25 s), one before the bridge (27 s), two far off past it (29 s, further than its
   // ropes: nearer birds draw the fire off them), two as the car comes off it (32 s) and two for the turn before the cloister (33 s). Nothing nearer than the champion
   // (31 to 34.6 s) may be in view before he falls: a bird in front takes the hits that beat him. Then columns over the rails round the helix and through the cloister
   // (`gallery`, 34 to 36 s) with snapjaws beside them (35 and 36 s, `HELIX_SNAPJAWS` and `WALL_SNAPJAWS`), and birds along the look's sweep past it, each in view for
@@ -107,7 +107,7 @@ export const level8: LevelConfig = {
     [[40], row(2, -1.6, 1090, -75, 290)], [[41], row(2, 1.1, 1000, 330, 290)], [[42, 53], FIGHT_TOUCANS], [[45], one(1300, -500, 200)], [[45], one(1300, 500, 200)], [[47], { ...FIGHT_TOUCANS, count: 3 }],
     [[4], FLOCK_LEAD], [[12], DROP_TOUCANS], [[35, 36], HELIX_SNAPJAWS], [[36], WALL_SNAPJAWS],
     // #3266, last in the list: enemies are dealt from one random stream in its order, so a wave put in higher up moves every bird after it.
-    [[16, 17], gallery(240, 2)], [[15], gallery(240, 1)], [[29], one(600, -200, 180)], [[27], gallery(240, 2)], [[33], one(450, 200, 160)], [[33], one(150, -200, 180)]),
+    [[16, 17], gallery(240, 2)], [[15], gallery(240, 1)], [[29], row(2, 1, 600, -200, 180)], [[27], gallery(240, 1)], [[33], one(450, 200, 160)], [[33], one(150, -200, 180)]),
   starThresholds: STAR_SHARES,
   // Fewer far trees than before #1193, #1418, #2771 and #3019: the triangles went to the undergrowth, the giants by the rails, the Bloom's nave and The Flock's lead.
   environment: { treeCount: 260 },
