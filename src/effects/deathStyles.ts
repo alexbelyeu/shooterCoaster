@@ -141,12 +141,12 @@ export function flashIntensity(age: number, peak: number): number {
   return left > 0 ? peak * left * left : 0
 }
 
-/** The widest an unlit burst piece's side is drawn, as a share of the frame's longer side: a tilted one spans about 6% at the frame's edge, where perspective stretches it. */
-export const NEAR_PIECE_SHARE = 0.029
+/** The widest a burst piece's side is drawn, as a share of the frame's longer side: a lit chunk and a soft puff glare less than a glow piece, and none covers 2% of the frame (#3269). */
+export const NEAR_PIECE_SHARE: Record<ParticleSetName, number> = { glow: 0.029, chunks: 0.06, dust: 0.075 }
 
-/** The largest an unlit piece may be `depth` in front of the camera; `zoom` is the smaller focal term of its projection matrix. */
-export function nearSizeCap(depth: number, zoom: number): number {
-  return Math.max(0, (2 * NEAR_PIECE_SHARE * depth) / zoom)
+/** The largest a piece of `set` may be `depth` in front of the camera; `zoom` is the smaller focal term of its projection matrix. */
+export function nearSizeCap(depth: number, zoom: number, set: ParticleSetName): number {
+  return Math.max(0, (2 * NEAR_PIECE_SHARE[set] * depth) / zoom)
 }
 
 /** A dust puff's size (× its own) at `life` (0–1): it pops in, swells as it drifts and shrinks away after `hold`. */

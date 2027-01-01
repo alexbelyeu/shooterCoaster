@@ -189,7 +189,7 @@ export const ROC_TAIL_GLOW_GEO = mergePainted([-1, 1].flatMap((s) => {
   return parts
 }))
 
-/** Everything that glows: the lightning down its tails, its arcs and its ball lightning, unlit and untouched by tone mapping. */
+/** Everything that glows: the lightning down its tails and its arcs, unlit and untouched by tone mapping. */
 export const ROC_GLOW_MAT = new THREE.MeshBasicMaterial({ color: GLOW, toneMapped: false, fog: false })
 
 /** A storm lantern: a hexagonal glass of lightning in a brass frame, hung off the wing's middle spar behind it. */
@@ -233,8 +233,11 @@ export const ROC_ARC_GEO = new THREE.BoxGeometry(1, 1, 1)
 export const ROC_ARC_SEGMENTS = 14
 export const ROC_ARCS = 2
 
-/** Ball lightning: a faceted ball, spun as it flies. */
-export const ROC_BOLT_GEO = new THREE.IcosahedronGeometry(26, 0)
+/** Ball lightning, spun as it flies, drawn in the lantern's lit material: a faceted ball with a crooked hoop round it, which tilts it off a flat hexagon (#3269). */
+export const ROC_BOLT_GEO = mergePainted([
+  painted(new THREE.IcosahedronGeometry(25, 0), GLOW),
+  painted(new THREE.TorusGeometry(25, 2.5, 3, 6), GLOW, [0, 0, 0], [1, 1, 0]),
+])
 
 /** The rock its claws carry and drop on the track (#1402): one of the harbour's floating islands (unit radius, turf top at y 0), in their material. */
 export const ROC_ROCK_GEO = islandGeometry()
