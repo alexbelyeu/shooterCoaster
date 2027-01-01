@@ -9,7 +9,21 @@ export interface WeakPointSpec {
   phase: number
   /** Shut for now (`retracted`) in its phase, it still takes a shot nothing else on its path does, which glances off (#1889). */
   glances?: boolean
+  /** Worn out late in the run, so a slow gun brings its boss down too (`wornHarm`, #3358). */
+  worn?: WornOut
 }
+
+/** With `lastS` or less of the run's level time to go, each hit takes `harm` hit points instead of one. */
+export interface WornOut {
+  lastS: number
+  harm: number
+}
+
+/**
+ * What a hit takes off a part with `left` s of the run's level time to go (#3358). The clock alone decides, the same for
+ * everyone, and `hitScore` pays such a hit as one hit point: what the wear took wasn't shot.
+ */
+export const wornHarm = (worn: WornOut | undefined, left: number) => (worn && left <= worn.lastS ? worn.harm : 1)
 
 export interface BossSpec {
   name: string
@@ -166,8 +180,9 @@ const rewardHits = (spec: BossSpec) => spec.weakPoints.reduce((sum, w) => sum + 
 /**
  * Points for the hit `before` → `after` on `id` (#2252): a hit's share of the part's score, or of the reward on a part with
  * none; the rest of the score when it breaks, the rest of the reward when the boss falls. A full fight adds up to `bossMaxScore`.
+ * `worn` is the hit's `wornHarm`: the hit points the wear took pay nothing, so a slow gun's win is worth less than a quick one's (#3358).
  */
-export function hitScore(before: BossState, after: BossState, id: string): number {
+export function hitScore(before: BossState, after: BossState, id: string, worn = 1): number {
   // Softer and harder hits (`applyHit`'s `harm`) pay for the whole hit points they take, so they add up to the same.
   const gone = Math.ceil(weakPointHp(before, id)) - Math.max(0, Math.ceil(weakPointHp(after, id)))
   if (gone <= 0) return 0
@@ -177,7 +192,7 @@ export function hitScore(before: BossState, after: BossState, id: string): numbe
   const hits = rewardHits(after.spec)
   const rewardHit = perHit(reward * HIT_SHARE.reward, hits)
   const partHit = perHit(w.score * HIT_SHARE.part, w.hp)
-  let points = gone * (w.score === 0 ? rewardHit : partHit)
+  let points = Math.ceil(gone / worn) * (w.score === 0 ? rewardHit : partHit)
   if (weakPointHp(after, id) <= 0) points += w.score - partHit * w.hp
   if (isDefeated(after)) points += reward - rewardHit * hits
   return points
