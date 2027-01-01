@@ -51,7 +51,7 @@ export const level9: LevelConfig = {
       // Closer than the others: a phone saw two of the ten, and nothing before the spiral (#2772).
       { type: 'stormPuff', count: 10, formation: 'line', formationSpread: 2.4, weight: 3, merge: true },
       { type: 'kiteRaider', count: 8, waveLabel: 'Round the Islands!', formation: 'spiral', formationSpread: 3.5, weight: 3 },
-      { type: 'stormPuff', count: 12, waveLabel: 'Into the Storm!', formation: 'line', formationSpread: 3, weight: 3, merge: true },
+      { type: 'stormPuff', count: 9, waveLabel: 'Into the Storm!', formation: 'line', formationSpread: 3, weight: 3, merge: true },
       { type: 'kiteRaider', count: 5, formation: 'v', formationSpread: 2.5 },
       kitesAhead(3, 700, 0, 75, 2),
       { type: 'kiteRaider', count: 5, waveLabel: 'The Whole Harbour!', formation: 'ring', formationSpread: 3, weight: 2 },
@@ -59,7 +59,7 @@ export const level9: LevelConfig = {
       { type: 'stormPuff', count: 8, formation: 'line', formationSpread: 3, weight: 2 },
       { type: 'stormPuff', count: 9, formation: 'ring', formationSpread: 3 },
       kitesAhead(3, 700, 0, 75, 2),
-      { type: 'kiteRaider', count: 9, formation: 'v', formationSpread: 2.5, weight: 2 },
+      { type: 'kiteRaider', count: 7, formation: 'v', formationSpread: 2.5, weight: 2 },
       { ...SKY_MANTAS, waveLabel: 'Sky Mantas!' },
       { type: 'stormPuff', count: 6, formation: 'ring', formationSpread: 3, merge: true },
       { ...SKY_MANTAS, weight: 12 },
@@ -68,9 +68,12 @@ export const level9: LevelConfig = {
   }),
     // Straight ahead of the rider, for the seconds between waves that ran dry (#2618); more of them for a phone's (#2772), some moved out of the waves it sees little of (#2862).
     [[1], kitesAhead(2, 900, 450, 75)], [[3], kitesAhead(2, 700, 0, 150)], [[4], kitesAhead(4, 700, 0, 225)],
-    [[10], kitesAhead(2)], [[11], kitesAhead(3, 900, 0, -150)], [[20, 22], kitesAhead(2)],
-    // Down the drop into the cloud deck, then on the run west to the weathercock: both ran dry on an upright screen (#3242).
-    [[13], onLook('kiteRaider', 'v', 0.8, 4, 250, 0, -350)], [[14], onLook('kiteRaider', 'v', 0.8, 3, 600, 0, -200)], [[17], kitesAhead(2)], [[18], kitesAhead(3)], [[18], kitesAhead(3, 450, 0, 100)],
+    [[10], onLook('kiteRaider', 'v', 0.8, 2, 250, -60, 200)], [[11], kitesAhead(3, 900, 0, -150)], [[20, 22], kitesAhead(2)],
+    // Down the drop into the cloud deck, then on the run west to the weathercock: both ran dry on an upright screen (#3242), and for a
+    // beginner, whose car is in the drop a second sooner: the high row is over its foot, the one wide left round the turn west (#3275).
+    [[13], onLook('kiteRaider', 'v', 0.8, 2, 250, 0, -350)], [[13], onLook('kiteRaider', 'v', 0.8, 2, 600, 0, -200)], [[14], onLook('kiteRaider', 'v', 0.8, 3, 600, 0, -200)],
+    [[14], onLook('kiteRaider', 'v', 1.2, 3, 900, -300, 300)], [[16], onLook('kiteRaider', 'v', 1.2, 2, 450, -600, 200)],
+    [[17], kitesAhead(2)], [[18], kitesAhead(3)], [[18], kitesAhead(3, 450, 0, 100)],
     // An upright phone's view down the helix to the Fortress (#2694), the first three off the look, where the helix turns to; the far pair stays under the fight's own, so they never bunch.
     [[35], kitesAhead(4, 500, -300, 0)], [[36], kitesAhead(3, 500, 0, 150)],
     [[37], kitesAhead(3)],
