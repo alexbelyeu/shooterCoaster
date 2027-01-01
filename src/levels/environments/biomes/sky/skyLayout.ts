@@ -22,9 +22,9 @@ export function onTurf(isle: { x: number; z: number; radius: number }, x: number
   return Math.hypot(dx, dz) < (isle.radius * Math.cos(side / 2)) / Math.cos(off)
 }
 
-/** Harbour Island's whole 14-gon, its bay included: the towers in the bay stand at the turf's height, on `BAY_ROCKS`. */
 /** The harbour's island alone: passed whole, `HARBOUR` would ship as an object (#3328). */
 const HARBOUR_ISLE = { x: HARBOUR.x, z: HARBOUR.z, top: HARBOUR.top, radius: HARBOUR.radius }
+/** Harbour Island's whole 14-gon, its bay included: the towers in the bay stand at the turf's height, on `BAY_ROCKS`. */
 export const onHarbourTurf = (x: number, z: number): boolean => onTurf(HARBOUR_ISLE, x, z)
 
 /**

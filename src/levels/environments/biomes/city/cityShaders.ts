@@ -17,7 +17,8 @@ import { patchShader } from '../../shared/patchShader'
  */
 
 /** A GLSL float. A method called on a constant object's field would keep the whole object in the build (#3328). */
-const fixed = (n: number) => n.toFixed(1)
+// Named `f` so `glslMinify.mjs` (NUMBER_HELPERS) shortens the locals; a bare `${X}` in a template stops that.
+const f = (n: number) => n.toFixed(1)
 /** The windows' and shops' colours, and a shopfront's own hash: the towers draw the shops, the wet street mirrors them (#2357). */
 const SHOPS = /* glsl */ `
 ${hashGlsl}
@@ -26,7 +27,7 @@ vec3 cityTint(float h) {
   return h < 0.62 ? vec3(1.0, 0.72, 0.42) : (h < 0.9 ? vec3(0.45, 0.8, 1.0) : vec3(1.0, 0.35, 0.8));
 }
 // The shop at p (in shops) along the face of normal n, 'into' the block (world units)
-const float PITCH = ${fixed(STREET_GRID.pitch)};
+const float PITCH = ${f(STREET_GRID.pitch)};
 float shopHash(float p, float into, float n) {
   return hash(vec2(floor(p), 2.0 * floor(into / PITCH + 0.5) + n));
 }
@@ -54,7 +55,7 @@ vCityNormal = normal;
 vCityAcross = dot(transformed.zx, abs(normal.xz));
 vCityTower = vec4(fract(sin(dot(aTower.xy, vec2(12.9898, 78.233))) * 43758.5453), aTower.z, instanceMatrix[3].y + instanceMatrix[1].y, aTower.w);
 #ifndef CITY_SUNRISE
-if (aTower.xy == vec2(${RIDE_TOWERS[0].x.toFixed(1)}, ${RIDE_TOWERS[0].z.toFixed(1)})) vCityTower.x = ${fixed(PARTY.seed)};
+if (aTower.xy == vec2(${RIDE_TOWERS[0].x.toFixed(1)}, ${RIDE_TOWERS[0].z.toFixed(1)})) vCityTower.x = ${f(PARTY.seed)};
 #endif
 vGridLit = gridLit(aTower.xy);
 `
@@ -100,9 +101,9 @@ vec3 cityShops(vec2 p, float h) {
 const towerFragmentBody = /* glsl */ `
 {
   float seed = fract(vCityTower.x);
-  int facade = int(vCityTower.w) % ${PART.trim};
-  float trim = step(${fixed(PART.trim)}, vCityTower.w);
-  float lantern = step(${fixed(PART.lantern)}, vCityTower.w);
+  int facade = int(vCityTower.w) % int(${f(PART.trim)});
+  float trim = step(${f(PART.trim)}, vCityTower.w);
+  float lantern = step(${f(PART.lantern)}, vCityTower.w);
   float upright = 1.0 - step(0.5, abs(vCityNormal.y));
   float wall = upright * (1.0 - trim);
   // The face's own axes: along the wall, up, into it
@@ -120,7 +121,7 @@ const towerFragmentBody = /* glsl */ `
   float salt = seed * 113.0 + dot(vCityNormal.xz, vec2(12.9898, 78.233));
   // Offices light by the run of windows, homes by the window
   float h = hash((facade % 2 == 1 ? floor(cell / vec2(4.0, 1.0)) : cell) + salt);
-  bool party = vCityTower.x > 1.0 && cell.y * bay.y < (uLockdownAge + ${fixed(PARTY.before)}) * ${fixed(PARTY.speed)};
+  bool party = vCityTower.x > 1.0 && cell.y * bay.y < (uLockdownAge + ${f(PARTY.before)}) * ${f(PARTY.speed)};
   float litShare = party ? 1.0 : 0.18 + 0.4 * seed;
 #ifdef CITY_SUNRISE
   litShare *= 0.5; // half of them gone home
@@ -265,7 +266,7 @@ uniform sampler2D uSigns;
 uniform float uLockdownAge;
 ${SHOPS}
 ${surgeGlsl}
-const float HALF = ${fixed(STREET_GRID.street / 2)};
+const float HALF = ${f(STREET_GRID.street / 2)};
 const float WALL = HALF + 4.0;
 // How far from a street's centre line, by side
 vec2 fromStreet(vec2 p) {
@@ -323,7 +324,7 @@ float puddle;
   float wet = mix(0.35, 1.0, puddle) * (1.0 + 0.75 * ray.y);
   vec3 light = streetLight(p, ray, wet, 0.0) + streetLight(p.yx, ray.zyx, wet, 0.5);
   light = (light + vec3(0.065, 0.04, 0.105) * streetMask) * (1.0 + smoothstep(120.0, 500.0, far));
-  float red = clamp(uLockdownAge / 0.6, 0.0, 1.0) * smoothstep(620.0, 200.0, distance(p, vec2(${CROSSING_X.toFixed(1)}, ${fixed(HIGHWAY.from.z)})));
+  float red = clamp(uLockdownAge / 0.6, 0.0, 1.0) * smoothstep(620.0, 200.0, distance(p, vec2(${CROSSING_X.toFixed(1)}, ${f(HIGHWAY.from.z)})));
   light = mix(light, vec3(1.0, 0.05, 0.03) * (0.1 * wet + dot(light, vec3(0.6))), red);
 #ifdef CITY_SUNRISE
   diffuseColor.rgb *= mix(3.6, 2.4, streetMask);
