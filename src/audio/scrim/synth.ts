@@ -5,7 +5,7 @@
  * script), simonw/tools commit 5fc8e8b, Apache-2.0 (docs/audio/reference/LICENSE-scrimshaw-apache-2.0.txt).
  * Modified for ShooterCoaster: TypeScript; the noise buffer, waveforms and plucked-string cache
  * live in a `SynthCore` shared by every track on one context; `createSynth` is the bus that
- * sits under the SFX (the original one is `jukeboxVoicing` in `testing/audioRender.ts`) and returns `dispose()`;
+ * sits under the SFX (the original one is `voicingOf` in `testing/audioRender.ts`) and returns `dispose()`;
  * `session.play` reuses one parameter object instead of allocating per note; the helpers, `makeIR` and one-note
  * access to the instruments and drums are exported for the arcade SFX bake (`audio/arcade/`); a session plays a score's
  * intensity layers (`layers.ts`) by ramping each voice's level gain, plus a low-pass when the score has layers; the game
@@ -1440,8 +1440,7 @@ export function createCore(ctx: Ctx): SynthCore {
 }
 
 /**
- * 'jukebox': the original bus, mastered hot (≈ −9.5 LUFS) for a standalone player; parity renders use it.
- * 'game': music under the SFX: a 30 Hz high-pass, the same EQ and glue compressor, then a lower limiter and output so
+ * The game's mix, music under the SFX: a 32 Hz high-pass, the original bus's EQ and glue compressor, then a lower limiter and output so
  * a score lands at the sound bible's −18…−16 LUFS through the game's music channel, peaks well under the master limiter.
  */
 const GAME_VOICING = {

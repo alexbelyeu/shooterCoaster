@@ -23,7 +23,7 @@ const GHOST_FLEET_SIZE = 32
 const SHOULDER_X = 0.97
 /** The shoulder and wrist joints (right wing; the left mirrors it) the flap turns the wing about. */
 /** A GLSL float. A method called on a constant object's field would keep the whole object in the build (#3328). */
-const fixed = (n: number) => n.toFixed(1)
+const f = (n: number) => n.toFixed(1)
 const SHOULDER = { x: 1.0, y: 0.3 } as const
 const WRIST = { x: 3.0, y: 1.4 } as const
 
@@ -101,11 +101,11 @@ bool batFolded = determinant(mat3(batSeat)) < 0.0;
 vBatWing = batFolded ? 0.15 : 1.0;
 if (abs(transformed.x) > ${SHOULDER_X.toFixed(2)} && transformed.y < 1.7) {
   float side = sign(transformed.x);
-  vec2 shoulder = vec2(side * ${fixed(SHOULDER.x)}, ${fixed(SHOULDER.y)});
+  vec2 shoulder = vec2(side * ${f(SHOULDER.x)}, ${f(SHOULDER.y)});
   vec2 q = transformed.xy;
   float beat = uBatTime * 15.0 + dot(batSeat[3].xyz, vec3(0.031, 0.017, 0.023));
-  if (!batFolded && abs(q.x) > ${fixed(WRIST.x)}) {
-    vec2 wrist = vec2(side * ${fixed(WRIST.x)}, ${fixed(WRIST.y)});
+  if (!batFolded && abs(q.x) > ${f(WRIST.x)}) {
+    vec2 wrist = vec2(side * ${f(WRIST.x)}, ${f(WRIST.y)});
     float h = side * 0.55 * sin(beat - 0.9);
     q = wrist + mat2(cos(h), sin(h), -sin(h), cos(h)) * (q - wrist);
   }
