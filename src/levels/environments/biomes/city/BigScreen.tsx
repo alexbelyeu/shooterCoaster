@@ -314,7 +314,7 @@ export default function BigScreen({ track, ground }: { track: ArcTable; ground: 
     if (isE2E) e2eBigScreen.read = read
     return () => {
       eventBus.off('enemy:hit', onHit)
-      e2eBigScreen.read = null
+      if (isE2E) e2eBigScreen.read = null
     }
   }, [run])
 

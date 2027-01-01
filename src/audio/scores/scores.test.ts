@@ -84,7 +84,7 @@ loop A`)
       expect(song.errors).toEqual([])
       expect(lintRanges(song)).toEqual([])
       expect(lintLayers(song)).toEqual([])
-      // one in `spareInstruments.ts` would play as silence: move it to `synth.ts`
+      // one in `spareInstruments.ts` throws when the score starts: move it to `synth.ts`
       for (const v of song.voices) expect(v.drum ? DRUM_INSTRUMENTS : MELODIC_INSTRUMENTS).toContain(v.inst)
       expect(song.intro.dur).toBeGreaterThan(0)
       expect(song.loop.dur).toBeGreaterThan(0)
