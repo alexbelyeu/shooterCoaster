@@ -12,16 +12,7 @@
 import { LAYERS, isLayer, type Layer } from './layers'
 import { applyStop, type StopKind, type StopSpec } from './windDown'
 
-export const MELODIC = ['steeldrum', 'marimba', 'vibes', 'celesta', 'glock', 'xylophone', 'musicbox', 'bell',
-  'organ', 'pipe', 'strings', 'pad', 'choir', 'voices', 'brass', 'trumpet', 'horn', 'tuba',
-  'flute', 'clarinet', 'oboe', 'bassoon', 'accordion', 'fiddle',
-  'harp', 'guitar', 'banjo', 'harpsichord', 'pizz', 'upright', 'fretless', 'synbass', 'timpani',
-  'chip', 'sine', 'square', 'saw', 'triangle',
-  // ShooterCoaster's arcade palette (SCORE-FORMAT.md)
-  'fmbass', 'supersaw', 'distguitar', 'orchhit', 'synbrass', 'riser', 'downlifter',
-  'vocoder', 'reese', 'fmbell', 'siren', 'rain',
-  // the world palette (#1435, #1513)
-  'twang', 'whistle', 'melodica', 'glass', 'epiano', 'mutetrumpet', 'vinyl', 'logdrum', 'talkingdrum', 'drone']
+/** Any other instrument is a melodic one: `lint.ts` names those the synth doesn't have, where the game needn't carry the list. */
 export const DRUMS = ['kick', 'snare', 'rim', 'hat', 'ohat', 'ride', 'crash', 'shaker', 'tamb',
   'conga', 'tumba', 'bongo', 'bongolo', 'clave', 'block', 'cowbell', 'guiro',
   'tomlo', 'tommid', 'tomhi', 'bodhran', 'timbale', 'tri', 'clap', 'gong', 'thunder', 'surf',
@@ -212,7 +203,6 @@ function parse(text: string): { song: ParsedSong; errors: ScoreError[] } {
     if (!/^[A-Za-z_]\w*$/.test(name)) { err(ln, `Voice name "${name}" should use letters, digits and _.`); return }
     const instL = inst.toLowerCase()
     const isDrum = DRUMS.includes(instL)
-    if (!isDrum && !MELODIC.includes(instL)) { err(ln, `Unknown instrument "${inst}".`); return }
     const v: Voice = {
       name, inst: instL, drum: isDrum, vol: 0.8, pan: 0, rev: null, trans: 0, glide: 0.07,
       gate: 1, center: 62, bright: 1, att: null, rel: null, ln,

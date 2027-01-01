@@ -35,7 +35,6 @@ import {
   navigateCards,
   totalStars,
   wallColumns,
-  withPreviewWorlds,
   worldStill,
   type RushCard,
   type TourCard,
@@ -111,7 +110,7 @@ function LevelWall() {
   const dailyStreak = useGameStore((s) => s.dailyStreak)
   const stampCard = useGameStore((s) => s.stampCard)
 
-  const [worlds] = useState(() => withPreviewWorlds(getAllLevels(), isE2E ? e2eLevelSelect.extraWorlds : 0))
+  const [worlds] = useState(() => isE2E ? e2eLevelSelect.worlds(getAllLevels()) : getAllLevels())
   const cards = useMemo(
     () => buildLevelCards(worlds, savedScores, isLevelUnlocked, leaderboards, savedMedals, levelMedals),
     [worlds, savedScores, isLevelUnlocked, leaderboards, savedMedals],

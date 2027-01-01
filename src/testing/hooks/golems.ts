@@ -1,5 +1,5 @@
 /** Lava golems fed by fire imps (#1611). */
-import { e2eGolemFeeds } from '../e2eState'
+import { e2eGolemFeeds } from '../e2eDefaults'
 import { defineHook } from './defineHook'
 
 declare module '../e2eHook' {

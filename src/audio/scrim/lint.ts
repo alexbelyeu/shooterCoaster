@@ -22,6 +22,12 @@ export const INSTRUMENT_RANGES: Readonly<Record<string, readonly [number, number
   twang: [35, 76], whistle: [72, 96], melodica: [53, 88], glass: [60, 96],
   epiano: [40, 84], mutetrumpet: [52, 84], vinyl: [60, 96], logdrum: [36, 72], talkingdrum: [36, 60], drone: [24, 60],
 }
+export const MELODIC = Object.keys(INSTRUMENT_RANGES)
+
+/** The voices whose instrument the synth doesn't have, which the compiler takes for melodic ones. */
+export function lintInstruments(song: CompiledSong): string[] {
+  return song.voices.filter((v) => !v.drum && !MELODIC.includes(v.inst)).map((v) => `Unknown instrument "${v.inst}".`)
+}
 
 const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
 const noteName = (m: number) => `${NAMES[m % 12]}${Math.floor(m / 12) - 1}`

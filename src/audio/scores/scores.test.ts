@@ -3,6 +3,7 @@ import { getAllLevels } from '@/levels/LevelRegistry'
 import { FRENZY_INTENSITY, layerIntensity } from '@/audio/scrim/layers'
 import { compile, type CompiledSong, type Timeline, type Voice } from '@/audio/scrim/score'
 import { lintLayers, lintRanges } from '@/audio/scrim/lint'
+import { DRUM_INSTRUMENTS, MELODIC_INSTRUMENTS } from '@/audio/scrim/synth'
 import { SCORE_KEYS } from '@/audio/sfxDesign'
 import { SCORES, THEME_OPTIONS, loadThemes, themesFromQuery } from './index'
 import { RESULTS_CUTS } from './resultsCut'
@@ -83,6 +84,8 @@ loop A`)
       expect(song.errors).toEqual([])
       expect(lintRanges(song)).toEqual([])
       expect(lintLayers(song)).toEqual([])
+      // one in `spareInstruments.ts` would play as silence: move it to `synth.ts`
+      for (const v of song.voices) expect(v.drum ? DRUM_INSTRUMENTS : MELODIC_INSTRUMENTS).toContain(v.inst)
       expect(song.intro.dur).toBeGreaterThan(0)
       expect(song.loop.dur).toBeGreaterThan(0)
     })

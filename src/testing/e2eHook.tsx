@@ -35,6 +35,7 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useState } from 'react'
 import type * as THREE from 'three'
+import './e2eDefaults'
 import { isE2E } from './e2eState'
 import type { E2EHook } from './hooks/defineHook'
 import * as hooks from './hooks'

@@ -1,7 +1,7 @@
 /** Repair drones rebuilding downed billboard bots (#1613, `botRepair.hot.ts`). */
 import { type CollisionTarget, getCollisionTargets, processHit } from '@/combat/CollisionManager'
 import { gameTime } from '@/core/gameClock'
-import { enemyRegistry } from '../e2eState'
+import { enemyRegistry } from '../e2eDefaults'
 import { _aim, _fwd, _v, isMounted, onScreenNDC, probe } from './shared'
 import { readSight } from './sight'
 import { defineHook } from './defineHook'

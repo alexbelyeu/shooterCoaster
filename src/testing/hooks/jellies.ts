@@ -1,5 +1,5 @@
 /** Charge the Jelly (#1374). */
-import { e2eJellies } from '../e2eState'
+import { e2eJellies } from '../e2eDefaults'
 import { defineHook } from './defineHook'
 
 declare module '../e2eHook' {
