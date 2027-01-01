@@ -17,7 +17,7 @@ import { patchShader } from '../../shared/patchShader'
 // and as the storm closes in (`DARKNESS`) the sea turns the storm's colours and, close to the rider, tears into wisps.
 
 /** A GLSL float. A method called on a constant object's field would keep the whole object in the build (#3328). */
-const fixed = (n: number) => n.toFixed(1)
+const f = (n: number) => n.toFixed(1)
 /** The hole torn in it (#1400): its mean radius, written by `PartingClouds` each frame from the ride (`cloudParting.ts`), 0 while it is whole. */
 export const CLOUD_HOLE = { value: 0 }
 
@@ -27,10 +27,9 @@ export const NIGHT_CLOUD = { lit: 0x7c8cbc, shade: 0x1e2648 } as const
 const heading = ([x, , z]: readonly number[]) => new THREE.Vector2(x, z).normalize()
 const sun = heading(ATMOSPHERES.sky.sunDirection)
 const goldSun = heading(ATMOSPHERES.sky.dusk!.sunDirection)
-const vec2 = (v: THREE.Vector2, scale = 1) => `vec2(${(v.x * scale).toFixed(4)}, ${(v.y * scale).toFixed(4)})`
 /** The torn band past the hole's edge, as a share of its radius. */
 const RIM = 0.1
-const edgeTerms = EDGE.map(([f, share, phase]) => ` + ${share.toFixed(3)} * cos(${f.toFixed(1)} * a + ${phase.toFixed(2)})`).join('')
+const edgeTerms = EDGE.map(([waves, share, phase]) => ` + ${share.toFixed(3)} * cos(${waves.toFixed(1)} * a + ${phase.toFixed(2)})`).join('')
 
 const vertexHead = /* glsl */ `
 varying vec3 vCloudPos;
@@ -87,34 +86,30 @@ float holeEdge(vec2 dir) {
 }
 `
 
-// Inside the hole nothing is drawn; past its edge a band (`RIM` of the radius) is torn into wisps streaming outward,
-// fewer towards the edge, lit gold where the hole's far wall faces the sun and lavender where it faces away.
-const holeBody = /* glsl */ `
-float rimLight = 0.0;
-float rimShade = 0.0;
-if (uHoleRadius > 0.0) {
-  vec2 off = vCloudPos.xz - vec2(${fixed(PARTING.x)}, ${fixed(PARTING.z)});
-  float d = length(off);
-  vec2 dir = off / max(d, 1.0);
-  float edge = holeEdge(dir);
-  if (d < edge) discard;
-  float k = 1.0 - clamp((d - edge) / (uHoleRadius * ${RIM.toFixed(2)}), 0.0, 1.0);
-  float wisp = 0.6 * vnoise(dir * 24.0 + vec2(0.0, (d - uCloudTime * 30.0) * 0.004)) + 0.4 * vnoise(dir * 70.0 + vec2((d - uCloudTime * 45.0) * 0.01, 0.0));
-  if (wisp < k * k * 0.95) discard;
-  float facing = dot(-dir, ${vec2(sun)});
-  rimLight = k * clamp(0.4 + facing, 0.0, 1.0);
-  rimShade = k * clamp(-facing, 0.0, 1.0) * 0.5;
-}
-`
-
 const fragmentBody = /* glsl */ `
 {
   vec3 litTop = mix(uCloudLit, uGoldLit, uGold);
   vec3 shadeTop = mix(uCloudShade, uGoldShade, uGold);
-  ${holeBody}
+  // Inside the hole nothing is drawn; past its edge a band ('RIM' of the radius) is torn into wisps streaming outward,
+  // fewer towards the edge, lit gold where the hole's far wall faces the sun and lavender where it faces away.
+  float rimLight = 0.0;
+  float rimShade = 0.0;
+  if (uHoleRadius > 0.0) {
+    vec2 off = vCloudPos.xz - vec2(${f(PARTING.x)}, ${f(PARTING.z)});
+    float d = length(off);
+    vec2 dir = off / max(d, 1.0);
+    float edge = holeEdge(dir);
+    if (d < edge) discard;
+    float k = 1.0 - clamp((d - edge) / (uHoleRadius * ${RIM.toFixed(2)}), 0.0, 1.0);
+    float wisp = 0.6 * vnoise(dir * 24.0 + vec2(0.0, (d - uCloudTime * 30.0) * 0.004)) + 0.4 * vnoise(dir * 70.0 + vec2((d - uCloudTime * 45.0) * 0.01, 0.0));
+    if (wisp < k * k * 0.95) discard;
+    float facing = dot(-dir, vec2(${sun.x.toFixed(4)}, ${sun.y.toFixed(4)}));
+    rimLight = k * clamp(0.4 + facing, 0.0, 1.0);
+    rimShade = k * clamp(-facing, 0.0, 1.0) * 0.5;
+  }
   float h = billows(vCloudPos.xz);
   // The billow's slope towards the sun: lit where it rises towards it, in shade behind each crest (longer shadows under the gold sun)
-  float towards = billows(vCloudPos.xz + mix(${vec2(sun, 70)}, ${vec2(goldSun, 170)}, uGold));
+  float towards = billows(vCloudPos.xz + mix(vec2(${(sun.x * 70).toFixed(4)}, ${(sun.y * 70).toFixed(4)}), vec2(${(goldSun.x * 170).toFixed(4)}, ${(goldSun.y * 170).toFixed(4)}), uGold));
   float lit = clamp(0.55 + (towards - h) * 7.0, 0.0, 1.0);
   float puff = smoothstep(0.25, 0.7, h);
   // Detail fades to the average once a billow is a few px across, so the far sea never sparkles
