@@ -742,3 +742,42 @@
     margin-top: 0.5rem;
   }
 }
+
+/* An upright phone with its browser's bars on (#3327): a closer board, its plates held at the screen's foot while the rest scrolls behind them. */
+@media (max-width: 600px) and (orientation: portrait) and (max-height: 843px) {
+  .results-screen[data-sequence] .fair-board.results-panel {
+    gap: 0;
+    padding-block: 1.3rem 0.9rem;
+  }
+
+  /* The plates stick within the whole board, not their own half of it. */
+  .results-screen[data-sequence] .results-side {
+    display: contents;
+  }
+
+  /* Over the lining's own ground, as the board's direct children are. */
+  .results-screen[data-sequence] .results-side > * {
+    position: relative;
+  }
+
+  .results-screen[data-sequence] .results-stats {
+    margin-top: 0.5rem;
+  }
+
+  .results-screen[data-sequence] .results-stat {
+    padding: 0.05rem 0;
+  }
+
+  .results-screen[data-sequence] .results-score {
+    margin-top: 0.7rem;
+  }
+
+  .results-screen[data-sequence] .results-side > .results-actions {
+    position: sticky;
+    bottom: -0.5rem; /* over the screen's padding */
+    z-index: 1;
+    margin-top: 0.3rem;
+    padding-block: 0.4rem 0.7rem;
+    background: var(--fair-oxblood);
+  }
+}

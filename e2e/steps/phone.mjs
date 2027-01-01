@@ -10,7 +10,7 @@ import { ridePhotoDeveloped, ridePhotoProblems } from './photo.mjs'
 import { pastFirstFinish, resultsActionsProblems, revealStall, shareMenuProblems, soundButtonProblems } from './results.mjs'
 import { HUD_SELECTORS, aspectProblems, audioBurstProblems, hudLayoutProblems, longChainProblems, offsetTapKills, weaponAimSweepProblems, weaponProblems } from './hud.mjs'
 import { pauseCardLayout, widestPauseCard } from './pause.mjs'
-import { backInSightProblems, settingsLayout } from './menus.mjs'
+import { backInSightProblems, phoneBackProblems, SAFARI_SIZES, settingsLayout } from './menus.mjs'
 import { musicCrossfade, musicSwitches } from './audio.mjs'
 import { holdLevel, playToFirstEnemy } from './target.mjs'
 
@@ -158,6 +158,14 @@ async function mobileResults(page) {
     await page.waitForTimeout(500)
     problems.push(...(await soundButtonProblems(page, `phone ${width}x${height}`)))
   }
+  // #3327: in a phone's browser the plates are whole before any scrolling, whatever the board lists.
+  for (const [width, height] of SAFARI_SIZES) {
+    await page.setViewportSize({ width, height })
+    await page.waitForTimeout(500)
+    await page.evaluate(() => document.querySelector('.results-screen').scrollTo(0, 0))
+    problems.push(...(await resultsActionsProblems(page, `phone browser ${width}x${height}`)))
+    await page.screenshot({ path: path.join(OUT, `mobile-results-${width}x${height}.png`), timeout: SHOT_TIMEOUT })
+  }
   await page.setViewportSize({ width: 390, height: 844 })
   await page.waitForTimeout(1000)
   // No share sheet in headless Chromium, so the phone gets the menu too: it must fit 390 px.
@@ -219,9 +227,11 @@ async function phoneImageShareProblems(page) {
 }
 
 /** Touch playtest on a phone-sized viewport: real taps through the whole flow. */
-const WALL_PHONES = [[390, 844], [360, 640], [844, 390]]
-/** How many rides are starred at each of those sizes (none, all, none): one reopening a size, as each costs seconds on a slow runner. */
-const WALL_STARS = [0, 1, 0]
+const WALL_PHONES = [[390, 664], [360, 640], [390, 844], [844, 390]]
+/** From this height an upright phone opens on the next ride's medal ticket (#3327). */
+const TICKET_HEIGHT = 800
+/** How many rides are starred at each of those sizes (none, all, none, none): one reopening a size, as each costs seconds on a slow runner. */
+const WALL_STARS = [0, 1, 0, 0]
 /** How much longer than a new save's an upright phone's wall may be with every ride starred (#3145). */
 const WALL_GROWTH = 1.15
 
@@ -255,6 +265,11 @@ async function phoneWallProblems(browser, base) {
     await ctx.close()
     return ['phone: the poster never left, so level select was not checked']
   }
+  await page.getByRole('button', { name: 'Settings' }).tap({ timeout: 30000 }).catch((e) => problems.push(`phone: tap the title's Settings: ${e.message.split('\n')[0]}`))
+  if (await waitVisible(page, '.settings-card', 30000)) {
+    problems.push(...(await phoneBackProblems(page, 'title')))
+    await page.locator('.settings-back').tap({ timeout: 30000 }).catch((e) => problems.push(`phone: tap Back to the title: ${e.message.split('\n')[0]}`))
+  } else problems.push("phone: the title's Settings never opened")
   const ids = await page.evaluate(() => window.__SC_TEST__.levels().map((l) => l.id))
   const newLengths = {}
   for (const [i, [width, height]] of WALL_PHONES.entries()) {
@@ -270,10 +285,11 @@ async function phoneWallProblems(browser, base) {
       problems.push(`phone: no next-ride card on the wall at ${at}`)
       continue
     }
-    const seen = await page.evaluate(phoneWallFigures, nextCard)
+    const seen = await page.evaluate(phoneWallFigures, [nextCard, TICKET_HEIGHT])
     if (seen.off.length) problems.push(`phone: the next ride's ${seen.off.join(', ')} not on the first screen at ${at}`)
     if (seen.booth.length) problems.push(`phone: level select opens on ${seen.booth.join(', ')} at ${at}`)
     if (seen.unreachable.length) problems.push(`phone: missing, under 44 px or out of reach at ${at}: ${seen.unreachable.join(', ')}`)
+    if (height > width && !starred && !seen.second) problems.push(`phone: the second ride's name is not on the first screen at ${at}`)
     if (seen.sideways) problems.push(`phone: level select scrolls ${seen.sideways} px sideways at ${at}`)
     await page.locator('.gun-finish-plate').tap({ timeout: 5000 }).catch((e) => problems.push(`phone: tap the gun plate: ${e.message.split('\n')[0]}`))
     const guns = await page.evaluate(() =>
@@ -285,9 +301,9 @@ async function phoneWallProblems(browser, base) {
     const open = starred === ids.length ? STAR_FINISHES : 1 // unstarred: only the plain finish is open
     if (guns.length !== open || guns.includes(false)) problems.push(`phone: gun finishes to tap at ${at} ${JSON.stringify(guns)}, expected ${open}`)
     await page.screenshot({ path: path.join(OUT, `mobile-wall-${width}x${height}.png`), timeout: SHOT_TIMEOUT })
-    if (width > height) continue
-    // Both upright sizes on this one save: a resize costs far less than reopening the wall.
-    for (const [w, h] of WALL_PHONES.filter(([w, h]) => w < h)) {
+    if (width > height || height >= TICKET_HEIGHT) continue
+    // Both widths on this one save, every ticket folded: a resize costs far less than reopening the wall.
+    for (const [w, h] of WALL_PHONES.slice(0, 2)) {
       await page.setViewportSize({ width: w, height: h })
       await page.waitForFunction((w) => window.innerWidth === w, w, { timeout: 5000 })
       const length = await page.evaluate(() => document.querySelector('.level-select').scrollHeight)
@@ -303,7 +319,7 @@ async function phoneWallProblems(browser, base) {
   return problems
 }
 
-/** #3145: the next ride's prize ticket is out and the others fold; one tap on a ride's Medals plate, or the arrow keys, opens its own. */
+/** #3145: the prize tickets fold (#3327: in a phone's browser the next ride's too); one tap on a ride's Medals plate, or the arrow keys, opens its own. */
 async function medalPlateProblems(page, ids, at) {
   const problems = []
   const plate = (id) => `.level-card[data-level="${id}"] ~ .level-medals-plate`
@@ -314,7 +330,7 @@ async function medalPlateProblems(page, ids, at) {
         .map((t) => t.parentElement.querySelector('.level-card').dataset.level),
     )
   const folded = await tickets()
-  if (folded.length !== 1) problems.push(`phone: medal tickets open at first at ${at}: ${folded.join(', ') || 'none'}, expected the next ride's alone`)
+  if (folded.length) problems.push(`phone: medal tickets open at first at ${at}: ${folded.join(', ')}, expected none`)
   const bad = await page.evaluate((plates) => {
     const wall = document.querySelector('.level-select')
     const opened = wall.scrollTop
@@ -333,9 +349,8 @@ async function medalPlateProblems(page, ids, at) {
     return wrong
   }, ids.map(plate))
   if (bad.length) problems.push(`phone: Medals plates missing, under 44 px or over the medals at ${at}: ${bad.join(', ')}`)
-  const shut = ids.filter((id) => !folded.includes(id))
-  await page.locator(plate(shut[1])).tap({ timeout: 5000 }).catch((e) => problems.push(`phone: tap a Medals plate: ${e.message.split('\n')[0]}`))
-  if (!(await tickets()).includes(shut[1])) problems.push(`phone: a tap on ${shut[1]}'s Medals plate did not open its ticket at ${at}`)
+  await page.locator(plate(ids[2])).tap({ timeout: 5000 }).catch((e) => problems.push(`phone: tap a Medals plate: ${e.message.split('\n')[0]}`))
+  if (!(await tickets()).includes(ids[2])) problems.push(`phone: a tap on ${ids[2]}'s Medals plate did not open its ticket at ${at}`)
   await page.locator(`.level-card[data-level="${ids[0]}"]`).focus()
   await page.keyboard.press('ArrowDown')
   if (!(await tickets()).includes(ids[1])) problems.push(`phone: ArrowDown to ${ids[1]} did not open its medal ticket at ${at}`)
@@ -344,7 +359,7 @@ async function medalPlateProblems(page, ids, at) {
 }
 
 /** Runs in the page. */
-function phoneWallFigures(nextCard) {
+function phoneWallFigures([nextCard, ticketHeight]) {
   const wall = document.querySelector('.level-select')
   const inSight = (el) => {
     const r = el.getBoundingClientRect()
@@ -365,14 +380,18 @@ function phoneWallFigures(nextCard) {
   const ways = ['.level-card-daily', '.level-card-rush', '.level-card-tour', '.gun-finish-plate', '.level-select-pass', '.level-select-book', '.level-select-back']
   if (wall.querySelector('.level-rule')) ways.push('.level-select-ending')
   const opened = wall.scrollTop
-  const unreachable = [...ways, '.prize-shelf', '.level-feats'].filter((sel) => {
+  const second = inSight(wall.querySelectorAll('.level-card[data-level] .level-plate')[1])
+  // Upright in a phone's browser the medals are folded behind their plates (`medalPlateProblems`).
+  const folded = window.innerHeight > window.innerWidth && window.innerHeight < ticketHeight
+  if (!folded) ways.push('.level-feats')
+  const unreachable = [...ways, '.prize-shelf'].filter((sel) => {
     const el = [...wall.querySelectorAll(sel)].find((e) => e.offsetHeight > 0)
     if (!el || el.offsetWidth < 44 || el.offsetHeight < 44) return true
     el.scrollIntoView({ block: 'center' })
     return !onTop(el)
   })
   wall.scrollTop = opened
-  return { off, booth, unreachable, sideways: wall.scrollWidth - wall.clientWidth }
+  return { off, booth, second, unreachable, sideways: wall.scrollWidth - wall.clientWidth }
 }
 
 export async function runMobile(browser, base) {
@@ -586,6 +605,7 @@ export async function runMobile(browser, base) {
       await page.screenshot({ path: path.join(OUT, 'mobile-settings.png'), timeout: SHOT_TIMEOUT })
       pauseCards.settings = settings.rect
       problems.push(...(await backInSightProblems(page)).map((p) => `touch: ${p}`))
+      problems.push(...(await phoneBackProblems(page, 'pause')))
       const aimNote = await page.locator('#settings-aim-label .settings-note').textContent()
       if (!/tap/.test(aimNote)) problems.push(`touch: aim assist tells a finger "${aimNote}"`)
       await page.locator('.settings-back').tap({ timeout: 30000 }).catch((e) => problems.push(`tap settings Back: ${e.message}`))
