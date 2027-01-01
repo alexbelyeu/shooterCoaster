@@ -56,8 +56,9 @@ export const level10: LevelConfig = {
       // upright phone had nothing to shoot for 1.9 s. At 4 s, not 5, so they are in reach by the slow part (#2906); the row at 3 s fills the climb before.
       { type: 'bat', count: 8, waveLabel: 'Up the Trestle!', formation: 'ring', ...over(300, 0, 190, 1.2) },
       // The plunge (#3052): four over the cavern floor for the crest, four in file up the rails at the shaft's foot (six in file bunch in one aim circle, six in a V leave the foot empty).
+      // The file hangs on the rails, not beside them (#3279): a beginner's one shot before the miners comes at 9.1 s.
       { type: 'bat', count: 4, formation: 'ring', ...over(900, 0, 130, 1) },
-      { type: 'bat', count: 4, waveLabel: 'Down the Shaft!', formation: 'column', ...over(430, 28, 25, 0.75), weight: 3 },
+      { type: 'bat', count: 4, waveLabel: 'Down the Shaft!', formation: 'column', ...over(360, 0, 5, 1), weight: 3 },
       // The skeleton miners (#1339) wait on the side rail beside the drift and race the car along it (9.8-15 s on the
       // ride). Where their carts sit follows the car (`minerRace.hot.ts`), not the wave's time: at 9 s they stand on the
       // rail's start, in the frame all the way down the shaft, so the banner names what the rider sees (#2257; at 10 s
