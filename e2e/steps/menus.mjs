@@ -521,6 +521,8 @@ export async function settingsLayout(page, label, { fromTitle = false } = {}) {
 
 /** #3092: a laptop's page inside its browser, and one too narrow for the Controls' third column. */
 const BACK_SIZES = [[1366, 625], [1280, 585], [1024, 768]]
+/** #3327: an iPhone 13 to 15 in Safari with its bars on, a small iPhone's, and a small Android's. */
+export const SAFARI_SIZES = [[390, 664], [375, 553], [360, 640]]
 /** Big monitors (#3101). */
 const BIG_SIZES = [[2560, 1440], [2560, 1080]]
 
@@ -535,13 +537,42 @@ export async function backInSightProblems(page, sizes = BACK_SIZES) {
       const root = document.querySelector('.settings-screen')
       root.scrollTop = 0
       const { top, bottom } = root.querySelector('.settings-back').getBoundingClientRect()
-      return { top: Math.round(top), bottom: Math.round(bottom), whole: top >= 0 && bottom <= window.innerHeight, hScroll: root.scrollWidth > root.clientWidth }
+      const foot = root.getBoundingClientRect().top + root.clientTop + root.clientHeight // a phone's screen stops over the sound button
+      return { top: Math.round(top), bottom: Math.round(bottom), whole: top >= 0 && bottom <= foot, hScroll: root.scrollWidth > root.clientWidth }
     })
     if (!seen.whole) problems.push(`Settings' Back (${seen.top} to ${seen.bottom}) is not whole at ${width}x${height}`)
     if (seen.hScroll) problems.push(`settings scroll sideways at ${width}x${height}`)
   }
   await page.setViewportSize(viewport)
   return problems
+}
+
+/** #3327: in a phone's browser Back is on screen, and "More below" stands at the board's foot until its last row is reached. */
+export async function phoneBackProblems(page, from) {
+  const problems = await backInSightProblems(page, SAFARI_SIZES)
+  const viewport = page.viewportSize()
+  const [width, height] = SAFARI_SIZES[0]
+  await page.setViewportSize({ width, height })
+  await waitFrames(page, 2, { minMs: 100, maxMs: 5000 })
+  const cue = await page.evaluate(() => {
+    const root = document.querySelector('.settings-screen')
+    const card = root.querySelector('.settings-card')
+    const last = root.querySelector('.settings-group:last-child > .settings-row:last-child')
+    const { content, position } = getComputedStyle(card, '::after')
+    const foot = root.getBoundingClientRect().top + root.clientTop + root.clientHeight
+    root.scrollTop = 0
+    const below = last.getBoundingClientRect().top > foot
+    root.scrollTop = root.scrollHeight
+    const r = last.getBoundingClientRect()
+    const reached = r.bottom <= foot && last.contains(document.elementFromPoint(r.x + 4, r.bottom - 8))
+    root.scrollTop = 0
+    return { content, position, below, reached }
+  })
+  if (!/More below/.test(cue.content) || cue.position !== 'sticky' || !cue.below || !cue.reached)
+    problems.push(`Settings do not say the board goes on at ${width}x${height}: ${JSON.stringify(cue)}`)
+  await page.screenshot({ path: path.join(OUT, `mobile-settings-${from}-${width}x${height}.png`), timeout: SHOT_TIMEOUT })
+  await page.setViewportSize(viewport)
+  return problems.map((p) => `phone, from the ${from}: ${p}`)
 }
 
 const savedPauseKey = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('shootercoaster-bindings') ?? 'null')?.keys.pause ?? 'Escape')
