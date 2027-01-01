@@ -10,7 +10,7 @@ export function installPageUntil(limits) {
     const t = window.__SC_TEST__
     const { phase, timeScale, combo } = t.stats()
     const $ = (sel) => document.querySelector(sel)
-    const up = ['.hud-frenzy', '.hud-combo-call', '.wave-banner', '.wave-line', '.hud-showstopper', '.hud-showstopper-hint:not(.is-waiting)'].filter($)
+    const up = ['.hud-frenzy', '.hud-combo-call', '.wave-banner', '.wave-line', '.hud-showstopper', '.hud-showstopper-hint'].filter($)
     return `phase ${phase}, timeScale ${timeScale}, chain ${combo}, meter "${$('.hud-combo')?.className}" at ${$('.hud-combo-count')?.textContent}, rocket ${t.showstopper ? 'loaded' : 'not loaded'}, card "${$('.wave-card')?.textContent}", up: ${up.join(' ') || 'nothing'}`
   }
   window.__SC_UNTIL__ = (check) => async (what, find) => {

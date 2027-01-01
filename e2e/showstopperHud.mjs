@@ -4,27 +4,26 @@ import { UNTIL_LIMITS, installPageUntil } from './pageUntil.mjs'
 /** Two boxes `{ x, y, w, h }` sharing any area. */
 export const boxesTouch = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
 
-/** Levels 2 and 3's cards, where the first Showstopper met one, and the longest name a wave has. */
-export const LONGEST_CARD = 'Something Stirs Beneath!'
-const CARDS = ['In the Tomb!', 'Sharks!', LONGEST_CARD]
 const TOUCH_TARGET = 44
 
-/** Runs in the page: loads the first Showstopper ever under a wave card and the longest meter, and boxes what is on screen. */
-async function boxesOnScreen(card) {
+/** Runs in the page: loads the first Showstopper ever while a wave card hangs, with the longest meter, and boxes what is on screen. */
+async function boxesOnScreen() {
   const t = window.__SC_TEST__
   const $ = (sel) => document.querySelector(sel)
   const until = window.__SC_UNTIL__('Showstopper HUD')
   t.firstRide = false
   t.showstopper = false
-  t.showstopperHintSeen = false
+  t.showstopperFired = false
   // A shot still flying from an earlier check would add its kill to the chain, which then never reads 138 (#3132).
   t.bulletsHitOnly = 'none:'
   t.primeCombo(138)
   await until('the rocket to go', () => !$('.hud-showstopper') && $('.hud-combo.is-dressed .hud-combo-count')?.textContent === '138')
+  t.announceWave('Sharks!')
+  await until('a wave card', () => $('.wave-card'))
   t.showstopper = true
-  t.announceWave(card)
-  await until(`the hint and the card "${card}"`, () => $('.hud-showstopper-hint:not(.is-waiting)') && $('.wave-card')?.textContent === card)
-  // No await below: the card and the hint are on timers and would leave before they are measured.
+  await until('the hint', () => $('.hud-showstopper-hint'))
+  const beside = ['.wave-card', '.hud-combo-call', '.hud-frenzy', '.hud-barker'].filter($)
+  // No await below: the hint is on a timer and would leave before it is measured.
   const box = (name, el) => {
     const r = el.getBoundingClientRect()
     return { name, x: r.left, y: r.top, w: r.width, h: r.height }
@@ -34,7 +33,6 @@ async function boxesOnScreen(card) {
     for (const a of document.getAnimations()) if (a.effect?.getComputedTiming().iterations !== Infinity) a.finish()
     return el
   }
-  const banner = settled($('.wave-banner'))
   // What only a boss, a pickup or a bystander brings, written in with its own classes.
   const standIns = document.createElement('div')
   standIns.innerHTML =
@@ -43,10 +41,9 @@ async function boxesOnScreen(card) {
     '<div class="hud-bystander-hint">Penguins are friends. Don\'t shoot them!</div>'
   $('.hud').append(standIns)
   const [boss, weapon, bystander] = [...standIns.children].map(settled)
-  const hint = box('the hint', $('.hud-showstopper-hint'))
+  const hint = box('the hint', settled($('.hud-showstopper-hint')))
   const rocket = box('the rocket', settled($('.hud-showstopper')))
   const others = [
-    box(`the wave card "${card}"`, banner.querySelector('.wave-card')),
     box('the boss bar', boss),
     box('the pickup badge', weapon),
     box('the bystander hint', bystander),
@@ -73,11 +70,11 @@ async function boxesOnScreen(card) {
   combo.classList.remove('is-won')
   word.data = was
   standIns.remove()
-  return { hint, rocket, others, atRest, stamped, vw: innerWidth, vh: innerHeight }
+  return { hint, rocket, beside, others, atRest, stamped, vw: innerWidth, vh: innerHeight }
 }
 
 /**
- * At each viewport (`[width, height, cards]`, all of them by default) and wave card: the hint in view and clear of everything else, the rocket clear of a won chain of 138.
+ * At each viewport (`[width, height]`): the hint in view, the only call up and clear of everything else, the rocket clear of a won chain of 138.
  * `stamp`: also while the meter is stamped, which on a phone's short bottom row it may reach for a moment. Game time must be frozen.
  */
 export async function showstopperHudProblems(page, label, viewports, { stamp = false } = {}) {
@@ -86,23 +83,22 @@ export async function showstopperHudProblems(page, label, viewports, { stamp = f
   await page.evaluate(installPageUntil, UNTIL_LIMITS)
   const { combo } = await page.evaluate(() => window.__SC_TEST__.stats())
   const figures = []
-  for (const [width, height, cards = CARDS] of viewports) {
+  for (const [width, height] of viewports) {
     await page.setViewportSize({ width, height })
-    for (const card of cards) {
-      const at = `${label} ${width}x${height}`
-      const b = await page.evaluate(boxesOnScreen, card)
-      const meter = stamp ? [...b.atRest, ...b.stamped] : b.atRest
-      for (const o of [...b.others, ...meter, b.rocket]) if (boxesTouch(b.hint, o)) problems.add(`${at}: the Showstopper's hint overlaps ${o.name}`)
-      for (const o of meter) if (boxesTouch(b.rocket, o)) problems.add(`${at}: the Showstopper's rocket overlaps ${o.name}`)
-      for (const o of [b.hint, b.rocket]) if (o.x < 0 || o.y < 0 || o.x + o.w > b.vw || o.y + o.h > b.vh) problems.add(`${at}: ${o.name} is outside the screen`)
-      if (Math.min(b.rocket.w, b.rocket.h) < TOUCH_TARGET) problems.add(`${at}: the rocket is under ${TOUCH_TARGET} px`)
-      figures.push({ at, card, ...b })
-    }
+    const at = `${label} ${width}x${height}`
+    const b = await page.evaluate(boxesOnScreen)
+    const meter = stamp ? [...b.atRest, ...b.stamped] : b.atRest
+    for (const call of b.beside) problems.add(`${at}: ${call} is up with the Showstopper's hint`)
+    for (const o of [...b.others, ...meter, b.rocket]) if (boxesTouch(b.hint, o)) problems.add(`${at}: the Showstopper's hint overlaps ${o.name} (${rectText(b.hint)} and ${rectText(o)})`)
+    for (const o of meter) if (boxesTouch(b.rocket, o)) problems.add(`${at}: the Showstopper's rocket overlaps ${o.name}`)
+    for (const o of [b.hint, b.rocket]) if (o.x < 0 || o.y < 0 || o.x + o.w > b.vw || o.y + o.h > b.vh) problems.add(`${at}: ${o.name} is outside the screen`)
+    if (Math.min(b.rocket.w, b.rocket.h) < TOUCH_TARGET) problems.add(`${at}: the rocket is under ${TOUCH_TARGET} px`)
+    figures.push({ at, ...b })
   }
   await page.setViewportSize(viewport)
   await page.evaluate((n) => {
     window.__SC_TEST__.showstopper = false
-    window.__SC_TEST__.showstopperHintSeen = true
+    window.__SC_TEST__.showstopperFired = true
     window.__SC_TEST__.bulletsHitOnly = null
     window.__SC_TEST__.primeCombo(n)
   }, combo)
@@ -135,7 +131,7 @@ async function callsOnScreen(want) {
     // A call that can't be placed clear of a sign is dropped on purpose (#2941): on a timeout say which one and what was up, so a red run names its cause.
     const where = spots.map(([name, x, y]) => `${name} at ${Math.round(x)},${Math.round(y)}`).join(' and ')
     const aim = ring.getBoundingClientRect()
-    const popups = await until(`a trick call on ${where} in ${innerWidth}x${innerHeight} (crosshair at ${Math.round(aim.x + aim.width / 2)},${Math.round(aim.y + aim.height / 2)}; up: ${[...document.querySelectorAll('.hud-combo-call, .hud-frenzy, .hud-combo.is-visible, .hud-showstopper-hint:not(.is-waiting), .wave-banner')].map((el) => el.className.split(' ')[0]).join(' ') || 'nothing'}; ${before.length} trick calls already up)`, () => {
+    const popups = await until(`a trick call on ${where} in ${innerWidth}x${innerHeight} (crosshair at ${Math.round(aim.x + aim.width / 2)},${Math.round(aim.y + aim.height / 2)}; up: ${[...document.querySelectorAll('.hud-combo-call, .hud-frenzy, .hud-combo.is-visible, .hud-showstopper-hint, .wave-banner')].map((el) => el.className.split(' ')[0]).join(' ') || 'nothing'}; ${before.length} trick calls already up)`, () => {
       const landed = drawn().filter((el) => !before.includes(el))
       return landed.length === spots.length && landed
     })
@@ -146,7 +142,7 @@ async function callsOnScreen(want) {
   await until('the Frenzy card to go', () => !$('.hud-frenzy'))
   const held = t.holdFeedback
   t.holdFeedback = true
-  t.showstopperHintSeen = true
+  t.showstopperFired = true
   t.showstopper = true
   const milestones = []
   for (const n of [25, 50, 75, 100]) {
@@ -202,8 +198,12 @@ async function callsOnScreen(want) {
   }
   await until('the call to clear the card', clearOfCard).catch(() => {})
   const moved = { was, calls: covered().flat(), card }
-  t.showstopperHintSeen = false
-  const hint = box('the hint', await until('the hint', () => $('.hud-showstopper-hint:not(.is-waiting)')))
+  // Its line hangs as one loads, so the loaded one goes first.
+  t.showstopper = false
+  t.showstopperFired = false
+  await until('the rocket to go', () => !$('.hud-showstopper'))
+  t.showstopper = true
+  const hint = box('the hint', await until('the hint', () => $('.hud-showstopper-hint')))
   const aim = box('the crosshair', ring)
   const crosshair = { name: "a crosshair's width of the crosshair", x: aim.x - aim.w, y: aim.y - aim.h, w: 3 * aim.w, h: 3 * aim.h }
   // Both at once: the hint is on a timer, and a call placed after it has gone may take its place.
@@ -242,7 +242,7 @@ export async function hudCallProblems(page, label, viewports) {
   await page.setViewportSize(viewport)
   await page.evaluate((n) => {
     window.__SC_TEST__.showstopper = false
-    window.__SC_TEST__.showstopperHintSeen = true
+    window.__SC_TEST__.showstopperFired = true
     window.__SC_TEST__.primeCombo(n)
   }, combo)
   return { problems: [...problems], figures }

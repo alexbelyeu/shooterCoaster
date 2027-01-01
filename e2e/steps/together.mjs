@@ -32,7 +32,7 @@ export async function togetherCheck(newPage) {
 
   // The two tips a ride marks as read in the settings, in any mode: read already, so the save must not change at all.
   const settings = JSON.parse((await page.evaluate(() => localStorage.getItem('shootercoaster-settings'))) ?? '{"state":{},"version":0}')
-  Object.assign(settings.state, { showstopperHintSeen: true, bystanderHintSeen: true })
+  Object.assign(settings.state, { showstopperFired: true, bystanderHintSeen: true })
   await page.evaluate((s) => localStorage.setItem('shootercoaster-settings', s), JSON.stringify(settings))
   await page.reload({ waitUntil: 'load' })
   await page.waitForFunction(() => !!window.__SC_TEST__, null, { timeout: 30000 })
