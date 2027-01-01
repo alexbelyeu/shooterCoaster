@@ -1,7 +1,7 @@
 /** Pure rules of the ride review (`rideReview.mjs`) and its table (`reviewTable.mjs`): what a review rides at, where it writes, its sheet's labels. */
 import { fileURLToPath } from 'node:url'
 import { PLAYER_HITS_PER_SECOND } from '../e2e/pacingMetric.mjs'
-import { PHONE_SIZE } from '../e2e/rideFigures.mjs'
+import { BROWSER_PHONE, BROWSER_PHONE_SIDE, PHONE_SIZE } from '../e2e/rideFigures.mjs'
 import { STEP_LEVELS } from '../e2e/shards.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
@@ -12,10 +12,14 @@ export const DESKTOP = { size: DESKTOP_SIZE, touch: false }
 export const PHONE = { size: PHONE_SIZE, touch: true }
 /** The same phone held sideways (#3304). */
 export const PHONE_SIDE = { size: PHONE_SIZE.split('x').reverse().join('x'), touch: true }
+const touchAt = ({ width, height }) => ({ size: `${width}x${height}`, touch: true })
+/** The phone in Safari, upright and sideways (#3326). */
+export const PHONE_BROWSER = touchAt(BROWSER_PHONE)
+export const PHONE_BROWSER_SIDE = touchAt(BROWSER_PHONE_SIDE)
 /** An upright iPad (Air, 10th generation). */
 export const TABLET = { size: '820x1180', touch: true }
 /** The touch shapes by name, as their flags (`--phone-side`) and folders (`level1-phone-side`) have it. */
-const DEVICES = { phone: PHONE, 'phone-side': PHONE_SIDE, tablet: TABLET }
+const DEVICES = { phone: PHONE, 'phone-side': PHONE_SIDE, 'phone-browser': PHONE_BROWSER, 'phone-browser-side': PHONE_BROWSER_SIDE, tablet: TABLET }
 const DEVICE_FLAGS = Object.keys(DEVICES).map((name) => `--${name}`)
 /** The levels with a turned-over ride (a Night Ride, level 7's Sunrise Ride): the nightly `night` step's. */
 export const NIGHT_LEVELS = STEP_LEVELS.night
@@ -138,7 +142,9 @@ export function tableRuns({ night, device }) {
     const on = shape.size === DESKTOP_SIZE ? '' : ` (${shapeName(shape)})`
     return { runs: ['day', 'night'].map((variant) => ({ ...shape, variant })), heading: `day / night, at ${shape.size}${on}` }
   }
-  const shapes = device && shape !== PHONE ? [PHONE, shape] : [DESKTOP, PHONE]
+  // A phone in the browser is set against the same phone full screen, held the same way.
+  const against = shape === PHONE_BROWSER_SIDE ? PHONE_SIDE : PHONE
+  const shapes = device && shape !== PHONE ? [against, shape] : [DESKTOP, PHONE]
   return { runs: shapes.map((s) => ({ ...s, variant: 'day' })), heading: shapes.map((s) => `${shapeName(s)} ${s.size}`).join(' / ') }
 }
 

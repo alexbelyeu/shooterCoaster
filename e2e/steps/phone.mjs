@@ -3,6 +3,7 @@ import { devices } from 'playwright'
 import path from 'node:path'
 import { tapCentre, waitFrames, waitVisible } from '../pageChecks.mjs'
 import { hudCallProblems, showstopperHudProblems } from '../showstopperHud.mjs'
+import { BROWSER_PHONE, BROWSER_PHONE_SIDE } from '../rideFigures.mjs'
 import { LEVEL_CHUNK_DELAY_MS, OUT, SEED, SHOT_TIMEOUT, has } from '../smokeConfig.mjs'
 import { NOT_LOADED, collectErrors, delayLevelChunk, getStats, levelReady, pollUntil } from './level.mjs'
 import { BULLET_SCREEN_CAP } from './play.mjs'
@@ -15,12 +16,14 @@ import { musicCrossfade, musicSwitches } from './audio.mjs'
 import { holdLevel, playToFirstEnemy } from './target.mjs'
 
 export const MOBILE_LEVEL = 'level1'
-// Full-screen 390x844 portrait (the descriptor's 664 px viewport assumes Safari's toolbars); DPR 2 instead of 3 keeps
+// Full-screen 390x844 portrait; the descriptor's own viewport, with Safari's toolbars, is `BROWSER_PHONES`. DPR 2 instead of 3 keeps
 // software rendering tolerable.
 const { defaultBrowserType: _unused, ...IPHONE } = devices['iPhone 13']
 export const PHONE = { ...IPHONE, viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 }
+/** The phone as a link opens it, in Safari (#3326): each size's name in a shot and a failure. */
+const BROWSER_PHONES = [['browser', BROWSER_PHONE], ['browser-side', BROWSER_PHONE_SIDE]]
 
-/** Boss bar (#181) on the phone, from a paused run: resumed with the boss summoned, it must sit inside the viewport and clear of the HUD in portrait and landscape (mobile-level1-boss.png). */
+/** Boss bar (#181) on the phone, from a paused run: resumed with the boss summoned, it must sit inside the viewport and clear of the HUD in portrait and landscape, full screen and in Safari (mobile-level1-boss*.png). */
 async function mobileBossHud(page) {
   const selectors = [...HUD_SELECTORS, '.hud-boss']
   // Game time frozen first: the wall-clock level timer may be nearly out by now.
@@ -41,8 +44,18 @@ async function mobileBossHud(page) {
   await page.setViewportSize({ width: 844, height: 390 })
   await waitFrames(page, 2, { minMs: 500, maxMs: 8000 })
   const landscape = await hudLayoutProblems(page, 'landscape 844x390 with the boss bar', selectors)
+  const problems = [...portrait.problems, ...landscape.problems]
+  const rects = { portrait: portrait.rects, landscape: landscape.rects }
+  for (const [name, viewport] of BROWSER_PHONES) {
+    await page.setViewportSize(viewport)
+    await waitFrames(page, 2, { minMs: 500, maxMs: 8000 })
+    const hud = await hudLayoutProblems(page, `phone ${name} ${viewport.width}x${viewport.height} with the boss bar`, selectors)
+    problems.push(...hud.problems)
+    rects[name] = hud.rects
+    await page.screenshot({ path: path.join(OUT, `mobile-${MOBILE_LEVEL}-boss-${name}.png`), timeout: SHOT_TIMEOUT })
+  }
   await page.setViewportSize({ width: 390, height: 844 })
-  return { problems: [...portrait.problems, ...landscape.problems], rects: { portrait: portrait.rects, landscape: landscape.rects } }
+  return { problems, rects }
 }
 
 /**
@@ -85,9 +98,9 @@ async function mobileResultsPhoto(page, { ended }) {
 }
 
 /** The phones whose results the corner's sound button must keep off (#3020). */
-const SOUND_PHONES = [[360, 640], [568, 320], [844, 390], [390, 844]]
+const SOUND_PHONES = [[360, 640], [568, 320], [844, 390], [390, 844], [BROWSER_PHONE.width, BROWSER_PHONE.height], [BROWSER_PHONE_SIDE.width, BROWSER_PHONE_SIDE.height]]
 
-/** Phone results (#87, #40): initials by tap through 44 px buttons, then the buttons, board and share menu fit portrait and landscape (mobile-results*.png). */
+/** Phone results (#87, #40): initials by tap through 44 px buttons, then the buttons, board and share menu fit portrait and landscape, full screen and in Safari (mobile-results*.png). */
 async function mobileResults(page) {
   const problems = []
   await pastFirstFinish(page, 'level1')
@@ -158,6 +171,11 @@ async function mobileResults(page) {
     await page.waitForTimeout(500)
     problems.push(...(await soundButtonProblems(page, `phone ${width}x${height}`)))
   }
+  await page.setViewportSize(BROWSER_PHONE_SIDE)
+  await page.waitForTimeout(1000)
+  problems.push(...(await resultsActionsProblems(page, 'phone browser-side 750x342')))
+  await page.screenshot({ path: path.join(OUT, 'mobile-results-browser-side.png'), timeout: SHOT_TIMEOUT })
+  problems.push(...(await shareMenuProblems(page, 'phone browser-side 750x342', { shot: 'mobile-share-browser-side.png' })).problems)
   // #3327: in a phone's browser the plates are whole before any scrolling, whatever the board lists.
   for (const [width, height] of SAFARI_SIZES) {
     await page.setViewportSize({ width, height })

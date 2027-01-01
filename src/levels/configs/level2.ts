@@ -47,6 +47,7 @@ export const level2: LevelConfig = {
     // #3151: 18 more of the Vs' crows fly there at 3, 4 and 5 s (in the gap of sky right of the bowed king), 7, 12 and 13 s (down the
     // passage; the pair at 12 starts far off, so it is shot last), and 17, 19 and 21 s. The last V keeps 10: with 12 the crows left over delay the boss's fall
     // on a desktop, and with 8 a phone runs dry as he comes.
+    // #3307: two of the four at 1 s come at 0, to last a phone until the king's ring, and one at 25 s hangs at eye height, where the look pitches down off the airtime crest and the V is over the frame (26.8 s).
     // #1361: the two packs on the open sand, at the station and before the door, send some of theirs as sand wakes
     // (`wakes`), furrows ploughing in to their slots to be shot at the head before they surface.
     // #1364: the esses' second pack crosses the foot of the dune slip (`slip`): shoot the cornice's crack and it buries them.
@@ -54,8 +55,9 @@ export const level2: LevelConfig = {
       // From the platform the pack is specks and wakes still under the sand, so four stand in front of the station (#2297), in an even line that leaves the rails clear.
       { type: 'scorpion', count: 5, waveLabel: 'Incoming!', formationSpread: 3.5, wakes: 4, weight: 0.01 },
       { type: 'scorpion', count: 4, formation: 'line', formationOrigin: { ahead: 500, side: 0, up: 0 }, formationSpread: 2, weight: 0.01 },
-      { type: 'crow', count: 4, formation: 'ring', ...over(500, 0, 150, 0.5) },
-      crowsAhead(4, 150, 900),
+      { type: 'crow', count: 4, formation: 'ring', ...over(500, 0, 150, 0.5), weight: 0.01 },
+      crowsAhead(2, 150, 900),
+      crowsAhead(2, 150, 900),
       { type: 'crow', count: 7, waveLabel: 'Over the Top!', formation: 'ring', ...over(290, 80, 80, 0.7) },
       crowsAhead(2),
       { type: 'crow', count: 7, formation: 'ring', formationOrigin: { ahead: 450, side: 0, up: 60 }, weight: 0.01 },
@@ -75,9 +77,10 @@ export const level2: LevelConfig = {
       crowsAhead(2, 0, 500),
       crowsAhead(3, -75, 500),
       crowsAhead(2, -75, 500),
-      { ...crowV(7, 3), waveLabel: 'More Crows!' },
+      { ...crowV(6, 3), waveLabel: 'More Crows!' },
       { type: 'scorpion', count: 4, formationSpread: 4, weight: 2 },
-      crowV(8, 5),
+      { ...crowV(8, 5), weight: 0.01 },
+      crowsAhead(1, 0, 900),
       { type: 'scorpion', count: 4, waveLabel: 'Dune Slip!', slip: true, weight: 2 },
       crowV(10, 5),
       { type: 'scorpion', count: 3, formationSpread: 4, weight: 16 },

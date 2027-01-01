@@ -47,24 +47,27 @@ export interface PacedLevel {
   boss?: { type: BossType; at: number }
 }
 
+/** Rosters are fixed data, so the tests and the dev server refuse a bad one and the shipped game leaves the checks out. `?.`: scripts bundle this without Vite. */
+const CHECKED = import.meta.env?.DEV
+
 /** Whole seconds: the spawner reads the stored timer, which changes once a second. */
 export function paceLevel(roster: Roster, runSeconds = RUN_SECONDS): PacedLevel {
   const { waves, boss, finale, branch, waveSpan, lastWaveBy, bossAt } = { ...pacingTimes(runSeconds), ...roster }
   const total = waves.reduce((sum, { weight = 1 }) => sum + weight, 0)
   let before = 0
   const enemies: EnemyWave[] = waves.map(({ weight = 1, ...wave }) => {
-    if (!(weight > 0)) throw new Error(`weight ${weight}: must be positive`)
+    if (CHECKED && !(weight > 0)) throw new Error(`weight ${weight}: must be positive`)
     const spawnDelay = Math.round((waveSpan * before) / total)
     before += weight
     return { ...wave, spawnDelay }
   })
   const last = enemies.slice(-1)[0].spawnDelay!
-  if (last > lastWaveBy) throw new Error(`last wave at ${last} s, after ${lastWaveBy} s`)
-  if (bossAt % 1 || bossAt <= last) throw new Error(`boss at ${bossAt} s: a whole second after the last wave`)
+  if (CHECKED && last > lastWaveBy) throw new Error(`last wave at ${last} s, after ${lastWaveBy} s`)
+  if (CHECKED && (bossAt % 1 || bossAt <= last)) throw new Error(`boss at ${bossAt} s: a whole second after the last wave`)
   if (finale) enemies.push({ ...finale, spawnDelay: bossAt })
   if (branch) {
     const { at, ...wave } = branch
-    if (at % 1 || at <= 0 || at >= bossAt) throw new Error(`branch at ${at} s: a whole second before ${bossAt} s`)
+    if (CHECKED && (at % 1 || at <= 0 || at >= bossAt)) throw new Error(`branch at ${at} s: a whole second before ${bossAt} s`)
     // Last, so the waves every run meets keep their seeded slots.
     enemies.push({ ...wave, route: 'hard', spawnDelay: at })
   }

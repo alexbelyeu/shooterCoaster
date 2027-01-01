@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
  * Every level's ride review in one table: desktop against upright phone (#2288), with `--tablet` phone against upright iPad (#3100),
- * with `--phone-side` the phone upright against held sideways (#3304), or with
- * `--night` the usual ride against the turned-over one (#2329), on the desktop or on the `--phone`, `--phone-side` or `--tablet` named with it.
+ * with `--phone-side` the phone upright against held sideways (#3304), with `--phone-browser` or `--phone-browser-side` the phone
+ * full screen against in Safari, held the same way (#3326), or with `--night` the usual ride against the turned-over one (#2329),
+ * on the desktop or on the touch shape named with it.
  *
  *   npm run build && npm run review:table        (cloud sessions: export SC_CHROME first)
  *
@@ -10,7 +11,7 @@
  *
  * Rides only the reviews e2e-results/review/ doesn't already hold for this build at its settings, so a run stopped by
  * `timeout` picks up where it was when run again.
- * Options: --hits 1 (a beginner's rides, with a column for how each ends, #3055) --night (the levels with a turned-over ride) --phone --phone-side --tablet --levels level1,level3 --seed 42 --seeds 1337,1,7,42 --jobs 2 (rides at once, default 1) --no-ride (the table of what is there)
+ * Options: --hits 1 (a beginner's rides, with a column for how each ends, #3055) --night (the levels with a turned-over ride) --phone --phone-side --phone-browser --phone-browser-side --tablet --levels level1,level3 --seed 42 --seeds 1337,1,7,42 --jobs 2 (rides at once, default 1) --no-ride (the table of what is there)
  */
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
