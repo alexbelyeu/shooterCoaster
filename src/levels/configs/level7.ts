@@ -76,7 +76,7 @@ const STRAGGLERS = [
   lookRing(37, 3, 600, 240, 180, 1),
   lookRing(33, 1, 450, -300, 160, 0.3),
   lookRing(35, 2, 700, 0, 160, 1),
-  lookRing(36, 3, 700, 0, 160, 1),
+  lookRing(36, 2, 700, 0, 160, 1),
   lookRing(38, 1, 450, -300, 0, 1),
 ]
 /**
@@ -115,10 +115,10 @@ export const level7: LevelConfig = {
   description: "The power goes out, the drones don't",
   order: 7,
   biome: 'city',
-  // 166 drones (28 of them the Helicopter's escorts, 15 the fill rings, 5 Street Sweep's lead, 20 the stragglers, 12 the gap fillers, 3 the start line) and 22 bots, 2930, + 50 drones shot blind (the V's, the lift rings' and
+  // 165 drones (28 of them the Helicopter's escorts, 15 the fill rings, 5 Street Sweep's lead, 19 the stragglers, 12 the gap fillers, 3 the start line) and 22 bots, 2915, + 50 drones shot blind (the V's, the lift rings' and
   // the drop rings' but their spotters, #1404), 500, + 2 repair drones and the 4 bots their kits rebuild (#1613), 130,
-  // + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 4080, + tricks = 4640, + the champion = 4760, + the encore's prizes (#2695) = 4880
-  maxScore: 166 * 15 + 22 * 20 + 50 * 10 + 2 * 25 + 60 + 60 + 400 + 16 * 35 + 40 * REPAIR.kits + CHAMPION.score + ENCORE_POINTS,
+  // + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 4065, + tricks = 4625, + the champion = 4745, + the encore's prizes (#2695) = 4865
+  maxScore: 165 * 15 + 22 * 20 + 50 * 10 + 2 * 25 + 60 + 60 + 400 + 16 * 35 + 40 * REPAIR.kits + CHAMPION.score + ENCORE_POINTS,
   message: 'You cleared Neon Metropolis!',
   nextLevel: 'level8',
   // The ride kit's storyboard down the city's streets (#871, `cityTrack.ts`), shipped in the city world's chunk (#960).
