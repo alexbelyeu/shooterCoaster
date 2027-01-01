@@ -18,7 +18,7 @@ describe('overBudget', () => {
 
   it('two PRs that each fit but not together: names the budget and the figures', () => {
     const over = gate.overBudget(adds(1.5 * KB), then, main(499.5 * KB))
-    expect(over).toEqual([{ key: 'shared', size: 501 * KB, ceiling: 500 * KB, added: 1.5 * KB, grown: 1.5 * KB }])
+    expect(over).toEqual([{ key: 'shared', size: 501 * KB, ceiling: 500 * KB, added: 1.5 * KB, grown: 1.5 * KB, margin: gate.MARGIN }])
     expect(gate.overLine(over[0])).toBe("shared JS: about 501.00 KB gz, budget 500.00 KB (this PR adds 1.50 KB; `main` changed by 1.50 KB since this PR's CI run)")
   })
 
@@ -29,6 +29,15 @@ describe('overBudget', () => {
     expect(near(KB, KB, gate.MARGIN)).toEqual([])
     expect(near(3, KB, 5)).toEqual([])
     expect(near(KB, 0, 0)).toEqual([])
+  })
+
+  it("keeps WOBBLE free once main has moved, though this chunk didn't grow: #3312 merged with a byte free and came out 2 over", () => {
+    const at = (gym: number, mine: number) => ({ sizes: { 'world-gym': gym, 'world-mine': mine }, ceilings: { 'world-gym': 56320, 'world-mine': 36864 } })
+    const [held] = gate.overBudget(at(56319, 36789), at(56299, 36790), at(56296, 36789))
+    expect(held).toMatchObject({ key: 'world-gym', margin: gate.WOBBLE })
+    expect(gate.overLine(held)).toContain('inside the 10-byte margin (')
+    expect(gate.overBudget(at(56319, 36789), at(56299, 36790), at(56299, 36790))).toEqual([])
+    expect(gate.overBudget(at(56319, 36789), at(56315, 36790), at(56315, 36789))).toEqual([])
   })
 
   it('says when only the margin is short', () => {

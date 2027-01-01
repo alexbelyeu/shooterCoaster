@@ -149,7 +149,7 @@ all at once and breaking each other (4 Dec: 94 bounces in a day). A conflicting 
 (`claude/*`) is never handed back: it waits for its owner.
 An approved PR that would break the **bundle budget on today's `main`** is handed back too, though its own `verify` is green
 (#3023): CI's `Bundle budget` step records what each budgeted chunk measured and on which `main`, and before merging the gate
-adds what `main` has grown since (`scripts/bundleGate.cjs`, keeping up to 100 bytes free because gzip sizes don't add up exactly).
+adds what `main` has grown since (`scripts/bundleGate.cjs`, keeping 10 to 100 bytes free once `main` has moved, because gzip sizes don't add up exactly).
 It comments `Auto-merge failed: over the bundle budget on today's `main`` once per head, with the chunk and the figures; Fix merges
 `origin/main` and trims the PR only if it is still over. It doesn't count towards the 3 sends back, and after two on one PR the gate
 merges it on its own `verify`. A `claude/*` branch keeps its approval and waits for its owner. A PR with no readable record merges as if the check weren't there.

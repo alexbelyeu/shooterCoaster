@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * Every level's ride review in one table: desktop against upright phone (#2288), with `--tablet` phone against upright iPad (#3100), or with
- * `--night` the usual ride against the turned-over one (#2329), on the desktop or on the `--phone` or `--tablet` named with it.
+ * Every level's ride review in one table: desktop against upright phone (#2288), with `--tablet` phone against upright iPad (#3100),
+ * with `--phone-side` the phone upright against held sideways (#3304), or with
+ * `--night` the usual ride against the turned-over one (#2329), on the desktop or on the `--phone`, `--phone-side` or `--tablet` named with it.
  *
  *   npm run build && npm run review:table        (cloud sessions: export SC_CHROME first)
  *
@@ -9,7 +10,7 @@
  *
  * Rides only the reviews e2e-results/review/ doesn't already hold for this build at its settings, so a run stopped by
  * `timeout` picks up where it was when run again.
- * Options: --hits 1 (a beginner's rides, with a column for how each ends, #3055) --night (the levels with a turned-over ride) --phone --tablet --levels level1,level3 --seed 42 --seeds 1337,1,7,42 --jobs 2 (rides at once, default 1) --no-ride (the table of what is there)
+ * Options: --hits 1 (a beginner's rides, with a column for how each ends, #3055) --night (the levels with a turned-over ride) --phone --phone-side --tablet --levels level1,level3 --seed 42 --seeds 1337,1,7,42 --jobs 2 (rides at once, default 1) --no-ride (the table of what is there)
  */
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
@@ -17,7 +18,7 @@ import path from 'node:path'
 import { arg, startPreview, stopPreview } from './headless.mjs'
 import { buildFingerprint } from '../e2e/buildFingerprint.mjs'
 import { figuresTable } from '../e2e/rideFigures.mjs'
-import { NIGHT_LEVELS, REVIEW_DEFAULTS, reviewFolder, reviewHits, rideFlags, sameSettings, tableRuns, tableSeeds, wasStopped } from './reviewRun.mjs'
+import { NIGHT_LEVELS, REVIEW_DEFAULTS, deviceFlag, reviewFolder, reviewHits, rideFlags, sameSettings, tableRuns, tableSeeds, wasStopped } from './reviewRun.mjs'
 
 const REVIEWS = path.resolve('e2e-results/review')
 const NIGHT = process.argv.includes('--night')
@@ -33,7 +34,7 @@ const SEEDS = tableSeeds({ seed: arg('seed'), seeds: arg('seeds') })
 const RESUME = 'review table: run it again to ride what is left'
 const JOBS = Number(arg('jobs', 1))
 /** The two rides each cell sets side by side. */
-const { runs: RUNS, heading } = tableRuns({ night: NIGHT, phone: process.argv.includes('--phone'), tablet: process.argv.includes('--tablet') })
+const { runs: RUNS, heading } = tableRuns({ night: NIGHT, device: deviceFlag(process.argv) })
 const build = buildFingerprint(fs.readFileSync('dist/index.html', 'utf8'))
 
 /** The level's review of `run` when it is this build's at `HITS` and the default settings otherwise, else null (as is one from before `golden` and `champion`, #3153). */

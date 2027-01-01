@@ -77,19 +77,26 @@ function plusGrowth(sizes, from, to) {
 const MARGIN = 100
 
 /**
+ * Bytes a chunk's gzip size moves with no change of its own: other chunks' hashed names are in it. At most 5 B between the
+ * builds of `main` on 31 Dec 2026 - 1 Jan 2027, and the estimate is out by two such moves (#3312 was 6 B short, #3314).
+ */
+const WOBBLE = 10
+
+/**
  * The budgets a PR would break on today's main; `then` / `now`: main when the PR's CI built on it, and today. One already
  * over on main doesn't hold a PR that grows it by up to MARGIN: other chunks' hashed names alone move a gzip size.
  */
 function overBudget(pr, then, now) {
   const over = []
+  const moved = Object.keys(now.sizes).some((key) => now.sizes[key] !== then.sizes[key])
   for (const [key, measured] of Object.entries(pr.sizes)) {
     const added = measured - (then.sizes[key] ?? 0)
     const grown = (now.sizes[key] ?? 0) - (then.sizes[key] ?? 0)
     const ceiling = pr.ceilings[key] === then.ceilings[key] ? now.ceilings[key] : pr.ceilings[key]
     const size = measured + grown
     const blameless = now.sizes[key] > ceiling ? MARGIN : 0
-    const margin = Math.max(0, Math.min(MARGIN, added, grown))
-    if (added > blameless && size + margin > ceiling) over.push({ key, size, ceiling, added, grown })
+    const margin = Math.max(moved && added > WOBBLE ? WOBBLE : 0, Math.min(MARGIN, added, grown))
+    if (added > blameless && size + margin > ceiling) over.push({ key, size, ceiling, added, grown, margin })
   }
   return over
 }
@@ -97,7 +104,7 @@ function overBudget(pr, then, now) {
 const kb = (bytes) => (bytes / 1024).toFixed(2)
 const NAMES = { total: 'total JS', largest: 'the largest chunk', startup: 'startup JS', shared: 'shared JS' }
 
-const overLine = ({ key, size, ceiling, added, grown }) =>
-  `${NAMES[key] ?? `\`${key}\``}: about ${kb(size)} KB gz, budget ${kb(ceiling)} KB${size > ceiling ? '' : `, inside the ${MARGIN}-byte margin`} (this PR adds ${kb(added)} KB; \`main\` changed by ${kb(grown)} KB since this PR's CI run)`
+const overLine = ({ key, size, ceiling, added, grown, margin }) =>
+  `${NAMES[key] ?? `\`${key}\``}: about ${kb(size)} KB gz, budget ${kb(ceiling)} KB${size > ceiling ? '' : `, inside the ${margin}-byte margin`} (this PR adds ${kb(added)} KB; \`main\` changed by ${kb(grown)} KB since this PR's CI run)`
 
-module.exports = { RECORD_CHECK, MARGIN, ceilings, mainOf, recordLine, readRecord, mainSizer, overBudget, overLine }
+module.exports = { RECORD_CHECK, MARGIN, WOBBLE, ceilings, mainOf, recordLine, readRecord, mainSizer, overBudget, overLine }

@@ -8,7 +8,7 @@
  * (`PLAYER_HITS_PER_SECOND` on what the rider can shoot), and every step
  * reads what the rider can actually shoot (`__SC_TEST__.sight()`: in view, big enough, not behind the world) and whether the
  * boss is framed. Writes to e2e-results/review/<level>/ (`<level>-phone/` with
- * `--phone`, `<level>-tablet/` with `--tablet`, `<level>-<size>/` at any other `--size`; `<level>-night…/` with `--night`; `<level>…-seed42/` on any `--seed` but 1337, #3153):
+ * `--phone`, `<level>-phone-side/` with `--phone-side`, `<level>-tablet/` with `--tablet`, `<level>-<size>/` at any other `--size`; `<level>-night…/` with `--night`; `<level>…-seed42/` on any `--seed` but 1337, #3153):
  *   - `review.json`: the timeline (a row per step: level time, track, shootable (and `byType`, and `px`: each one's drawn size on screen by type, #2141) / occluded / tiny, boss, `golden`: the hidden golden target's verdict, #1304; `barker`: the call paying and its shootable balloons, #1367; `striker`: Ring the Bell's pad and shells on screen, the puck's notches and when it rang, #1368, #2009; `screen`: level 7's Big Screen in view, its mode, feed pictures and cuts, #1520 (never in view 23-29 s fails the review); `charged`: the shootable jellyfish charged, #1374; `moorings`: Slip the Moorings' release, crates falling and shot, #1399; `saved` / `whippers`: belay duty's running counts, #1391; `mammoth`: the Mammoth in the Glacier's block, burst and flings, #1383; `sluice`: Shut the falls' glyph and masks on screen, #1416; `squads`: level 7's spotter squads so far, #1404; `whale`: Free the Whale's floats shot, #1380; `grid`: Grid Down's lit share, darkness, arc flash, #1406), the gaps with
  *     nothing shootable (`pacingMetrics`), the boss's framing (`bossFraming`) and the run after its defeat (`bossTail`, #1006), how hard the run was for the player
  *     (`challengeMetrics`, #1058: score and kill shares, bunching, the boss's time to kill), and the flicker spikes on the pacing gate's measure (`flicker.mjs` `sceneFlicker`, #2079: a scene region that
@@ -16,7 +16,7 @@
  *   - `sheet.jpg`: a contact sheet, a frame every `--every` seconds, each with its time, track and counts on a strip under it (a red
  *     one: nothing shootable), the first thing to look at;
  *   - `frames/`: the sheet's frames at full size.
- * Options: --level level6 --daily 2027-01-04 (that UTC day's Daily Run, #2618: its world, seed, rule and night from the game's own modules; into `daily-<day>/`, or `daily-<day>-phone/`) --rule <id> (a Daily Run under that house rule, #2417: `DAILY_RULES`, or a dare in `DARE_RULES`, in src/levels/dailyRules.ts; the folder ends in the id) --phone (an upright touch phone, 390x844) --tablet (an upright touch iPad, 820x1180, #3100) --night (the level's Night Ride, #2329) --rare (a player who has ridden the level before, so a seed that has its world's rare visitor shows it, #2561: 1 and 5 do, 1337 doesn't) --size 960x540 --step 100 (ms of game time a step) --every 2 (s between sheet frames)
+ * Options: --level level6 --daily 2027-01-04 (that UTC day's Daily Run, #2618: its world, seed, rule and night from the game's own modules; into `daily-<day>/`, or `daily-<day>-phone/`) --rule <id> (a Daily Run under that house rule, #2417: `DAILY_RULES`, or a dare in `DARE_RULES`, in src/levels/dailyRules.ts; the folder ends in the id) --phone (an upright touch phone, 390x844) --phone-side (the same phone held sideways, 844x390, #3304; `--size 844x390` rides as a mouse player) --tablet (an upright touch iPad, 820x1180, #3100) --night (the level's Night Ride, #2329) --rare (a player who has ridden the level before, so a seed that has its world's rare visitor shows it, #2561: 1 and 5 do, 1337 doesn't) --size 960x540 --step 100 (ms of game time a step) --every 2 (s between sheet frames)
  *   --seed 1337 --quality low --no-fire (nothing shot: every enemy stays) --seconds <cap> --url <preview>
  */
 import { execFileSync } from 'node:child_process'
@@ -27,7 +27,7 @@ import { virtualFrames } from './virtualTime.mjs'
 import { PLAYER_HITS_PER_SECOND, arrivalGap, bossAim, bossChainProblems, bossAimSummary, bossEndingProblems, bossFraming, bossScoreStill, bossTail, bossTailSummary, CARD_SHARE_MAX, CARD_WINDOW_SECONDS, cardMetrics, chainLosses, championFight, challengeMetrics, challengeSummary, pacingMetrics, rideEnding, scoreBySummary, trickMetrics, trickSummary } from '../e2e/pacingMetric.mjs'
 import { buildFingerprint } from '../e2e/buildFingerprint.mjs'
 import { PHONE_SIZE, bossAimSample } from '../e2e/rideFigures.mjs'
-import { REVIEW_DEFAULTS, reviewFolder, reviewHits, reviewSeed, reviewShape, dailyRide, dailyRule, reviewVariant, sheetColumns, stripHeight, wrapLabel } from './reviewRun.mjs'
+import { REVIEW_DEFAULTS, deviceFlag, mouseNote, reviewFolder, reviewHits, reviewSeed, reviewShape, dailyRide, dailyRule, reviewVariant, sheetColumns, stripHeight, wrapLabel } from './reviewRun.mjs'
 import { turnedRideName } from '../e2e/shards.mjs'
 import { FLICKER_PROBE, flickerSummary, sceneFlicker } from './flicker.mjs'
 import { stillLines, stillMetrics } from './stillPicture.mjs'
@@ -39,8 +39,9 @@ const DAILY = process.argv.includes('--daily') ? await dailyRide(arg('daily')) :
 const typed = ['level', 'seed', 'rule', 'night', 'rare'].filter((f) => process.argv.includes(`--${f}`))
 if (DAILY && typed.length) throw new Error(`--daily: the day decides --${typed.join(', --')}`)
 const LEVEL = DAILY?.level ?? arg('level', 'level6')
-const SHAPE = reviewShape({ size: arg('size'), phone: process.argv.includes('--phone'), tablet: process.argv.includes('--tablet') })
+const SHAPE = reviewShape({ size: arg('size'), device: deviceFlag(process.argv) })
 const { size: SIZE, touch: TOUCH } = SHAPE
+if (mouseNote(SHAPE)) console.log(`ride review: ${mouseNote(SHAPE)}`)
 const VARIANT = reviewVariant(LEVEL, process.argv.includes('--night') || DAILY?.rule?.variant === 'night')
 /** A Daily Run's house rule (#2417), or none. */
 const RULE = DAILY ? DAILY.rule : arg('rule') ? await dailyRule(arg('rule')) : null
