@@ -29,7 +29,7 @@ import {
 } from './wyrmAssets'
 import { HEART_OUT, WINCE_S, wearFace, type WyrmFace } from './wyrmFace.hot'
 import {
-  COLONY_FLEES, CRYSTAL_SEGMENTS, HEART_WEAVE, ROOST_POURS, Stage, WYRM, WYRM_DEFEAT, WYRM_HEADING, WYRM_HEART, WYRM_HUNT, WYRM_RISE, archAmount, archWay, biteBetween, bodyBends, bodyPoint, clampToFrame,
+  COLONY_FLEES, CRYSTAL_SEGMENTS, HEART_WEAVE, ROOST_POURS, Stage, WYRM, WYRM_DEFEAT, WYRM_HEADING, WYRM_HEART, WYRM_HUNT, WYRM_RISE, WYRM_STAND, archAmount, archWay, biteBetween, bodyBends, bodyPoint, clampToFrame,
   crystalsShut, earFlare, heartDive, heartLight, heartWeave, huntAt, lungeReach, pickLungeTarget, rearAmount, segmentGirth, segmentT, sinkDepth,
   swayAt, tailAt, tellBegan, type ArchWay, type HuntState,
 } from './wyrmMotion.hot'
@@ -420,7 +420,7 @@ export default function MineWyrm(props: BossProps) {
       if (fighting && tellBegan(prev, hunt)) toEcho = pickLungeTarget(ECHO_PINGS.list, now, places, echo)
 
       // Where it holds, and where it strikes: the echo it latched, or the car; both kept in the rider's frame.
-      frameAnchor(_rest, _cam, h, WYRM.ahead, swayAt(age), WYRM, groundFn, slope)
+      frameAnchor(_rest, _cam, h, WYRM.ahead, swayAt(age), WYRM_STAND, groundFn, slope)
       CAVE_BOUNDS.shell?.pullIn(_rest)
       _aim.copy(toEcho ? echo : _cam)
       clampToFrame(_aim, _cam, h)

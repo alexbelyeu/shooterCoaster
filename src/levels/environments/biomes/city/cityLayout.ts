@@ -3,7 +3,7 @@ import type { TourObstacle } from '@/track/introTour'
 import { buildTrackIndex, type TrackIndex } from '@/levels/environments/shared/trackClearance'
 import { trackExtent } from '@/levels/environments/shared/trackScatter'
 import { createRng, type Rng } from '@/utils/rng'
-import { BIG_SCREEN } from './bigScreen.hot'
+import { BIG_SCREEN, SCREEN_YAW } from './bigScreen.hot'
 import { LANDMARK_SITE, RIDE_TOWERS, SPIRE_HEIGHT, STREET_GRID } from './config'
 import { HIGHWAY, highwayObstacles, nearHighway } from './highwayLayout'
 
@@ -196,6 +196,7 @@ const TIERS = [
   { w: 190, h: 0.28 },
   { w: 120, h: 0.18 },
 ] as const
+const NEEDLE_AT = { x: LANDMARK_SITE.x, z: LANDMARK_SITE.z }
 const NEEDLE = { w: 10, h: SPIRE_HEIGHT * 0.12 }
 const CROWN = { h: 7, d: 4 }
 
@@ -210,24 +211,23 @@ export function layoutHeroTower(): { tiers: Tower[]; neon: NeonSign[] } {
     // A neon crown round the top of each tier, magenta and cyan in turn
     const color = i % 2 === 0 ? 'magenta' : 'cyan'
     for (const side of [0, 1, 2, 3]) {
-      neon.push(slab(LANDMARK_SITE, (side * Math.PI) / 2, 0, (t.w + CROWN.d) / 2, base - CROWN.h, t.w + CROWN.d * 2, CROWN.h, CROWN.d, color))
+      neon.push(slab(NEEDLE_AT, (side * Math.PI) / 2, 0, (t.w + CROWN.d) / 2, base - CROWN.h, t.w + CROWN.d * 2, CROWN.h, CROWN.d, color))
     }
   }
-  neon.push(slab(LANDMARK_SITE, 0, 0, 0, base + NEEDLE.h / 2, NEEDLE.w, NEEDLE.h, NEEDLE.w, 'amber'))
+  neon.push(slab(NEEDLE_AT, 0, 0, 0, base + NEEDLE.h / 2, NEEDLE.w, NEEDLE.h, NEEDLE.w, 'amber'))
   screenFrame(neon)
   return { tiers, neon }
 }
 
-/** The neon round the Big Screen (#1409), standing proud of it front and back. */
-export const SCREEN_FRAME = { bar: 4, depth: 6 } as const
 
 function screenFrame(out: NeonSign[]): void {
-  const bar = SCREEN_FRAME.bar
-  const depth = SCREEN_FRAME.depth
+  /** The neon round the Big Screen (#1409), standing proud of it front and back. */
+  const bar = 4
+  const depth = 6
   const y = BIG_SCREEN.y
   const width = BIG_SCREEN.width
   const height = BIG_SCREEN.height
-  const yaw = BIG_SCREEN.yaw
+  const yaw = SCREEN_YAW
   const at = { x: LANDMARK_SITE.x + BIG_SCREEN.x, z: LANDMARK_SITE.z + BIG_SCREEN.z }
   for (const side of [-1, 1]) {
     out.push(

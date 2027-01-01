@@ -7,7 +7,7 @@ import { sfx } from '@/audio/sfx'
 import { gameTime } from '@/core/gameClock'
 import { useGameStore } from '@/store/useGameStore'
 import { rideProgress } from '@/track/rideProgress.hot'
-import { e2eBridge, e2eLevelTime, isE2E } from '@/testing/e2eState'
+import { e2eBridge, e2eLevelTime, e2eWriters, isE2E } from '@/testing/e2eState'
 import type { Vec3 } from '@/utils/vec3'
 import type { MechanicProps } from '@/levels/levelMechanics'
 import { useDispose } from '../../shared/useDispose'
@@ -131,7 +131,7 @@ export default function RopeBridge({ trackParams }: Pick<MechanicProps<true>, 't
     Object.assign(BRIDGE, { cuts: 0, cutAt: -1, closedAt: -1 })
     cut.current = [false, false]
     drawnAge.current = -1
-    if (isE2E) Object.assign(e2eBridge, { mounted: true, cuts: 0, cutAt: null, fell: 0, escaped: 0 })
+    if (isE2E) e2eWriters.bridgeMounted()
     return () => {
       for (let i = 0; i < SIDES.length; i++) disarm(i)
       if (isE2E) e2eBridge.mounted = false

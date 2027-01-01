@@ -9,7 +9,7 @@ import { distanceAtT } from '@/track/arcLength.hot'
 import { rideProgress } from '@/track/rideProgress.hot'
 import { gameTime } from '@/core/gameClock'
 import { glyphFlare, type BloomSpan } from './bloom'
-import { TEMPLE, TEMPLE_PASSAGE } from './config'
+import { TEMPLE_SITE, TEMPLE_YAW, TEMPLE_PASSAGE } from './config'
 import { LAMPS, lampLight, relight } from './lamps.hot'
 import { passageLinerGeometry, TEMPLE_GLYPH, templeGlyphs } from './templeGeometry'
 import { useDispose } from '../../shared/useDispose'
@@ -80,8 +80,8 @@ export default function TemplePassage({ track, span }: { track: ArcTable; span: 
   // (the jump, a long way off) into a flat green slab (#2151)
   const [near, setNear] = useState(false)
   useFrame(({ camera: { position } }) => {
-    const dx = position.x - TEMPLE.x
-    const dz = position.z - TEMPLE.z
+    const dx = position.x - TEMPLE_SITE.x
+    const dz = position.z - TEMPLE_SITE.z
     const isNear = dx * dx + dz * dz < NEAR_TEMPLE_SQ
     if (isNear !== near) setNear(isNear)
     const now = gameTime()
@@ -94,7 +94,7 @@ export default function TemplePassage({ track, span }: { track: ArcTable; span: 
   })
 
   return (
-    <group position={[TEMPLE.x, TEMPLE.ground, TEMPLE.z]} rotation-y={TEMPLE.yaw}>
+    <group position={[TEMPLE_SITE.x, TEMPLE_SITE.y, TEMPLE_SITE.z]} rotation-y={TEMPLE_YAW}>
       {near && <mesh geometry={a.liner} material={a.linerMat} />}
       <mesh geometry={a.glyphs} material={a.glyphMat} />
       <points geometry={a.torches} material={a.glowMat} />

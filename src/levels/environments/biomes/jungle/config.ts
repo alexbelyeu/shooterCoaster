@@ -63,32 +63,30 @@ export const TREES: BiomeTreeConfig = {
 }
 
 const TERRAIN = BIOME_TERRAIN_CONFIGS.jungle as NoiseTerrainConfig
-const TERRACES = TERRAIN.terraces!
+/** The terraces the temple and the waterfall stand on. Apart from `TEMPLE` and `FALLS`, whose constants then pack as plain numbers (#3328). */
+export const [TEMPLE_SITE, FALLS_SITE] = TERRAIN.terraces!
 
 /** The ravine level 8's ride jumps (#1181): a gorge cut east–west across the east valley, its floor far under the rails. */
 export const RAVINE = TERRAIN.ravines![0]
 
 /** The stepped temple, the hero landmark (`templeGeometry.ts`): on its terrace, its stair turned to face the ride. */
 export const TEMPLE = {
-  x: TERRACES[0].x,
-  z: TERRACES[0].z,
-  ground: TERRACES[0].y,
   /** Half the bottom tier's width. */
   base: 330,
   tiers: 7,
   tierHeight: 52,
-  /** Turned so the stair (+z of the model) faces the origin. */
-  yaw: Math.atan2(-TERRACES[0].x, -TERRACES[0].z),
 } as const
+/** Turned so the stair (+z of the model) faces the origin. */
+export const TEMPLE_YAW = Math.atan2(-TEMPLE_SITE.x, -TEMPLE_SITE.z)
 
 export type XZ = { x: number; z: number }
 
-const TEMPLE_COS = Math.cos(TEMPLE.yaw)
-const TEMPLE_SIN = Math.sin(TEMPLE.yaw)
+const TEMPLE_COS = Math.cos(TEMPLE_YAW)
+const TEMPLE_SIN = Math.sin(TEMPLE_YAW)
 
 /**
- * The temple's model frame in the world's, the one place it is written: the model stands at (`TEMPLE.x`, `TEMPLE.z`) turned
- * `rotateY(TEMPLE.yaw)` (`Features.tsx`, `TemplePassage.tsx`). `templeTurn` turns a direction, `templeToWorld` places a
+ * The temple's model frame in the world's, the one place it is written: the model stands at (`TEMPLE_SITE.x`, `TEMPLE_SITE.z`) turned
+ * `rotateY(TEMPLE_YAW)` (`Features.tsx`, `TemplePassage.tsx`). `templeTurn` turns a direction, `templeToWorld` places a
  * point and `worldToTemple` is its inverse.
  */
 export function templeTurn(x: number, z: number): XZ {
@@ -97,12 +95,12 @@ export function templeTurn(x: number, z: number): XZ {
 
 export function templeToWorld(x: number, z: number): XZ {
   const d = templeTurn(x, z)
-  return { x: TEMPLE.x + d.x, z: TEMPLE.z + d.z }
+  return { x: TEMPLE_SITE.x + d.x, z: TEMPLE_SITE.z + d.z }
 }
 
 export function worldToTemple(x: number, z: number): XZ {
-  const dx = x - TEMPLE.x
-  const dz = z - TEMPLE.z
+  const dx = x - TEMPLE_SITE.x
+  const dz = z - TEMPLE_SITE.z
   return { x: dx * TEMPLE_COS - dz * TEMPLE_SIN, z: dx * TEMPLE_SIN + dz * TEMPLE_COS }
 }
 
@@ -168,19 +166,16 @@ export function inCloister(s: number, margin = 0): boolean {
 
 /** The waterfall: a cliff on the hills right of the temple, its fall into a pool on the second terrace. */
 export const FALLS = {
-  x: TERRACES[1].x,
-  z: TERRACES[1].z,
-  ground: TERRACES[1].y,
   /** The lip's height over the pool. */
   drop: 340,
   width: 120,
-  /** The cliff stands behind the pool, away from the ride. */
-  yaw: Math.atan2(-TERRACES[1].x, -TERRACES[1].z),
 } as const
+/** The cliff stands behind the pool, away from the ride. */
+export const FALLS_YAW = Math.atan2(-FALLS_SITE.x, -FALLS_SITE.z)
 
-/** The cliff behind the pool, `FALLS.yaw` facing the ride: its centre and the radius its face stands at. */
+/** The cliff behind the pool, `FALLS_YAW` facing the ride: its centre and the radius its face stands at. */
 export const CLIFF = {
-  x: FALLS.x - Math.sin(FALLS.yaw) * 250,
-  z: FALLS.z - Math.cos(FALLS.yaw) * 250,
-  radius: 200,
+  x: FALLS_SITE.x - Math.sin(FALLS_YAW) * 250,
+  z: FALLS_SITE.z - Math.cos(FALLS_YAW) * 250,
 } as const
+export const CLIFF_RADIUS = 200

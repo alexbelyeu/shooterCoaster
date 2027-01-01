@@ -7,7 +7,7 @@ import { PROFILE_RATE } from '@/track/ridePhysics.hot'
 import { PUCK_HALF } from '@/entities/enemies/hoverDroneMotion'
 import { LANDMARK_SITE } from './config'
 import {
-  BIG_SCREEN, FEED_CLEAR, FEED_FOV, FEED_RANGE, HOLD_SECONDS, LOST_SECONDS, STATIC_SECONDS,
+  BIG_SCREEN, SCREEN_NORMAL, FEED_CLEAR, FEED_FOV, FEED_RANGE, HOLD_SECONDS, LOST_SECONDS, STATIC_SECONDS,
   blocksScreen, createFeed, feedFov, feedNear, feedMode, pickDrone, riderSees, screenInView, stepFeed,
   type CarFrame, type DroneSample, type RiderView, type ScreenSight,
 } from './bigScreen.hot'
@@ -19,9 +19,9 @@ const drone = (id: string, x: number, y: number, z: number): DroneSample => ({ i
 // The rider above the car, the screen 400 off facing it.
 const sight: ScreenSight = {
   eye: { x: 0, y: 10, z: 0 },
-  centre: { x: -400 * BIG_SCREEN.normal.x, y: 10, z: -400 * BIG_SCREEN.normal.z },
+  centre: { x: -400 * SCREEN_NORMAL.x, y: 10, z: -400 * SCREEN_NORMAL.z },
 }
-const screenAcross = { x: BIG_SCREEN.normal.z, z: -BIG_SCREEN.normal.x }
+const screenAcross = { x: SCREEN_NORMAL.z, z: -SCREEN_NORMAL.x }
 
 describe("the Big Screen's feed (#1409)", () => {
   it('picks the nearest drone within range, on any side of the car', () => {
@@ -226,12 +226,13 @@ describe("the Big Screen's place on level 7's ride (#1409)", () => {
 
   it('faces the rider all the way down the street before the helix', () => {
     for (let second = 23; second <= 29; second++) {
-      expect(screenInView(riderAt(second), centre, BIG_SCREEN.normal, BIG_SCREEN.width, BIG_SCREEN.height), `${second} s`).toBe(true)
+      expect(screenInView(riderAt(second), centre, SCREEN_NORMAL, BIG_SCREEN.width, BIG_SCREEN.height), `${second} s`).toBe(true)
     }
   })
 
   it('hangs well clear of the rails', () => {
-    const { normal, width, height } = BIG_SCREEN
+    const normal = SCREEN_NORMAL
+    const { width, height } = BIG_SCREEN
     let nearest = Infinity
     for (let i = 0; i <= 4000; i++) {
       const p = curve.getPointAt(i / 4000)

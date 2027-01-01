@@ -4,7 +4,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { eventBus } from '@/core/EventBus'
 import { levelTime } from '@/store/useGameStore'
-import { e2eGrid, isE2E } from '@/testing/e2eState'
+import { e2eGrid, e2eWriters, isE2E } from '@/testing/e2eState'
 import type { BossDefeatedEvent, BossHitEvent } from '@/entities/bosses/BossBase'
 import type { MechanicProps } from '@/levels/levelMechanics'
 import { DUSK } from '../../shared/dusk'
@@ -120,12 +120,7 @@ export default function GridDown({ track, atmosphere }: Pick<MechanicProps<true>
     // The showman calls it as the arc strikes (not on a Boss Rush stage that starts past it)
     if (lastT.current !== null && lastT.current < GRID_DOWN.at && t >= GRID_DOWN.at) eventBus.emit('wave:announce', GRID_DOWN.label)
     lastT.current = t
-    if (isE2E) {
-      e2eGrid.dusk = DUSK.value
-      e2eGrid.flash = flash
-      e2eGrid.relit = f !== null
-      e2eGrid.districts = LIVE_GRID.relit
-    }
+    if (isE2E) e2eWriters.grid(DUSK.value, flash, f !== null, LIVE_GRID.relit)
   })
 
   return <mesh ref={arc} geometry={geometry} material={material} visible={false} renderOrder={12} />

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { COLOR_RAMP, TEMPLE, templeToWorld, templeTurn, worldToTemple } from './config'
+import { COLOR_RAMP, TEMPLE_SITE, templeToWorld, templeTurn, worldToTemple } from './config'
 import { pathDistance } from './foliage'
 import { createGroundMaterial } from './jungleShaders'
 
@@ -19,11 +19,11 @@ describe('the temple model frame', () => {
   })
 
   it('stands the model at the temple, its stair (+z) facing the origin', () => {
-    expect(templeToWorld(0, 0)).toEqual({ x: TEMPLE.x, z: TEMPLE.z })
+    expect(templeToWorld(0, 0)).toEqual({ x: TEMPLE_SITE.x, z: TEMPLE_SITE.z })
     const stair = templeTurn(0, 1)
-    const toOrigin = Math.hypot(TEMPLE.x, TEMPLE.z)
-    expect(stair.x).toBeCloseTo(-TEMPLE.x / toOrigin, 9)
-    expect(stair.z).toBeCloseTo(-TEMPLE.z / toOrigin, 9)
+    const toOrigin = Math.hypot(TEMPLE_SITE.x, TEMPLE_SITE.z)
+    expect(stair.x).toBeCloseTo(-TEMPLE_SITE.x / toOrigin, 9)
+    expect(stair.z).toBeCloseTo(-TEMPLE_SITE.z / toOrigin, 9)
   })
 })
 

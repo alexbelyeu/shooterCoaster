@@ -7,7 +7,7 @@ import { getTrackDimensions } from '@/track/trackDimensions'
 import { shippedLevel } from '@/levels/shippedLevels'
 import type { TrackParams } from '@/types/level'
 import { buildJungleRide, JUNGLE_TRACK } from './jungleTrack'
-import { CLIFF, FALLS, RAVINE, TEMPLE, TEMPLE_PASSAGE, worldToTemple } from './config'
+import { CLIFF, CLIFF_RADIUS, FALLS, FALLS_SITE, RAVINE, TEMPLE, TEMPLE_SITE, TEMPLE_PASSAGE, worldToTemple } from './config'
 import { curtainCrossings } from './curtain'
 
 const DEG = 180 / Math.PI
@@ -68,7 +68,7 @@ describe.each([
       inside.n++
       if (table.t[i] < dark[0].from + dark[0].ramp || table.t[i] > dark[0].to - dark[0].ramp) lit.n++
       off.worst = Math.max(off.worst, Math.abs(m.z))
-      rail.worst = Math.max(rail.worst, Math.abs(table.y[i] - TEMPLE.ground - TEMPLE_PASSAGE.rail))
+      rail.worst = Math.max(rail.worst, Math.abs(table.y[i] - TEMPLE_SITE.y - TEMPLE_PASSAGE.rail))
     }
     expect(inside.n * (table.length / table.count)).toBeGreaterThan(2 * TEMPLE.base - 20)
     expect(lit.n).toBe(0)
@@ -77,7 +77,7 @@ describe.each([
     expect(TEMPLE_PASSAGE.height - TEMPLE_PASSAGE.rail).toBeGreaterThan(3 * eye)
     // Off the passage's line, clear of the bottom tier's footprint; the cliff's lip overhangs to 1.08 its radius (`Features.tsx`)
     expect(temple).toBeGreaterThan(100)
-    expect(cliff - 1.08 * CLIFF.radius).toBeGreaterThan(3 * eye)
+    expect(cliff - 1.08 * CLIFF_RADIUS).toBeGreaterThan(3 * eye)
   })
 
   it('passes behind the waterfall: in through its curtain, along under the cliff and out through it again (#1224)', () => {
@@ -87,13 +87,13 @@ describe.each([
     const behind = table.s[outAt] - table.s[inAt]
     expect(behind).toBeGreaterThan(150)
     // Under the falling water, low enough that the sheet hangs over the car on its way through
-    for (const { index } of crossings) expect(table.y[index] - FALLS.ground).toBeLessThan(FALLS.drop / 2)
+    for (const { index } of crossings) expect(table.y[index] - FALLS_SITE.y).toBeLessThan(FALLS.drop / 2)
   })
 
   it('rides the airtime crest in front of the waterfall', () => {
     const crest = ride.markers.find((m) => m.kind === 'slowMotion')!
     const p = ride.points[Math.round((crest.from + crest.to) / 2)]
-    expect(Math.hypot(p.x - FALLS.x, p.z - FALLS.z)).toBeLessThan(450)
+    expect(Math.hypot(p.x - FALLS_SITE.x, p.z - FALLS_SITE.z)).toBeLessThan(450)
   })
 
   it('jumps the ravine: its flight crosses the gorge from beyond one wall to beyond the other (#1181)', () => {

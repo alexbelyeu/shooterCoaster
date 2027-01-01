@@ -27,7 +27,9 @@ function unregisterSeams() {
 }
 
 /** The seams' glow: a slow hiss of a pulse while whole, white-hot once cracked (HDR, so Bloom takes them). */
-const SEAM = { whole: new THREE.Color(0xff6a1a), cracked: new THREE.Color(0xffe08a), pulse: 0.5, glow: 3.5, crackedGlow: 5 } as const
+const WHOLE_SEAM = new THREE.Color(0xff6a1a)
+const CRACKED_SEAM = new THREE.Color(0xffe08a)
+const SEAM = { pulse: 0.5, glow: 3.5, crackedGlow: 5 } as const
 /** A seam's slit, world units: long across the dome, thin, a little proud of the crust. */
 const SLIT = { length: 110, width: 18, depth: 10, crackedWidth: 2 } as const
 /**
@@ -106,7 +108,7 @@ export default function VolcanoPlug({ heightFn, track }: Pick<MechanicProps<true
       dome: new THREE.SphereGeometry(1, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(PLUG.radius, PLUG.radius * PLUG.bulge, PLUG.radius),
       crust: new THREE.MeshStandardMaterial({ color: 0x1c1412, emissive: 0x5a1606, roughness: 0.95, flatShading: true }),
       slit: new THREE.OctahedronGeometry(1, 0).scale(SLIT.length / 2, SLIT.width / 2, SLIT.depth / 2),
-      slitMaterials: Array.from({ length: SEAM_COUNT }, () => new THREE.MeshBasicMaterial({ color: SEAM.whole, toneMapped: false })),
+      slitMaterials: Array.from({ length: SEAM_COUNT }, () => new THREE.MeshBasicMaterial({ color: WHOLE_SEAM, toneMapped: false })),
       vent: new THREE.CircleGeometry(PLUG.radius * 0.8, 24).rotateX(-Math.PI / 2),
       ventMaterial: new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff7a20).multiplyScalar(2.5), toneMapped: false, side: THREE.DoubleSide }),
     }),
@@ -191,7 +193,7 @@ export default function VolcanoPlug({ heightFn, track }: Pick<MechanicProps<true
       if (!slit) continue
       const cracked = s.cracked[i]
       const glow = cracked ? SEAM.crackedGlow * (0.85 + 0.15 * Math.sin(time * 23 + i)) : SEAM.glow * (1 + SEAM.pulse * Math.sin(time * 3 + i * 2.1))
-      assets.slitMaterials[i].color.copy(cracked ? SEAM.cracked : SEAM.whole).multiplyScalar(glow)
+      assets.slitMaterials[i].color.copy(cracked ? CRACKED_SEAM : WHOLE_SEAM).multiplyScalar(glow)
       slit.scale.set(1, cracked ? SLIT.crackedWidth : 1, 1)
     }
   })

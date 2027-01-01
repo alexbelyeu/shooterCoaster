@@ -8,10 +8,9 @@ import { placeSound, sfx } from '@/audio/sfx'
 import { eventBus } from '@/core/EventBus'
 import { gameTime } from '@/core/gameClock'
 import { BOSS_CALL } from '@/entities/bosses/bossModel'
-import { RUN_SECONDS } from '@/levels/pacing'
 import { GEODE_SINGS, GEODE_TARGET_ID } from '@/levels/scoring'
 import { useGameStore } from '@/store/useGameStore'
-import { e2eGeode, isE2E } from '@/testing/e2eState'
+import { e2eGeode, e2eWriters, isE2E } from '@/testing/e2eState'
 import { rideProgress } from '@/track/rideProgress.hot'
 import { clamp01 } from '@/utils/ease'
 import { MINE_LEVEL_TRACK } from './mineLevel'
@@ -59,7 +58,7 @@ export default function SingingGeode({ track }: MechanicProps<true>) {
         sfx().geodeSing(placeSound(centre))
         emitBonus(centre, { points: GEODE_SINGS.score, label: 'The Geode Sings!' }, { big: true })
         eventBus.emit(BOSS_CALL.event)
-        if (isE2E) e2eGeode.sangAt = RUN_SECONDS - useGameStore.getState().timeRemaining
+        if (isE2E) e2eWriters.geodeSang()
         return true
       },
     }),
@@ -72,7 +71,7 @@ export default function SingingGeode({ track }: MechanicProps<true>) {
     glow.uSing.value.set(centre.x, centre.y, centre.z, -1)
     glow.uSingGlow.value = 0
     glow.uHum.value = 0
-    if (isE2E) Object.assign(e2eGeode, { mounted: true, sangAt: null, at: centre })
+    if (isE2E) e2eWriters.geodeMounted(centre)
     return () => {
       unregisterCollisionTarget(GEODE_TARGET_ID)
       if (isE2E) e2eGeode.mounted = false

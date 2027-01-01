@@ -34,6 +34,8 @@ export const GUARDIAN_SLAM: ExposureWindow & { tearS: readonly number[]; raiseS:
   shutS: 0.5,
   impactS: 0.85,
 }
+/** Its window alone: passed whole, `GUARDIAN_SLAM` would ship as an object (#3328). */
+const SLAM_WINDOW: ExposureWindow = { first: GUARDIAN_SLAM.first, period: GUARDIAN_SLAM.period, openS: GUARDIAN_SLAM.openS, rampS: GUARDIAN_SLAM.rampS }
 
 /** Leans over the track once risen, rearing back as it raises its fists and over again as they come down. */
 export const GUARDIAN_LEAN = { rest: 0.16, rear: 0.24, tau: 0.2 } as const
@@ -111,7 +113,7 @@ export function riseOffset(age: number): number {
 
 /** Its fists: 0 at rest, 1 raised over its head, below 0 smashed into the ground at the impact. */
 export function slamRaise(age: number): number {
-  const u = windowCycle(GUARDIAN_SLAM, age)
+  const u = windowCycle(SLAM_WINDOW, age)
   if (u < 0 || u >= GUARDIAN_SLAM.openS) return 0
   if (u < GUARDIAN_SLAM.raiseS) return smooth(u / GUARDIAN_SLAM.raiseS)
   if (u < GUARDIAN_SLAM.impactS) return 1 - 1.2 * smooth((u - GUARDIAN_SLAM.raiseS) / (GUARDIAN_SLAM.impactS - GUARDIAN_SLAM.raiseS))
@@ -120,8 +122,8 @@ export function slamRaise(age: number): number {
 
 /** Whether `at` s into a slam fell between `prev` and `now` (its clock). */
 export function slamMomentBetween(prev: number, now: number, at: number): boolean {
-  const a = windowCycle(GUARDIAN_SLAM, prev)
-  const b = windowCycle(GUARDIAN_SLAM, now)
+  const a = windowCycle(SLAM_WINDOW, prev)
+  const b = windowCycle(SLAM_WINDOW, now)
   return b < a ? b >= at : a < at && b >= at
 }
 
@@ -130,7 +132,7 @@ export const buried = (age: number) => age < GUARDIAN_RISE.riseS * GUARDIAN_RISE
 /** Every glyph is shut while it is still tearing out of the ground and as its fists come down (#1059). */
 export function guardianShut(age: number): boolean {
   if (buried(age)) return true
-  const u = windowCycle(GUARDIAN_SLAM, age)
+  const u = windowCycle(SLAM_WINDOW, age)
   return u >= GUARDIAN_SLAM.shutS && u < GUARDIAN_SLAM.impactS
 }
 
@@ -157,7 +159,7 @@ export function leanTarget(age: number, raise: number): number {
 /** Its jaw's opening (radians): ground open between slams, clenched through them. */
 export function jawAngle(age: number): number {
   if (buried(age)) return 0
-  const open = 1 - windowAmount(GUARDIAN_SLAM, age)
+  const open = 1 - windowAmount(SLAM_WINDOW, age)
   return open * (GUARDIAN_JAW.open + GUARDIAN_JAW.grind * Math.sin(age * GUARDIAN_JAW.grindHz * 2 * Math.PI))
 }
 

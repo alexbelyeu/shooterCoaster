@@ -16,7 +16,7 @@ import { rideProgress } from '@/track/rideProgress.hot'
 import { FAIR } from '@/ui/theme'
 import { mergePainted, painted } from '../../shared/paintedParts'
 import {
-  BIG_SCREEN, FEED_FPS, FEED_SIZE, createFeed, feedFov, feedMode, feedNear, resetFeed, screenInView, stepFeed,
+  BIG_SCREEN, SCREEN_YAW, SCREEN_NORMAL, FEED_FPS, FEED_SIZE, createFeed, feedFov, feedMode, feedNear, resetFeed, screenInView, stepFeed,
   type CarFrame, type DroneSample, type RiderView, type ScreenSight,
 } from './bigScreen.hot'
 import { LANDMARK_SITE } from './config'
@@ -213,7 +213,7 @@ function createRun(
     cam.getWorldDirection(gaze)
     view.tanHalfFov = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2))
     view.aspect = cam.aspect
-    const inView = screenInView(view, centre, BIG_SCREEN.normal, BIG_SCREEN.width, BIG_SCREEN.height)
+    const inView = screenInView(view, centre, SCREEN_NORMAL, BIG_SCREEN.width, BIG_SCREEN.height)
     const on = stepFeed(feed, now, carFrame, drones, count, shotId, inView ? sight : null, view)
     shotId = null
     mode = feedMode(feed, now, liveScreen && inView && on >= 0)
@@ -326,7 +326,7 @@ export default function BigScreen({ track, ground }: { track: ArcTable; ground: 
         geometry={parts.geometry}
         material={parts.material}
         position={centre}
-        rotation-y={BIG_SCREEN.yaw}
+        rotation-y={SCREEN_YAW}
       />
       <primitive object={parts.car} />
     </>
