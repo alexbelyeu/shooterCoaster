@@ -9,10 +9,10 @@
  * reads what the rider can actually shoot (`__SC_TEST__.sight()`: in view, big enough, not behind the world) and whether the
  * boss is framed. Writes to e2e-results/review/<level>/ (`<level>-phone/` with
  * `--phone`, `<level>-phone-side/` with `--phone-side`, `<level>-phone-browser/` and `<level>-phone-browser-side/` with those flags, `<level>-tablet/` with `--tablet`, `<level>-<size>/` at any other `--size`; `<level>-night…/` with `--night`; `<level>…-seed42/` on any `--seed` but 1337, #3153):
- *   - `review.json`: the timeline (a row per step: level time, track, shootable (and `byType`, and `px`: each one's drawn size on screen by type, #2141) / occluded / tiny, boss, `golden`: the hidden golden target's verdict, #1304; `barker`: the call paying and its shootable balloons, #1367; `striker`: Ring the Bell's pad and shells on screen, the puck's notches and when it rang, #1368, #2009; `screen`: level 7's Big Screen in view, its mode, feed pictures and cuts, #1520 (never in view 23-29 s fails the review); `charged`: the shootable jellyfish charged, #1374; `moorings`: Slip the Moorings' release, crates falling and shot, #1399; `saved` / `whippers`: belay duty's running counts, #1391; `mammoth`: the Mammoth in the Glacier's block, burst and flings, #1383; `sluice`: Shut the falls' glyph and masks on screen, #1416; `squads`: level 7's spotter squads so far, #1404; `whale`: Free the Whale's floats shot, #1380; `grid`: Grid Down's lit share, darkness, arc flash, #1406), the gaps with
+ *   - `review.json`: the timeline (a row per step: level time, track, shootable (and `byType`, and `px`: each one's silhouette size on screen by type, #2141; `cover` and, every fifth step, `giants`: the enemies, and the boss and champion, drawn over a tenth of the picture or more, #3403) / occluded / tiny, boss, `golden`: the hidden golden target's verdict, #1304; `barker`: the call paying and its shootable balloons, #1367; `striker`: Ring the Bell's pad and shells on screen, the puck's notches and when it rang, #1368, #2009; `screen`: level 7's Big Screen in view, its mode, feed pictures and cuts, #1520 (never in view 23-29 s fails the review); `charged`: the shootable jellyfish charged, #1374; `moorings`: Slip the Moorings' release, crates falling and shot, #1399; `saved` / `whippers`: belay duty's running counts, #1391; `mammoth`: the Mammoth in the Glacier's block, burst and flings, #1383; `sluice`: Shut the falls' glyph and masks on screen, #1416; `squads`: level 7's spotter squads so far, #1404; `whale`: Free the Whale's floats shot, #1380; `grid`: Grid Down's lit share, darkness, arc flash, #1406), the gaps with
  *     nothing shootable (`pacingMetrics`), the boss's framing (`bossFraming`) and the run after its defeat (`bossTail`, #1006), how hard the run was for the player
  *     (`challengeMetrics`, #1058: score and kill shares, bunching, the boss's time to kill), and the flicker spikes on the pacing gate's measure (`flicker.mjs` `sceneFlicker`, #2079: a scene region that
- *     jumps in brightness for one step and comes back, the next step), and how long one picture is held (`still`, `stillPicture.mjs`, #2418);
+ *     jumps in brightness for one step and comes back, the next step), and how long one picture is held (`still`, `stillPicture.mjs`, #2418), and how much of it one creature covers (`cover`, `creatureCover.mjs`, #3403);
  *   - `sheet.jpg`: a contact sheet, a frame every `--every` seconds, each with its time, track and counts on a strip under it (a red
  *     one: nothing shootable), the first thing to look at;
  *   - `frames/`: the sheet's frames at full size.
@@ -33,6 +33,7 @@ import { FLICKER_PROBE, flickerSummary, sceneFlicker } from './flicker.mjs'
 import { stillLines, stillMetrics } from './stillPicture.mjs'
 import { goldenSight, phoneGoldenProblem } from './goldenSight.mjs'
 import { thinLines, thinMetrics } from './thinSpells.mjs'
+import { GIANTS_EVERY, coverLines, coverMetrics } from './creatureCover.mjs'
 
 /** The Daily Run of a UTC day (#2618), its world, seed and rule from the game's own modules, or none. */
 const DAILY = process.argv.includes('--daily') ? await dailyRide(arg('daily')) : null
@@ -178,7 +179,11 @@ async function run(browser, url) {
   for (let step = 0; ; step++) {
     // The probe leaves the gun out (#3068), so a frame the sheet may take is drawn again with it. Level time runs a step at most.
     const pictured = !samples.length || samples.at(-1).t + LEVEL_STEP_S >= nextSheet - 1e-3
-    await hook((on) => { window.__SC_TEST__.probeKeepsGun = on }, pictured)
+    await hook(([on, giants]) => {
+      const t = window.__SC_TEST__
+      t.probeKeepsGun = on
+      t.measureCreatures(giants)
+    }, [pictured, step % GIANTS_EVERY === 0])
     await frame(STEP_MS)
     const { exposed, ...row } = await hook(([fire, crackPerStep, strikesPerStep, showstopperAt, blastBoss]) => {
       const t = window.__SC_TEST__
@@ -187,6 +192,7 @@ async function run(browser, url) {
       const w = t.nextWave()
       const sight = t.sight()
       const boss = t.boss()
+      const cover = t.creatureCover()
       const row = {
         t: w ? sight.levelTime : null,
         phase: st.phase,
@@ -195,6 +201,8 @@ async function run(browser, url) {
         targets: sight.shootable,
         byType: sight.byType,
         px: sight.pxByType,
+        cover: cover.enemies,
+        giants: cover.giants,
         occluded: sight.occluded,
         tiny: sight.tiny,
         live: st.liveEnemies,
@@ -356,6 +364,7 @@ try {
   const flicker = sceneFlicker(r.probes)
   const still = stillMetrics(r.samples, r.probes)
   const thin = thinMetrics(r.samples, r.end)
+  const cover = coverMetrics(r.samples, r.end)
   // Not gated: a strobe faster than the gate's 0.5 s (#2029).
   const flickerEveryStep = sceneFlicker(r.probes, STEP_MS / 1000).slice(0, 5)
   // Where a 2×+ chain broke, and the boss's stage then (#2128: its arrival holds the chain; #2170: its fight keeps it).
@@ -364,7 +373,7 @@ try {
   const champion = championFight(r.samples)
   const report = {
     level: LEVEL, daily: DAILY?.dateKey ?? null, build, seed: SEED, size: SIZE, touch: TOUCH, variant: VARIANT, rule: RULE?.id ?? null, stepMs: STEP_MS, fired: FIRE, quality: QUALITY, playerHits: HITS, capSeconds: CAP_S, renderSeconds: r.renderSeconds,
-    pacing, arrivalGap: arriving, cards, boss, bossAim: aim, chainLosses: lost, ending: WEAK ? rideEnding(r.samples, r.end, lost) : null, bossTail: tail, challenge, hits: r.result.hits, still, thin, golden, champion, flicker, flickerEveryStep, airbursts: r.result.airbursts ?? [], drakeCatches: r.result.drakeCatches ?? [], score: r.result.score, scoreBy: r.result.scoreBy ?? {}, tricks: trickMetrics(r.result.score, r.result.scoreBy ?? {}, r.result.tricks ?? []), golemFeeds: r.result.golemFeeds ?? {},
+    pacing, arrivalGap: arriving, cards, boss, bossAim: aim, chainLosses: lost, ending: WEAK ? rideEnding(r.samples, r.end, lost) : null, bossTail: tail, challenge, hits: r.result.hits, still, thin, cover, golden, champion, flicker, flickerEveryStep, airbursts: r.result.airbursts ?? [], drakeCatches: r.result.drakeCatches ?? [], score: r.result.score, scoreBy: r.result.scoreBy ?? {}, tricks: trickMetrics(r.result.score, r.result.scoreBy ?? {}, r.result.tricks ?? []), golemFeeds: r.result.golemFeeds ?? {},
     timeline: r.samples.map((s) => ({ ...s, t: round(s.t), track: round(s.track, 3) })),
     sheet: r.sheet.map((f) => ({ t: round(f.t), file: path.relative(OUT, f.file) })),
     errors: r.errors,
@@ -392,7 +401,7 @@ try {
     const score = bossScoreStill(r.samples, STEP_MS / 1000)
     console.log(`  boss score: ${score.seconds > 0 ? `longest still under fire ${score.seconds.toFixed(1)} s from ${score.start.toFixed(1)} s` : 'moved with every hit'}; hits landed every ${score.hitGap.toFixed(1)} s at worst`)
   }
-  for (const line of [...thinLines(thin), ...stillLines(still)]) console.log(`  ${line}`)
+  for (const line of [...thinLines(thin), ...stillLines(still), ...coverLines(cover)]) console.log(`  ${line}`)
   console.log(`  after the boss: ${bossTailSummary(tail)}`)
   console.log(`  challenge: ${challengeSummary(challenge)}`)
   console.log(`  wave cards: a full-size card up ${(cards.share * 100).toFixed(0)}% of 0-${CARD_WINDOW_SECONDS} s (at most ${CARD_SHARE_MAX * 100}%), longest ${cards.longestSeconds.toFixed(1)} s`)

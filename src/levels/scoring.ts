@@ -209,6 +209,12 @@ export const GEODE_SINGS = { score: 100 } as const
 /** Its crystal's collision target id: here, not in `singingGeode.ts`, so the e2e hook names it without the mine's chunk. */
 export const GEODE_TARGET_ID = 'singing-geode'
 
+/**
+ * Charge the Jelly (#1374, `jellyCharge.ts`): shots to pop a jelly at once; every hit before the last charges it. Here, so
+ * the e2e hook reads it without `jellyCharge.ts`, which then stays in the ocean's chunk.
+ */
+export const FULL_CHARGE = 3
+
 /** How many of a wave's members come in the dark, an "Echo!" each (`EnemyWave.echo`). */
 export function echoCount(wave: Pick<EnemyWave, 'count' | 'echo'>): number {
   return wave.echo ? wave.count : 0

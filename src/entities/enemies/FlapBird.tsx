@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react'
-import { useThree } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
 import type { KillBonus } from './killPop'
@@ -12,7 +12,7 @@ import { useMarch } from './useMarch'
 import { useSlipAway } from './useSlipAway'
 import type { SlipAway } from './slipAway.hot'
 import { CARRION_STAGE, atSupper, carrionPose, createCarrion, joinFlock, leaveFlock, postCrow, type CarrionPose } from './carrion.hot'
-import { BIRD_EYE_MAT, CROW_FLINCH_MAT, createBirdFeatherMaterial, birdWingPose, type FeatherShade } from './birdEnemyAssets'
+import { BIRD_EYE_MAT, BIRD_NEAR, CROW_FLINCH_MAT, createBirdFeatherMaterial, birdWingPose, type FeatherShade } from './birdEnemyAssets'
 import { useDispose } from '../../levels/environments/shared/useDispose'
 
 /** Flap rates (radians of flap phase per game second) while hovering and in a dive. */
@@ -53,9 +53,9 @@ type FlapBirdProps = EnemyProps & {
       eyes: THREE.BufferGeometry
     }
   | {
-      /** A rigged model in their place (the Blender crow, `BlenderCrow.tsx`), posed by `pose` from the flap phase each frame. */
+      /** A rigged model in their place (the Blender crow, `BlenderCrow.tsx`), posed by `pose` from the flap phase and the tuck (0..1) each frame. */
       model: ReactNode
-      pose: (phase: number) => void
+      pose: (phase: number, tuck: number) => void
     }
 )
 
@@ -65,6 +65,7 @@ type FlapBirdProps = EnemyProps & {
  * banking into its sway. One the rider has gone past unshot flies back round in front of it (`flyBack`; every bird
  * flies in a formation wave, placed ahead of the rider for that stretch alone). With `flee`, one left too long once seen
  * climbs out of the frame instead, unscored, and never flies back. With `carrion`, it answers a scorpion's kill nearby.
+ * One passing the car tucks its wings and is drawn smaller (`BIRD_NEAR`); its place and hit radius stay.
  */
 export default function FlapBird(props: FlapBirdProps) {
   const pose = 'model' in props ? props.pose : undefined
@@ -87,8 +88,8 @@ export default function FlapBird(props: FlapBirdProps) {
   const rigRef = useRef<THREE.Group>(null)
   const phase = useRef(flapOffset)
   const camera = useThree((s) => s.camera)
-  // Its fly-back state, and where the rider's eye was last frame: a bird flying back outpaces the ride.
-  const back = useMemo(() => ({ flying: false, lastEye: camera.position.clone(), fled: 0 }), [camera])
+  // Its fly-back state, whether it stands mantling at a kill, and where the rider's eye was last frame: a bird flying back outpaces the ride.
+  const back = useMemo(() => ({ flying: false, lastEye: camera.position.clone(), fled: 0, mantling: false }), [camera])
   const flee = useSlipAway(props.flee)
   const carrion = useMemo(() => (props.carrion ? createCarrion(flapOffset / (Math.PI * 2)) : null), [props.carrion, flapOffset])
   useEffect(() => {
@@ -110,8 +111,6 @@ export default function FlapBird(props: FlapBirdProps) {
         back.flying = false
         mesh.rotation.y = moveAngle - steered
         phase.current += delta * CROW_FLAP_DIVE
-        if (pose) pose(phase.current)
-        else birdWingPose(phase.current, flap.value)
         if (rig) {
           rig.rotation.x = 0.2
           rig.rotation.z = 0
@@ -119,6 +118,7 @@ export default function FlapBird(props: FlapBirdProps) {
         }
         return
       }
+      back.mantling = false
       const stage = carrion ? carrionPose(carrion, time, CARRION_POSE) : CARRION_STAGE.none
       mesh.userData.trick = atSupper(stage) ? 1 : 0
       if (stage !== CARRION_STAGE.none) {
@@ -130,8 +130,7 @@ export default function FlapBird(props: FlapBirdProps) {
         const ground = stage === CARRION_STAGE.ground
         // A glide down on slow beats, nose down; standing, mantling; lifting off, beating hard, nose up.
         phase.current += delta * (stage === CARRION_STAGE.lift ? CROW_FLAP_DIVE * 1.5 : CROW_FLAP_HOVER * 0.5)
-        if (ground) flap.value.set(MANTLE_ARM, MANTLE_HAND)
-        else birdWingPose(phase.current, flap.value)
+        back.mantling = ground
         if (rig) {
           rig.rotation.x = stage === CARRION_STAGE.spiral ? 0.4 : ground ? 0.2 : -0.25
           rig.rotation.z = stage === CARRION_STAGE.spiral ? -0.5 : 0
@@ -161,9 +160,6 @@ export default function FlapBird(props: FlapBirdProps) {
 
       const dive = 0.5 + 0.5 * Math.sin(time * 0.7 + flapOffset)
       phase.current += delta * (CROW_FLAP_HOVER + (CROW_FLAP_DIVE - CROW_FLAP_HOVER) * dive)
-      if (pose) pose(phase.current)
-      else birdWingPose(phase.current, flap.value)
-
       if (rig) {
         rig.rotation.x = 0.1 + 0.25 * dive
         rig.rotation.z = -0.5 * sway * Math.cos(time * 1.5)
@@ -171,8 +167,23 @@ export default function FlapBird(props: FlapBirdProps) {
         rig.position.y = -0.35 * (1 - dive) * Math.cos(phase.current)
       }
     },
-    [moveAngle, moveSpeed, moving, flapOffset, flap, sway, camera, back, pose, flee, carrion, steer],
+    [moveAngle, moveSpeed, moving, flapOffset, sway, camera, back, flee, carrion, steer],
   )
+
+  // After the base has moved it, flying in or hit too.
+  useFrame(() => {
+    const rig = rigRef.current
+    const mesh = rig?.parent?.parent
+    if (!mesh) return
+    const ahead = camera.getWorldDirection(LOOK).dot(mesh.position) - LOOK.dot(camera.position)
+    const { elements } = camera.projectionMatrix
+    const room = BIRD_NEAR.room * Math.max(1, ahead) / (mesh.scale.x * Math.sqrt(elements[0] * elements[5]))
+    rig.scale.setScalar(Math.min(1, room))
+    const tuck = 1 - THREE.MathUtils.smoothstep(room, 1.05, 1.45)
+    if (pose) pose(phase.current, tuck)
+    else if (back.mantling) flap.value.set(MANTLE_ARM, MANTLE_HAND)
+    else birdWingPose(phase.current, flap.value, tuck)
+  })
 
   return (
     <EnemyBase {...props} updatePosition={updatePosition}>

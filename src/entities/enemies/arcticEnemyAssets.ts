@@ -7,7 +7,7 @@ import {
   SNOW_BEANIE, SNOW_CARROT, SNOW_COAL, SNOW_HAT, SNOW_HAT_BAND, SNOW_LIFT, SNOW_LIFT_INTENSITY, SNOW_SCARF, SNOW_TWIG, SNOW_WHITE,
 } from './enemyPalette'
 import type { Warmable } from './warmable'
-import { BIRD_EYE_MAT, SKUA_EYES_GEO, SKUA_GEO, createBirdFeatherMaterial, type FeatherShade } from './birdEnemyAssets'
+import { BIRD_EYE_MAT, SKUA_GEO, createBirdFeatherMaterial, type FeatherShade } from './birdEnemyAssets'
 
 type Vec3 = [number, number, number]
 
@@ -136,6 +136,18 @@ export const SNOWMAN_SCOUT_FLEET = arcticFleet(SNOWMAN_SCOUT_GEO, SNOWMAN_MAT)
 export const SNOWMAN_BRUTE_FLEET = arcticFleet(SNOWMAN_BRUTE_GEO, SNOWMAN_MAT)
 export const SNOWMAN_LEFT_ARM_FLEET = arcticFleet(SNOWMAN_LEFT_ARM_GEO, SNOWMAN_MAT)
 export const SNOWMAN_RIGHT_ARM_FLEET = arcticFleet(SNOWMAN_ARM_GEO, SNOWMAN_MAT)
+
+// The skua's eyes: a pale ring round a dark pupil, so they read on the brown; unlit, like the crow's.
+const SKUA_EYES_GEO = mergePainted([1, -1].flatMap((side) => {
+  const eye = new THREE.Vector3(side * 1.25, 0.45, 4.6)
+  const on = (dir: Vec3, r: number): Vec3 =>
+    eye.clone().addScaledVector(new THREE.Vector3(side * dir[0], dir[1], dir[2]).normalize(), r).toArray()
+  return [
+    painted(new THREE.SphereGeometry(0.4, 6, 4), new THREE.Color('#d9c7a2').multiplyScalar(1.2), eye.toArray(), [0, 0, 0], [0.6, 1, 1]),
+    painted(new THREE.SphereGeometry(0.24, 5, 3), '#050406', on([1, 0.1, 0.3], 0.2)),
+    painted(new THREE.SphereGeometry(0.08, 4, 2), new THREE.Color(3, 3, 3), on([0.8, 0.6, 0.4], 0.32)),
+  ]
+}))
 
 /** Brown under level 4's blue light, which leaves a brown feather black. */
 export const SKUA_SHADE: FeatherShade = new THREE.Vector4(...new THREE.Color('#1c120b'), 1.7)
