@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { getAllLevels, getLevelConfig } from '@/levels/LevelRegistry'
-import { SCORE_VALUES } from '@/levels/scoring'
-import { FULL_CHARGE, JELLY_CHARGE, bellSwell, chargeJelly, createJellyCharge, jellyChargeBonus, jellyWorth, leftCharged } from './jellyCharge'
+import { FULL_CHARGE, SCORE_VALUES } from '@/levels/scoring'
+import { JELLY_CHARGE, bellSwell, chargeJelly, createJellyCharge, jellyChargeBonus, jellyWorth, leftCharged } from './jellyCharge'
 
 const base = SCORE_VALUES.jellyfish
 
