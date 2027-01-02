@@ -93,7 +93,7 @@ export const level1: LevelConfig = {
     waves: [
       // Out of the station, lines across the midway (#1192): a row to sweep, not a hoop that reads as one bunch from the platform.
       // Near and low, so at GO big balloons hang beside and under the wave's sign, not behind it (#2297).
-      { type: 'balloon', count: 17, waveLabel: 'Pop em!', formation: 'line', ...over(600, 0, 10, 1.6), weight: 3 },
+      { type: 'balloon', count: 17, waveLabel: 'Pop em!', formation: 'line', ...over(600, 0, -20, 1.6), weight: 3 },
       // Up the lift hill, a ring at 3, 6 and 9 s: the first in the great carousel's open middle (#2567), then up in the sky it
       // looks at, either side of the lift so its rails hide none of them. Each flies in before the last is popped; the 9 s
       // one is placed for the view over the top (#2412).
