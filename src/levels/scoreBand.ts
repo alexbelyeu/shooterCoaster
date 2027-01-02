@@ -11,8 +11,7 @@
  * scores and their shares of `maxScore` (`FINAL_BAND`). Pure: the unit test runs it over the registry.
  */
 import type { EnemyType, EnemyWave, LevelConfig } from '@/types/level'
-import { FULL_CHARGE } from './jellyCharge'
-import { SCORE_VALUES } from './scoring'
+import { FULL_CHARGE, SCORE_VALUES } from './scoring'
 
 /** The model player's miss, world units (one axis): it hits a typical enemy (hit radius 55) with about three shots in five. */
 export const AIM_MISS = 40

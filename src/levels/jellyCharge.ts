@@ -1,8 +1,8 @@
 import type { EnemyWave } from '@/types/level'
-import { SCORE_VALUES } from '@/levels/scoring'
+import { FULL_CHARGE, SCORE_VALUES } from '@/levels/scoring'
 
 /**
- * Charge the Jelly (#1374, level 3's special mechanic, `LevelConfig.jellyCharge`): a jellyfish takes `hits` shots. Each
+ * Charge the Jelly (#1374, level 3's special mechanic, `LevelConfig.jellyCharge`): a jellyfish takes `FULL_CHARGE` shots. Each
  * of the first ones charges it (its bell swells and glows); the last pops it at full charge, at `fullPay` times its base.
  * A charged jelly left `window` seconds without a next hit bursts by itself for `leftPay` of its base (#3070; it used to dive
  * unscored), so a beginner's one shot at it still pops it, and a rider who stays on it gets the big pop.
@@ -10,8 +10,6 @@ import { SCORE_VALUES } from '@/levels/scoring'
  * as three kills would (one left after a shot feeds it two: the hit, then the pop).
  */
 export const JELLY_CHARGE = {
-  /** Shots to pop one at once: every hit before the last charges it. */
-  hits: 3,
   /** What a pop at full charge pays, times its base. */
   fullPay: 4,
   /** What one left charged pays as it bursts: small, so holding a jelly pays more a shot, and the default player's ride scores as it did (within 5%). */
@@ -24,9 +22,6 @@ export const JELLY_CHARGE = {
   pulse: 0.35,
   pulseS: 0.25,
 } as const
-
-/** The charge at full: the hit that brings it there pops it. */
-export const FULL_CHARGE = JELLY_CHARGE.hits
 
 export interface JellyCharge {
   /** 0 untouched, 1 and 2 charged, `FULL_CHARGE` popped. */

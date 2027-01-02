@@ -58,7 +58,8 @@ describe.each([['level6', 700], ['level10', 1500]] as const)('%s: inside the hal
 
 describe('level10: the plunge down the shaft (#3052)', () => {
   const { level, table, groundFn, bounds, rideFor, trackScale } = world(shippedLevels().find((l) => l.id === 'level10')!)
-  const plunge = level.enemies.filter((w) => w.spawnDelay === 5 || w.spawnDelay === 6)
+  // The lone bats for a fast shot (#3369) come on top of it.
+  const plunge = level.enemies.filter((w) => w.count > 1 && (w.spawnDelay === 5 || w.spawnDelay === 6))
   const profile = rideProfile(table, rideModel(level.track, table), RUN_SECONDS)
   const tenths = Array.from({ length: 12 }, (_, i) => 80 + i)
 
@@ -73,7 +74,7 @@ describe('level10: the plunge down the shaft (#3052)', () => {
           slots: formationSlots(wave.formation as ChoreographedFormation, wave.count, createRng(seed), wave.formationSpread),
         }).map((p) => p.position)
       })
-      expect(bats).toHaveLength(8)
+      expect(bats).toHaveLength(7)
       const thin = tenths.filter((t) => {
         const frame = riderFrame(table, indexAhead(table, 0, profile[t]), trackScale)
         return bats.filter((p) => inFrustum(frame, p, maxReadableDistance('bat'), tanUp * aspect, tanUp)).length < 2

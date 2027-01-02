@@ -38,12 +38,12 @@ const JOBS = Number(arg('jobs', 1))
 const { runs: RUNS, heading } = tableRuns({ night: NIGHT, device: deviceFlag(process.argv) })
 const build = buildFingerprint(fs.readFileSync('dist/index.html', 'utf8'))
 
-/** The level's review of `run` when it is this build's at `HITS` and the default settings otherwise, else null (as is one from before `golden` and `champion`, #3153). */
+/** The level's review of `run` when it is this build's at `HITS` and the default settings otherwise, else null (as is one from before `cover`, #3403). */
 function review(level, run) {
   const file = path.join(REVIEWS, reviewFolder(level, run, run.variant, HITS, run.seed), 'review.json')
   if (!fs.existsSync(file)) return null
   const report = JSON.parse(fs.readFileSync(file, 'utf8'))
-  return 'champion' in report && sameSettings(report, { ...REVIEW_DEFAULTS, playerHits: HITS, ...run, build }) ? report : null
+  return 'cover' in report && sameSettings(report, { ...REVIEW_DEFAULTS, playerHits: HITS, ...run, build }) ? report : null
 }
 
 const figures = (level, run) => {

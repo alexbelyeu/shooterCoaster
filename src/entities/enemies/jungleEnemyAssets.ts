@@ -145,5 +145,17 @@ export const TEMPLE_SPIDER_MAT = withRim(new THREE.MeshStandardMaterial({
   flatShading: true,
 }), { color: '#ffd9b0', intensity: 0.7, power: 2.2 })
 
+// The toucan's eyes: a sky-blue skin patch round a dark pupil and a glint; unlit, like the crow's.
+export const TOUCAN_EYES_GEO = mergePainted([1, -1].flatMap((side) => {
+  const eye = new THREE.Vector3(side * 1.3, 0.55, 4.3)
+  const on = (dir: Vec3, r: number): Vec3 =>
+    eye.clone().addScaledVector(new THREE.Vector3(side * dir[0], dir[1], dir[2]).normalize(), r).toArray()
+  return [
+    painted(new THREE.SphereGeometry(0.5, 8, 5), new THREE.Color('#6fd0ff').multiplyScalar(1.3), eye.toArray(), [0, 0, 0], [0.6, 1, 1]),
+    painted(new THREE.SphereGeometry(0.22, 5, 3), '#050406', on([1, 0.1, 0.3], 0.26)),
+    painted(new THREE.SphereGeometry(0.09, 4, 2), new THREE.Color(3, 3, 3), on([0.8, 0.6, 0.4], 0.36)),
+  ]
+}))
+
 /** For ShaderWarmup (`warmable.ts`). */
 export const JUNGLE_ENEMY_WARMUP: readonly Warmable[] = [SNAPJAW_MAT, TEMPLE_SPIDER_MAT]

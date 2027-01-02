@@ -1,5 +1,5 @@
-import { SCORE_VALUES } from '../scoring'
-import { FULL_CHARGE, jellyWorth } from '../jellyCharge'
+import { FULL_CHARGE, SCORE_VALUES } from '../scoring'
+import { jellyWorth } from '../jellyCharge'
 import type { ScoreSource } from './types'
 
 /** Charge the Jelly (#1374): a jelly pops at its full charge's worth (`level.maxScore` holds every one popped so). */
