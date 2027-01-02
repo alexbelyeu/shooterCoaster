@@ -63,8 +63,8 @@ const TOW_BALLOONS = onLook('balloon', 'line', 2, 2, 720, 0, -150)
 
 /**
  * For a player at four hits a second (#3368), who clears each ring before the next flies in: small rows on the look, each in view
- * 1.3 to 2 s after its second. The first three stand in the list for three of the wheel's spill, which no rider saw before the
- * Blimp, and the rest come last, so no other wave's seeded slots move.
+ * 1.3 to 2 s after its second. The first three stand in the list for three of the wheel's spill, most of them out of view until the
+ * Blimp's fight, and the rest come last, so no other wave's seeded slots move.
  */
 const quick = (at: number, count: number, ahead: number, up = 40): [number[], PacedWave] => [[at], onLook('balloon', 'line', 1, count, ahead, 0, up)]
 const SPILL_SPARES = [quick(32, 1, 800), quick(37, 1, 800, 110), quick(17, 1, 700)]
