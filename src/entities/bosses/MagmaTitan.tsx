@@ -100,6 +100,9 @@ function fromLook(out: Point2, ahead: number, side: number) {
   out.z = _cam.z + _view.z * ahead + _view.x * side
 }
 
+/** Whether either shoulder vent is still in. */
+const ventsLive = (state: BossFrame['state']) => weakPointHp(state, 'vent-l') > 0 || weakPointHp(state, 'vent-r') > 0
+
 function throwCompany(event: string, root: THREE.Object3D) {
   THROW.at.copy(root.position).y += B.heart[1]
   eventBus.emit(event, THROW)
@@ -166,6 +169,8 @@ export default function MagmaTitan(props: BossProps) {
     let lastHp = 0
     let depth = 0
     let raised = 0
+    /** 0-1: his chest held open once both vents are out, for the arms. */
+    let bared = 0
     let gapAtDefeat = 0
     /** Boss age of the surge's last hit on him; -1 before its first. */
     let hitAt = -1
@@ -181,9 +186,10 @@ export default function MagmaTitan(props: BossProps) {
     const shutOnBeat = ({ parts, retract, state, age, sinceDefeat, night }: BossFrame, heartLive: boolean, hidden: boolean) => {
       const fighting = sinceDefeat < 0
       const crusted = night && crownCrusted(sinceHit(age))
+      const vents = ventsLive(state)
       for (let i = 0; i < WEAK_POINTS.length; i++) {
         const { id } = WEAK_POINTS[i]
-        const shutNow = fighting && weakPointHp(state, id) > 0 && (hidden || (crusted && id === 'crown') || titanShut(id, age, heartLive))
+        const shutNow = fighting && weakPointHp(state, id) > 0 && (hidden || (crusted && id === 'crown') || titanShut(id, age, heartLive, vents))
         retract(id, shutNow)
         const part = parts.get(id)
         if (fighting && shut[i] && !shutNow && part) {
@@ -274,7 +280,8 @@ export default function MagmaTitan(props: BossProps) {
       const climbing = age - riseFrom < riseS * TITAN_RISE.openShare
       shutOnBeat(frame, heartLive, climbing || plunging)
       const pound = fighting ? poundAmount(age) : 0
-      const open = fighting ? windowAmount(BEAT_WINDOW, age) : 0
+      bared += ((heartLive && !ventsLive(frame.state) ? 1 : 0) - bared) * (1 - Math.exp(-dt / SURGE.raiseTau))
+      const open = fighting ? Math.max(bared, windowAmount(BEAT_WINDOW, age)) : 0
       if (fighting && poundBetween(age - dt, age)) {
         shake(POUND_TRAUMA)
         throwCompany(TITAN_THROWS.pound, root)
