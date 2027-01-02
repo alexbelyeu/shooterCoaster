@@ -38,13 +38,17 @@ const LOOP_OUT_AT = 30
 const CREST_AT = 11
 const PICNIC_AT = 18
 const SECOND_LIFT_AT = 34
-const spares = (count: number) => onLook('balloon', 'line', 1, count, 600, 0, 40)
+/** A small row on the look, `count` balloons at second `at`. */
+const quick = (at: number, count: number, ahead: number, up = 40): [number[], PacedWave] => [[at], onLook('balloon', 'line', 1, count, ahead, 0, up)]
+
+/** One balloon on the look. */
+const one = (ahead: number, side: number, up: number) => onLook('balloon', 'ring', 0.6, 1, ahead, side, up)
 
 /**
  * Sent twice for an upright phone over the start of the lift hill (#3307), between the opening row and the carousel's ring. One comes from the 32 s rail ring and one
  * from the loop's way out, each next to its row in the list, so no other wave's seeded slots move. The Barker's Call pays a fifth of the balloons' points, so their count stays a multiple of five.
  */
-const CLIMB_BALLOON: [number[], PacedWave] = [[2], onLook('balloon', 'ring', 0.6, 1, 750, 0, 40)]
+const CLIMB_BALLOON: [number[], PacedWave] = [[2], one(750, 0, 40)]
 
 /**
  * On the turn that swings the Blimp out of sight (#3120), two to his right (#3146): in view
@@ -52,10 +56,10 @@ const CLIMB_BALLOON: [number[], PacedWave] = [[2], onLook('balloon', 'ring', 0.6
  * so that one is left over, costs a hit on him later and he falls up to 3 s late.
  */
 const TURN_BALLOONS_AT = 44
-const TURN_BALLOONS = [onLook('balloon', 'ring', 0.6, 1, 300, 340, 130), onLook('balloon', 'ring', 0.6, 1, 350, 290, 50)]
+const TURN_BALLOONS = [one(300, 340, 130), one(350, 290, 50)]
 /** Two more a second before them (#3240), beyond him, so the last of his towed balloons is shot first and they fill the turn after it. */
 const FAR_TURN_AT = 43
-const FAR_TURN = [onLook('balloon', 'ring', 0.6, 1, 650, 560, 130), onLook('balloon', 'ring', 0.6, 1, 600, 640, 90)]
+const FAR_TURN = [one(650, 560, 130), one(600, 640, 90)]
 
 /** For a slow player down to the Blimp's last towed balloon (#3303): under and beyond him, as he hides any higher or a closer pair. */
 const TOW_BALLOONS_AT = 51
@@ -66,7 +70,6 @@ const TOW_BALLOONS = onLook('balloon', 'line', 2, 2, 720, 0, -150)
  * 1.3 to 2 s after its second. The first three stand in the list for three of the wheel's spill, most of them out of view until the
  * Blimp's fight, and the rest come last, so no other wave's seeded slots move.
  */
-const quick = (at: number, count: number, ahead: number, up = 40): [number[], PacedWave] => [[at], onLook('balloon', 'line', 1, count, ahead, 0, up)]
 const SPILL_SPARES = [quick(32, 1, 800), quick(37, 1, 800, 110), quick(17, 1, 700)]
 const QUICK_BALLOONS = [quick(2, 2, 1000, 50), quick(3, 1, 700, 50), quick(7, 1, 900), quick(37, 1, 1100, 60)]
 /**
@@ -74,9 +77,9 @@ const QUICK_BALLOONS = [quick(2, 2, 1000, 50), quick(3, 1, 700, 50), quick(7, 1,
  * view under him at 50 s, and two on the turn, before and after `FAR_TURN`'s.
  */
 const QUICK_FIGHT: [number[], PacedWave][] = [
-  [[49], onLook('balloon', 'line', 2, 1, 720, 0, -150)],
+  quick(49, 1, 720, -150),
   [[42], FAR_TURN[0]],
-  [[43], onLook('balloon', 'ring', 0.6, 1, 500, 800, 90)],
+  [[43], one(500, 800, 90)],
 ]
 
 export const level1: LevelConfig = {
@@ -125,7 +128,7 @@ export const level1: LevelConfig = {
       { type: 'balloon', count: 5, spill: true, weight: 14 },
     ],
     boss: 'goldenBlimp',
-  }), ...SPILL_SPARES, railRings([19, 26]), railRings([32], 4), CLIMB_BALLOON, railRings([33, 35, 36]), [[TUNNEL_BALLOONS_AT], { type: 'balloon', count: 8, tunnel: true }], [[LOOP_UP_AT], { type: 'balloon', count: 8, waveLabel: 'Loop the Loop!', loop: 'up' }], [[LOOP_DOWN_AT], { type: 'balloon', count: 8, loop: 'down' }], [[LOOP_OUT_AT], { type: 'balloon', count: 8, loop: 'out' }], CLIMB_BALLOON, [[FAR_TURN_AT], FAR_TURN[0]], [[FAR_TURN_AT], FAR_TURN[1]], [[TURN_BALLOONS_AT], TURN_BALLOONS[0]], [[TURN_BALLOONS_AT], TURN_BALLOONS[1]], [[TOW_BALLOONS_AT], TOW_BALLOONS], ...QUICK_FIGHT, [[CREST_AT], spares(2)], [[PICNIC_AT], spares(4)], [[SECOND_LIFT_AT], spares(2)], ...QUICK_BALLOONS),
+  }), ...SPILL_SPARES, railRings([19, 26]), railRings([32], 4), CLIMB_BALLOON, railRings([33, 35, 36]), [[TUNNEL_BALLOONS_AT], { type: 'balloon', count: 8, tunnel: true }], [[LOOP_UP_AT], { type: 'balloon', count: 8, waveLabel: 'Loop the Loop!', loop: 'up' }], [[LOOP_DOWN_AT], { type: 'balloon', count: 8, loop: 'down' }], [[LOOP_OUT_AT], { type: 'balloon', count: 8, loop: 'out' }], CLIMB_BALLOON, [[FAR_TURN_AT], FAR_TURN[0]], [[FAR_TURN_AT], FAR_TURN[1]], [[TURN_BALLOONS_AT], TURN_BALLOONS[0]], [[TURN_BALLOONS_AT], TURN_BALLOONS[1]], [[TOW_BALLOONS_AT], TOW_BALLOONS], ...QUICK_FIGHT, quick(CREST_AT, 2, 600), quick(PICNIC_AT, 4, 600), quick(SECOND_LIFT_AT, 2, 600), ...QUICK_BALLOONS),
   starThresholds: STAR_SHARES,
   environment: { treeCount: 120 },
 }
