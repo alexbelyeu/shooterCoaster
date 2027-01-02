@@ -153,7 +153,8 @@ export default function BossBase({
   const flipped = useRef(new Set<string>()).current
   /** `killer`: the weak point whose hit beat it. */
   const clock = useRef({ age: 0, defeatedAt: -1, killer: -1, told: false, placed: false, announced: false })
-  const frame = useRef({} as BossFrame).current
+  // `harm` from the start: a hit can land before the first frame callback fills the rest in (#3389).
+  const frame = useRef({ harm: 1 } as BossFrame).current
   const [night] = useState(() => {
     const { currentLevel, runVariant } = useGameStore.getState()
     return afterDark(getLevelConfig(currentLevel ?? '')?.biome, runVariant)
