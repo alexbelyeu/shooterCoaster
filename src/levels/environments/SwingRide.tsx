@@ -7,10 +7,10 @@ import { useDispose } from './shared/useDispose'
 import { levelSeconds } from '@/core/gameClock'
 import { feedbackSeconds } from '@/testing/e2eState'
 
-const SWING_RAD_S = 0.9
+export const SWING_RAD_S = 0.9
 const SWING_TILT = 0.62
 const SWING_CHAIRS = 16
-const SWING_TOP = 26
+export const SWING_TOP = 26
 const CHAIN = 12
 const RIM = 11
 const CHAIR_COLORS = ['#ff4444', '#ffaa00', '#4488ff', '#44cc44', '#ff44ff', '#ffffff']

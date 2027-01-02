@@ -10,13 +10,14 @@ import Teacups from './Teacups'
 import RunawayWheel from './RunawayWheel'
 import { RUNAWAY_WHEEL, runawayRoll } from './runawayWheel'
 import { DropTower, GreatCarousel } from './LiftRides'
+import GiantSwing from './GiantSwing'
 import BlimpFlyover from './BlimpFlyover'
 import { blimpFlyover } from './blimpFlyover'
 import { BALLOON_LANTERN, LANTERN_GLOW } from '@/entities/enemies/balloonAssets'
 import Fireworks from '@/effects/Fireworks'
 import type { Vec3 } from '@/utils/vec3'
 
-const RIDE = { ferrisWheel: FerrisWheel, carousel: Carousel, swingRide: SwingRide, teacups: Teacups, greatCarousel: GreatCarousel, dropTower: DropTower }
+const RIDE = { ferrisWheel: FerrisWheel, carousel: Carousel, swingRide: SwingRide, giantSwing: GiantSwing, teacups: Teacups, greatCarousel: GreatCarousel, dropTower: DropTower }
 
 /** Rides (the big Ferris wheel the one that runs away mid-run, #1372, snagged by the Golden Blimp's distant pass, #1463), the two the first climb passes (#2567), the entrance arch, the combo-streak fireworks (launched from the Ferris wheels' stands and the arch) */
 export default function ThemeParkFeatures({ heightFn, groundFn, track, speeds, atmosphere }: BiomeFeaturesProps) {

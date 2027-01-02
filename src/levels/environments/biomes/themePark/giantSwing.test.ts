@@ -18,7 +18,7 @@ const groundFn = createTerrainSurface(
   createHeightFunction('themePark', sampleTrackPath((t) => curve.getPointAt(t))),
   getTerrainMeshSize('themePark'),
 )
-const swing = RIDES.find((r) => r.kind === 'swingRide' && r.scale)!
+const swing = RIDES.find((r) => r.kind === 'giantSwing')!
 const scale = swing.scale!
 const ground = groundFn(swing.x, swing.z)
 

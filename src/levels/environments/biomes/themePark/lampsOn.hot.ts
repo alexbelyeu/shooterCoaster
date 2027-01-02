@@ -13,3 +13,16 @@ export function lampReach(t: number): number {
 export function carouselLit(t: number): number {
   return Math.min(1, Math.max(0, (t - CAROUSEL.at) / CAROUSEL.ramp))
 }
+
+/** The second the giant swing starts to light, on the straight that runs in under it, how long it takes, and when its searchlights are out again, the rider through under it. */
+export const SWING = { at: 19.6, ramp: 1, beamsOut: 24.5 } as const
+
+/** How lit the giant swing is at level second `t`, 0 … 1. */
+export function swingLit(t: number): number {
+  return Math.min(1, Math.max(0, (t - SWING.at) / SWING.ramp))
+}
+
+/** How bright its searchlights are at level second `t`, 0 … 1. */
+export function beamsLit(t: number): number {
+  return Math.min(swingLit(t), Math.max(0, (SWING.beamsOut - t) / SWING.ramp))
+}
