@@ -11,6 +11,7 @@ import { COLONY_FLEES, ROOST_POURS } from '@/entities/bosses/wyrmMotion.hot'
 import { WYRM_COIL } from '@/entities/bosses/wyrmCoil'
 import { bossMaxScore } from '@/entities/bosses/bossModel'
 import { RUN_SECONDS, pacingTimes } from './pacing'
+import { openingWave } from '@/entities/spawning/waveSchedule'
 import { ENTRY_SECONDS_MAX, spreadsAlongRide } from '@/entities/spawning/rideAhead'
 import { BARKER_CALL, CALL_COLOURS, barkerCallBonus } from './barkerCall'
 import { BALLOON_SPLIT } from './balloonSplit'
@@ -120,7 +121,7 @@ describe('LevelRegistry', () => {
       ['level1', 'goldenBlimp', 5038],
       ['level2', 'giantScorpion', 4730],
       ['level3', 'kraken', 7224],
-      ['level4', 'yeti', 4205],
+      ['level4', 'yeti', 4305],
       ['level5', 'magmaTitan', 5142],
       ['level6', 'medusa', 4711],
       ['level7', 'helicopter', 4865],
@@ -307,6 +308,13 @@ describe('LevelRegistry', () => {
       expect(three).toBeLessThan(TOP_MULTIPLIER)
     },
   )
+
+  it('waves live from GO are listed before any that comes later: the spawner places every wave up to the last of them at once (#3369)', () => {
+    for (const l of levels) {
+      const delays = l.enemies.map((w) => w.spawnDelay ?? 0)
+      expect(delays.slice(0, openingWave(l.enemies) + 1).filter((s) => s > 0), l.id).toEqual([])
+    }
+  })
 
   it('every level has at least one wave', () => {
     for (const l of levels) {

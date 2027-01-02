@@ -44,6 +44,14 @@ const NEXT_TURN_SKUAS = onLook('skua', 'ring', 1, 2, 600, 200, 60)
 const HELIX_SKUA = onLook('skua', 'column', 1.5, 2, 720, 20, 150)
 const NEXT_HELIX_SKUA = onLook('skua', 'ring', 1, 1, 400, 200, 20)
 
+/** On the rider's look, in the seconds a player at four hits a second had shot everything (#3369). */
+const spareSkuas = (count: number) => onLook('skua', 'ring', 1.5, count, 800, 0, 150)
+/** Higher, for the car pitched up over the ridge's top at 23 s, where a desktop's frame is all sky (#3369). */
+const RIDGE_TOP_SKUAS = onLook('skua', 'ring', 1.5, 2, 700, 0, 400)
+/** Low by the rails on the cave's floor, all the frame holds under its lintel at 13 s (#3369). */
+const CAVE_FLOOR_SKUAS = skuaFile(2, 240, 60, -45, 1, 1)
+const CAVE_FLOOR_SNOWMAN: PacedWave = { type: 'snowman', count: 1, formation: 'line', ...over(250, -50, 0, 1) }
+
 /** Left of the rails past the ice cave (#2727), where nothing hides it as the champion comes up at 18 s (#3301). */
 const CAVE_SKUA = skuaFile(1, 500, -90, 60, 3, 1)
 
@@ -63,7 +71,7 @@ const CAVE_EXIT_SKUA = skuaFile(1, 700, 150, 70, 1, 1)
 const CAVE_EXIT_SNOWMEN: PacedWave = { type: 'snowman', count: 3, formation: 'line', ...over(500, 120, 0, 1.2) }
 
 /** Skuas up the valley as the helix swings the rider out into it (#2564), before the Yeti arrives. */
-const VALLEY_SKUAS: PacedWave = skuas({ count: 4, ...over(700, -40, 0, 2) })
+const VALLEY_SKUAS: PacedWave = skuas({ count: 3, ...over(700, -40, 0, 2) })
 /** And two where a phone and an iPad look from 38 s, as the helix lets go of the brutes and before those are in sight (#3201, #3243). */
 const VALLEY_LOOK_SKUAS = onLook('skua', 'ring', 1, 2, 700, 200, 40)
 
@@ -86,7 +94,7 @@ export const level4: LevelConfig = {
   nightDescription: 'A ribbon falls off the northern lights',
   order: 4,
   biome: 'arctic',
-  maxScore: 8 * 15 + 103 * 15 + 40 * 20 + 12 * 35 + 2 * 60 + 400 + 16 * 35 + CHAMPION.score + ENCORE_POINTS, // 2945 (scouts, skuas, snowmen, brutes) + the Yeti's fists and reward (bossSpecs.ts; snowballs and thrown snowmen are bonus kills) = 3465, + tricks = 3965, + the champion = 4085, + the encore's prizes (#2695) = 4205
+  maxScore: 8 * 15 + 115 * 15 + 36 * 20 + 12 * 35 + 2 * 60 + 400 + 16 * 35 + CHAMPION.score + ENCORE_POINTS, // 2985 (scouts, skuas, snowmen, brutes) + the Yeti's fists and reward (bossSpecs.ts; snowballs and thrown snowmen are bonus kills) = 3505, + tricks = 4065, + the champion = 4185, + the encore's prizes (#2695) = 4305
   message: "You've made it! Congrats!",
   nextLevel: 'level5',
   // The Mammoth in the Glacier (#1383): shoot the ice block on the helix's approach and the mammoth leads the car through the
@@ -123,23 +131,23 @@ export const level4: LevelConfig = {
       skuas({ count: 3, ...over(600, 140, 120, 1.25), weight: 1.95 }),
       // The blizzard builds from its wave up the ridge for 7 s to its height over the top, holds through the airtime
       // crest and blows out as the shelf breaks under it (#1384, `biomes/arctic/shelfBreak.ts`).
-      snowmen({ waveLabel: 'Snowmen Incoming!', weather: 'blizzard', weatherPulse: { riseS: 7, holdS: 2, fadeS: 1.5 }, weight: 0.5 }),
+      snowmen({ count: 8, waveLabel: 'Snowmen Incoming!', weather: 'blizzard', weatherPulse: { riseS: 7, holdS: 2, fadeS: 1.5 }, weight: 0.5 }),
       // A ring up on the ridge ahead of the blizzard's snowmen, for the stretches up it that had nothing to shoot (#1145).
       // Four, and five after them: more flew across the champion and took a phone's shots, or froze in front of him (#3149); far enough ahead to stay behind him (#3201), and high, or one a beginner leaves fills the picture at 24 s (#3301).
       skuas({ count: 4, ...over(460, 110, 170, 1) }),
       skuas({ count: 5, weight: 1.5 }),
-      skuas({ count: 4 }),
-      // Five each: eight of the snowmen come with the brutes instead, for them to throw (#1609).
-      snowmen({ count: 5, weight: 0.2 }),
+      skuas({ count: 3 }),
+      // Four each: six of the snowmen come with the brutes instead, for them to throw (#1609).
+      snowmen({ count: 4, weight: 0.2 }),
       // Straight ahead off the ridge's dip (25-26 s, #2564): it hid everything for over a second, a hair short of a lost chain; to the left, or it bunches with the snowmen (#3201).
-      skuas({ count: 4, formationOrigin: { ahead: 300, side: -55, up: 40, onLook: true }, weight: 0.8 }),
+      skuas({ count: 2, formationOrigin: { ahead: 300, side: -55, up: 40, onLook: true }, weight: 0.8 }),
       // The skuas after them come two seconds sooner: the snowmen sank before they flew in, 1.4 s with nothing to shoot (#2122, #2564).
-      snowmen({ count: 5, weight: 1.2 }),
+      snowmen({ count: 4, weight: 1.2 }),
       // Straight ahead as they fly in, or an upright phone has nothing until the helix turns to them (#2564); wide, or they bunch with the snowmen still up (#2772).
-      skuas({ count: 7, formationOrigin: { ahead: 500, side: 0, up: 100, onLook: true }, formationSpread: 1.7, weight: 2.4 }),
-      // Two fewer in each of these for the four up the valley at 36 s (`VALLEY_SKUAS`).
+      skuas({ count: 5, formationOrigin: { ahead: 500, side: 0, up: 100, onLook: true }, formationSpread: 1.7, weight: 2.4 }),
+      // Fewer in each of these for the three up the valley at 36 s (`VALLEY_SKUAS`).
       skuas({ count: 5, weight: 1.8 }),
-      skuas({ count: 8, formationSpread: 2, weight: 2.1 }),
+      skuas({ count: 6, formationSpread: 2, weight: 2.1 }),
       // The brutes rise ahead of the car round the helix's outer floor, where the Mammoth in the Glacier
       // (#1383), once shot free, leads the car through them (`biomes/arctic/mammoth.ts`).
       snowmen({ type: 'snowmanBrute', count: 12, waveLabel: 'Brutes!', ...over(220, 125, 0, 0.7), weight: 10.5 }),
@@ -147,7 +155,9 @@ export const level4: LevelConfig = {
     boss: 'yeti',
   }),
   // Throws allies (#1609): snowmen among the brutes, arriving with them, for them to hurl at the car (`bruteThrow.hot.ts`).
-  [[33], { type: 'snowman', count: 8, formation: 'line', formationSpread: 3 }], [[10], CAVE_MOUTH_SKUAS], [[6], CREST_SKUAS], [[9], CREST_LAST_SKUA], [[13], CAVE_EXIT_SKUA], [[17], CAVE_SKUA], [[20], DIP_SKUAS], [[29], TURN_SKUA], [[30], TURN_SKUAS], [[30], NEXT_TURN_SKUAS], [[33], HELIX_SKUA], [[34], NEXT_HELIX_SKUA], [[36], VALLEY_SKUAS], [[36], VALLEY_LOOK_SKUAS], [[38, 40], YETI_LEAD_SKUA], [[41], YETI_SKUAS], [[46, 50], LATE_YETI_SKUA], [[47], YETI_CLINGERS], [[53], LAST_YETI_SKUAS]),
+  [[33], { type: 'snowman', count: 6, formation: 'line', formationSpread: 3 }], [[10], CAVE_MOUTH_SKUAS], [[6], CREST_SKUAS], [[9], CREST_LAST_SKUA], [[13], CAVE_EXIT_SKUA], [[17], CAVE_SKUA], [[20], DIP_SKUAS], [[29], TURN_SKUA], [[30], TURN_SKUAS], [[30], NEXT_TURN_SKUAS], [[33], HELIX_SKUA], [[34], NEXT_HELIX_SKUA], [[36], VALLEY_SKUAS], [[36], VALLEY_LOOK_SKUAS], [[38, 40], YETI_LEAD_SKUA], [[41], YETI_SKUAS], [[46, 50], LATE_YETI_SKUA], [[47], YETI_CLINGERS], [[53], LAST_YETI_SKUAS],
+  // For four hits a second (#3369), paid for with the rings of 22 to 31 s and four snowmen: the level stands at the cap of 4 enemies a second.
+  [[1, 5, 8, 15, 16, 23, 28], spareSkuas(1)], [[3, 6, 7, 33], spareSkuas(2)], [[21], RIDGE_TOP_SKUAS], [[28], TURN_SKUA], [[11], CAVE_FLOOR_SNOWMAN], [[12], CAVE_FLOOR_SKUAS]),
   champion: true,
   starThresholds: STAR_SHARES,
   // Big dark snowballs against the snow; Flash Freeze (#1381): its kills stand as ice that stops a shot.
