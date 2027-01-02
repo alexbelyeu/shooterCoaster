@@ -159,10 +159,10 @@ export const MEDUSA_CRANE = {
    * Seconds of her fight from which to which she lunges, and how much further out she stands: her curls reach over the rails
    * of the ride's last second then, 13 s before the car gets there.
    */
-  lungeAt: [2.8, 5.8],
+  lungeAt: [2.8, 6.6],
   lunge: 130,
-  /** By night, over a rider still on her side snakes: seconds of her fight at which she prowls to the left of the view, then the right, then stops (#3299). */
-  prowlAt: [12, 14.6, 17.5],
+  /** By night: seconds of her fight at which she prowls to the left of the view, then the right, then stops (#3299). */
+  prowlAt: [9.6, 12.8, 17],
 } as const
 
 /**
@@ -186,6 +186,12 @@ export interface RootPose {
   pitch: number
   yaw: number
 }
+
+/**
+ * A rider whose first four snakes took longer than this many seconds of her fight breaks each side snake and stare snake
+ * left in one hit (#3366). Three hits a second are through them in 7.2 s or less, one in 7.8 s or more.
+ */
+export const MEDUSA_TIRES = { afterS: 7.5, harm: 3 } as const
 
 /**
  * Her stare (#1395), in seconds from when it begins and world units out from the hub: her eyes open, then the stone

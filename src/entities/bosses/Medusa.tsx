@@ -27,7 +27,7 @@ import {
 import { createStatues, MEDUSA_BODY, MEDUSA_DEFEAT, MEDUSA_DEFEAT_BURST_YS, MEDUSA_GAZE, MEDUSA_NIGHT, SNAKE, SNAKE_LEAN, MEDUSA_HUB, type RootPose } from './medusaMotion'
 import { MEDUSA_SIZE, SNAKE_SLOTS } from './bossBodies'
 import {
-  bendSnake, bodyPlacement, craneAcross, gazeBreak, gazeEdge, gazeEyes, gazeReach, laySnake, leanIntoView, lungeOut, nightStrike, prowlSide, riseAmount, yawToward, snakeLength, snakeRadius, snakeShut,
+  bendSnake, bodyPlacement, craneAcross, gazeBreak, gazeEdge, gazeEyes, gazeReach, laySnake, leanIntoView, lungeOut, nightStrike, prowlSide, riseAmount, yawToward, snakeLength, snakeHarm, snakeRadius, snakeShut,
   stoneReach, strikeLandsBetween, turnStatues,
 } from './medusaMotion.hot'
 
@@ -201,7 +201,7 @@ export default function Medusa(props: BossProps) {
       _p.copy(root.position)
       _p.y += MEDUSA_BODY.head[1] * MEDUSA_SIZE
       const distance = _p.distanceTo(_cam) / MEDUSA_SIZE
-      const to = craneAcross(_p.project(camera).x, distance, 1 / camera.projectionMatrix.elements[0], night && !staring ? prowlSide(age) : 0)
+      const to = craneAcross(_p.project(camera).x, distance, 1 / camera.projectionMatrix.elements[0], night ? prowlSide(age) : 0)
       sim.across += (to - sim.across) * ease
       root.position.addScaledVector(ACROSS, sim.across * MEDUSA_SIZE)
     }
@@ -224,11 +224,13 @@ export default function Medusa(props: BossProps) {
   }, [sim, showStar])
 
   const move = useCallback(
-    ({ root, parts, camera, state, dt, age, sinceDefeat, retract, night }: BossFrame) => {
+    (frame: BossFrame) => {
+      const { root, parts, camera, state, dt, age, sinceDefeat, retract, night } = frame
       const fighting = sinceDefeat < 0
       MEDUSA_LIT.value = night ? MEDUSA_NIGHT.lit : 1
       const phase = currentPhase(state)
       if (phase > 0 && sim.phaseAt[phase] === null) sim.phaseAt[phase] = age
+      frame.harm = snakeHarm(phase, sim.phaseAt[1])
       const ducked = sim.phaseAt[CROWN] !== null
       const ease = 1 - Math.exp(-dt / LEAN_TAU)
       sim.lean += ((sim.phaseAt[1] !== null && !ducked ? 1 : 0) - sim.lean) * ease

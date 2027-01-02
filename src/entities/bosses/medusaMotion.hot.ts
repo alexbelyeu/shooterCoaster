@@ -7,7 +7,7 @@
 import type { Camera, Object3D, Vector3 } from 'three'
 import { smooth } from './bossCycle.hot'
 import {
-  MEDUSA_BODY, MEDUSA_CRANE, MEDUSA_DEFEAT, MEDUSA_GAZE, MEDUSA_LOOM, MEDUSA_MAX_YAW, MEDUSA_NIGHT, MEDUSA_RISE, SNAKE, SNAKE_LEAN,
+  MEDUSA_BODY, MEDUSA_CRANE, MEDUSA_DEFEAT, MEDUSA_GAZE, MEDUSA_LOOM, MEDUSA_MAX_YAW, MEDUSA_NIGHT, MEDUSA_RISE, MEDUSA_TIRES, SNAKE, SNAKE_LEAN,
   type Statues, type V3,
 } from './medusaMotion'
 import { SNAKE_SLOTS, type SnakeSlot } from './bossBodies'
@@ -88,6 +88,11 @@ export function snakeShut(i: number, t: number, hp: readonly number[]): boolean 
     if (j !== i && SNAKE_SLOTS[j].phase === s.phase && hp[j] > 0 && !coiled(SNAKE_SLOTS[j], t)) return true
   }
   return false
+}
+
+/** What a shot takes off a snake of `phase`, her second four out at `secondAt` s of her fight (null before). */
+export function snakeHarm(phase: number, secondAt: number | null): number {
+  return phase < 3 && (secondAt ?? 0) > MEDUSA_TIRES.afterS ? MEDUSA_TIRES.harm : 1
 }
 
 /** Moves the snakes of `phase` on by `dt` s of her night (`MEDUSA_NIGHT`); one `ready` false (still uncoiling) isn't woken. */
