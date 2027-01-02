@@ -112,8 +112,7 @@ export function poundBetween(prev: number, now: number): boolean {
 /**
  * Whether a weak point is shut at `t` on the beat (#1059): the heart shows only while the chest is open, and the vents choke
  * shut once the pounding fists have parted it (until the heart is out), so the rider tracks from its shoulders to its chest
- * and back. With both vents out the chest can't close again (#3367): a good player who shot them early had nothing to shoot until
- * the next beat. The crown never shuts.
+ * and back. With both vents out the chest stays open, or a good player has nothing to shoot until the next beat (#3367). The crown never shuts.
  */
 export function titanShut(id: string, t: number, heartLive: boolean, ventsLive: boolean): boolean {
   const u = windowCycle(BEAT_WINDOW, t)

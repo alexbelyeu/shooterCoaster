@@ -47,7 +47,6 @@ describe('Magma Titan phases', () => {
       expect(titanShut('heart', t, true, true)).toBe(!open)
       expect(titanShut('vent-l', t, true, true)).toBe(parted)
       expect(titanShut('vent-r', t, true, true)).toBe(parted)
-      // Both vents out, the heart stays bared between beats (#3367).
       expect(titanShut('heart', t, true, false)).toBe(false)
       // Its heart out, the vents stay open.
       expect(titanShut('vent-l', t, false, true)).toBe(false)

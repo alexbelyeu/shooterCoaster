@@ -21,8 +21,7 @@ const THROWN_EMBERS = { ...TITAN_EMBERS, formationSpread: 1, formationOrigin: { 
 const TITAN_DRAKES = { type: 'infernalDrake', count: 2, formation: 'line', formationSpread: 3, formationOrigin: { ahead: 1400, side: 0, up: 850, onLook: true } } as const
 /**
  * The lake heaving before he rises (#2470): embers out of its fountains, a ring behind the car, over the track it has ridden, then
- * then rings
- * round where the turntable turns the car to (#2495). Few of those, or the shots at them draw his fight out.
+ * rings round where the turntable turns the car to (#2495). Few of those, or the shots at them draw his fight out.
  */
 const HEAVE_EMBERS = { ...TITAN_EMBERS, releasedBy: 'titan:heave' } as const
 /** Placed from where the car faces once turned; one far to its left crosses the view mid-turn (#2909). */
