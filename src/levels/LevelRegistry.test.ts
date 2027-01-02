@@ -121,7 +121,7 @@ describe('LevelRegistry', () => {
       ['level1', 'goldenBlimp', 5116],
       ['level2', 'giantScorpion', 4700],
       ['level3', 'kraken', 7224],
-      ['level4', 'yeti', 4290],
+      ['level4', 'yeti', 4380],
       ['level5', 'magmaTitan', 5142],
       ['level6', 'medusa', 4612],
       ['level7', 'helicopter', 4790],
@@ -148,8 +148,8 @@ describe('LevelRegistry', () => {
       // of the lull before it (#2259) by the boss.
       const delays = level.enemies.filter((w) => spreadsAlongRide(w) && !inFight(level, w) && !inLull(level, w)).map((w) => w.spawnDelay ?? 0)
       expect(level.enemies[0].spawnDelay).toBe(0)
-      // Level 1's rings over the rails (#2466), level 2's crows to the boss (#2509), level 4's cave skuas (#2727, #3149) and the one in the ridge's dip (#3201), level 5's embers on an upright phone's look (#3175), level 7's lead of Street Sweep (#2736) and its four rings before the lull (#3095), level 8's temple extras (#2690), the five over the rails in the temple cut and the two before the bridge (#3266) and the four ahead of The Flock (#3019) and level 10's five over the first turn (#2776) and six over the lift (#2906), and levels 2, 8 and 10's lone ones over the rails (#3369), come after the paced waves in the list, between them in time.
-      const paced = delays.slice(0, delays.length - ({ level1: 5, level2: 5, level3: 3, level4: 5, level5: 12, level7: 6, level8: 30, level10: 21 }[level.id] ?? 0))
+      // Level 1's rings over the rails (#2466), level 2's crows to the boss (#2509), level 4's cave skuas (#2727, #3149, #3407) and the one in the ridge's dip (#3201), level 5's embers on an upright phone's look (#3175), level 7's lead of Street Sweep (#2736) and its four rings before the lull (#3095), level 8's temple extras (#2690), the five over the rails in the temple cut and the two before the bridge (#3266) and the four ahead of The Flock (#3019) and level 10's five over the first turn (#2776) and six over the lift (#2906), and levels 2, 8 and 10's lone ones over the rails (#3369), come after the paced waves in the list, between them in time.
+      const paced = delays.slice(0, delays.length - ({ level1: 5, level2: 5, level3: 3, level4: 6, level5: 12, level7: 6, level8: 30, level10: 21 }[level.id] ?? 0))
       expect([...paced].sort((a, b) => a - b)).toEqual(paced)
       const finaleAt = level.boss ? level.boss.at : delays[delays.length - 1]
       const waves = level.boss ? delays : delays.slice(0, -1)

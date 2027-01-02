@@ -185,6 +185,13 @@ describe('the Yeti brings his valley down (#2512)', () => {
     expect(auroraDown(51)).toBe(1)
   })
 
+  it('brings the aurora down at once when the Yeti boards before his second fall (#3407)', () => {
+    calve(0, 42.5)
+    calve(0, 44.5, true)
+    expect(auroraDown(44.5)).toBe(0)
+    expect(auroraDown(46)).toBe(1)
+  })
+
   it('drops the last cliff\'s snowmen on the water beside the rails, ahead of the rider', () => {
     for (const { x, z, breakZ } of CLINGERS) {
       expect(ground(x, z)).toBeLessThan(STAND_Y)
