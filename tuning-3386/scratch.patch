@@ -1,0 +1,74 @@
+diff --git a/src/combat/comboRuntime.hot.ts b/src/combat/comboRuntime.hot.ts
+index 24646bc4..71421bd3 100644
+--- a/src/combat/comboRuntime.hot.ts
++++ b/src/combat/comboRuntime.hot.ts
+@@ -53,7 +53,8 @@ export function tickCombo(delta: number): void {
+     requestSlowMo('frenzy')
+     frenzyEvent.count = count
+     eventBus.emit('combo:frenzy', frenzyEvent)
+-  } else sinceFrenzy += delta * runPace(store.runMode)
++  } else if ((globalThis as any).__HARV && levelSeconds() >= 4.6 && !(globalThis as any).__fz) { (globalThis as any).__fz = 1; requestSlowMo('frenzy') }
++  else sinceFrenzy += delta * runPace(store.runMode)
+   prevTier = tier
+ 
+   // Held, the combo clock stands still, so no chain can lapse.
+diff --git a/src/entities/spawning/surveillance.ts b/src/entities/spawning/surveillance.ts
+index 980f215f..d8bdf6ab 100644
+--- a/src/entities/spawning/surveillance.ts
++++ b/src/entities/spawning/surveillance.ts
+@@ -69,6 +69,7 @@ export function noteSeen(squad: Squad, t: number) {
+  * counts too, so a long frame never steps over it. True on the frame it calls the car: `hunting` → `spotted`.
+  */
+ export function watch(squad: Squad, t: number, onCar: boolean): boolean {
++  if ((globalThis as any).__HARV) { if (squad.seenAt >= 0 && t > squad.seenAt + 0.8) spotterDown(squad, t); return false }
+   const before = squad.lookedAt
+   squad.lookedAt = t
+   if (squad.state !== 'hunting' || squad.leftAt >= 0 || squad.seenAt < 0 || t < squad.seenAt + SPOTTER.grace) return false
+diff --git a/src/levels/configs/level7.ts b/src/levels/configs/level7.ts
+index 24477c85..62b3b789 100644
+--- a/src/levels/configs/level7.ts
++++ b/src/levels/configs/level7.ts
+@@ -135,6 +135,9 @@ const RESERVES = [
+   lookRing(37, 2, 650, 0, 130, 1),
+   lookRing(39, 1, 700, 0, 130, 0.3),
+ ]
++const INJ: any = (globalThis as any).__L7 ?? {}
++const mk: any = { ring: lookRing, spot: lookSpot, bot: lookBot }
++const RES: any[] = INJ.reserves ? INJ.reserves.map(([k, ...a]: any[]) => mk[k](...a)) : RESERVES
+ /** A ring high over the rails down the avenue as the car launches, clear of the bots on its kerbs (#2525), between the first bots and the V (#2461). */
+ const START_LINE = { type: 'hoverDrone', count: 2, formation: 'ring', ...over(380, 0, 160, 2), weight: 0.01 } as const
+ /**
+@@ -171,7 +174,7 @@ export const level7: LevelConfig = {
+   // The rings are short, and the reserves between them keep the frame from emptying for a player at four hits a second (#3386); escorts in the fight.
+   // paceLevel reads the weights as shares of `waveSpan`; they sum to it (45 s), so each is the seconds to the next wave.
+   ...withWavesAt(paceLevel({
+-    waves: [
++    waves: ([
+       // Each bot wave arrives with a repair drone over its street (#1613, `botRepair.hot.ts`): shot first, its bots stay down.
+       { type: 'billboardBot', count: 5, waveLabel: 'Billboard Bots!', formationSpread: 4, within: [60, 1700], repairCrew: 1, weight: 0.4 },
+       START_LINE,
+@@ -203,9 +206,9 @@ export const level7: LevelConfig = {
+       { ...NEAR_RING, ...over(450, 0, 30, 1.4), count: 1 },
+       { ...NEAR_RING, ...over(450, -240, 130, 1.3), count: 1 },
+       { ...NEAR_RING, ...over(450, -60, 80, 1.3), weight: 13, count: 3 },
+-    ],
++    ] as PacedWave[]).map((w, i) => ({ ...w, ...INJ.paced?.[i] })),
+     boss: 'helicopter',
+-  }), ...SWEEP_LEAD, ...GAP_FILLERS, ...STRAGGLERS, ...ESCORTS, DROP_BOT, ...RESERVES),
++  }), ...SWEEP_LEAD, ...GAP_FILLERS, ...STRAGGLERS, ...ESCORTS, DROP_BOT, ...RES),
+   starThresholds: STAR_SHARES,
+   // Grid Down (#1406, `city/grid.ts`): at the airtime crest (26 s) a substation down the street ahead arcs, "Grid Down!",
+   // and the power fails in a front across the city and past the car; the enemies are the brightest things left, and
+diff --git a/src/testing/hooks/sight.ts b/src/testing/hooks/sight.ts
+index 966c3cf4..b6a845c7 100644
+--- a/src/testing/hooks/sight.ts
++++ b/src/testing/hooks/sight.ts
+@@ -145,7 +145,7 @@ export function readSight(): E2ESight {
+   }
+   for (const px of Object.values(pxByType)) px.sort((a, b) => a - b)
+   return {
+-    ...counts, levelTime: e2eLevelTime, bossStage: e2eBoss.stage, bossFramed, bossAboard: e2eBoss.aboard, bossCrown: e2eBoss.crown, byType, pxByType, bunch: bunching(targets, counts.ids, cam),
++    ...counts, ...({ seen: targets.filter((t) => counts.ids.includes(t.id)).map((t) => [t.id, Math.round(t.position.distanceTo(cam.position)), ...((v) => [Math.round(v.x * 360 * (probe.size.width / probe.size.height)), Math.round(v.y * 360)])(t.position.clone().project(cam))]) }), levelTime: e2eLevelTime, bossStage: e2eBoss.stage, bossFramed, bossAboard: e2eBoss.aboard, bossCrown: e2eBoss.crown, byType, pxByType, bunch: bunching(targets, counts.ids, cam),
+     boss: bossSight(targets, cam, occluders),
+     goldenTarget: golden ? judgeTarget(sightTarget(golden), cam, occluders) : null,
+     barker: barkerSight(counts.ids),
