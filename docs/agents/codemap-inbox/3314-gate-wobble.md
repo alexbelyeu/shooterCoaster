@@ -1,1 +1,0 @@
-- `scripts/bundleGate.cjs`: `WOBBLE` keeps 10 bytes free for a PR that grows a budgeted chunk once main has moved, as other chunks' hashed names shift its gzip size (#3314).

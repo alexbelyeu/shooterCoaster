@@ -1,6 +1,6 @@
 // The code map stays readable by lookup (#3022): one fact a line, short, and the nightly fold can't grow the wall back.
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error untyped script module
@@ -57,6 +57,20 @@ describe('the fold', () => {
   it('refuses what is not a fact, or belongs nowhere', () => {
     expect(() => foldFacts(map, 'some prose')).toThrow('not a fact')
     expect(() => foldFacts(map, '- `nowhere/x.ts`: a')).toThrow('no area')
+  })
+  it('takes every inbox file as it stands, so the nightly fold never stops on one', () => {
+    const dir = join(root, 'docs/agents/codemap-inbox')
+    const refused = readdirSync(dir)
+      .filter((f) => f.endsWith('.md') && f !== 'README.md')
+      .flatMap((f) => {
+        try {
+          foldFacts(parseMap(md), readFileSync(join(dir, f), 'utf8'))
+          return []
+        } catch (e) {
+          return [`${f}: ${(e as Error).message}`]
+        }
+      })
+    expect(refused).toEqual([])
   })
   it('finds a home in the real map for the paths inbox files use', () => {
     const home = (p: string) => (areaFor(areas, p) as Area).paths[0]

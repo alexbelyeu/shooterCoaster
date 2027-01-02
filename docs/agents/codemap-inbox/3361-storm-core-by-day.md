@@ -1,1 +1,0 @@
-- `src/entities/bosses/stormRocAssets.ts`: the Kite Fortress's lit gems and ball lightning (`ROC_GEM_MAT`) glow deep cyan under a camera key (`uKey` 0.5) day and night, so they show facets and hoops; `rocAfterDark(night)` only swaps their tint (`GEM_DAY` by day, white by night) and keys his cloth (`ROC_MAT`) by night (#3361; replaces #3305's "by day both keys are 0").
