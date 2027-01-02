@@ -1,13 +1,14 @@
 import type { LevelConfig } from '@/types/level'
+// In the order that gzips this chunk smallest: configs that read alike near each other (#3386, as `biomes/city/world.ts`). `LEVELS` has the play order.
 import { level1 } from './configs/level1'
-import { level2 } from './configs/level2'
-import { level3 } from './configs/level3'
-import { level4 } from './configs/level4'
 import { level5 } from './configs/level5'
-import { level6 } from './configs/level6'
 import { level7 } from './configs/level7'
 import { level8 } from './configs/level8'
+import { level6 } from './configs/level6'
 import { level9 } from './configs/level9'
+import { level2 } from './configs/level2'
+import { level4 } from './configs/level4'
+import { level3 } from './configs/level3'
 import { level10 } from './configs/level10'
 
 /** Each level's config is its own file (#2654), so two builders on two levels never meet in one; what several share is `configs/shared.ts`. */
