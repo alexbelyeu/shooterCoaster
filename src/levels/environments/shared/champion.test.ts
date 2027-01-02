@@ -46,7 +46,7 @@ import { CHAMPION_ENTER, CHAMPION_EXIT, pathAt } from './champion.hot'
 /** `beginner`: falls to one hit a second, on a stranger's first ride (#3270). `retimed`: the visits moved out of the champion's way, by their sight and seconds. A run's slow-mo has the car up to ~0.8 s behind the full-speed ride by then. */
 const CHAMPIONS = [
   { level: 'level1', champion: park, beginner: true, sights: [parkNight, parkRare], retimed: [{ sight: parkNight, froms: [16.8, 17.4] }] },
-  { level: 'level2', champion: desert, beginner: true, sights: [desertNight, desertRare], retimed: [{ sight: desertNight, froms: [19.1, 29.5] }] },
+  { level: 'level2', champion: desert, beginner: true, sights: [desertNight, desertRare], retimed: [{ sight: desertNight, froms: [19.1, 30.4] }] },
   { level: 'level3', champion: ocean, beginner: true, sights: [oceanNight, oceanRare], retimed: [{ sight: oceanNight, froms: [24.8] }, { sight: oceanRare, froms: [24.8] }] },
   { level: 'level4', champion: arctic, beginner: true, sights: [arcticNight, arcticRare], retimed: [{ sight: arcticRare, froms: [24.8] }] },
   { level: 'level5', champion: inferno, beginner: true, sights: [infernoNight, infernoRare], retimed: [{ sight: infernoRare, froms: [32] }] },
