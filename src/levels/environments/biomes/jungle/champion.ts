@@ -81,7 +81,7 @@ export const champion: Champion = {
     // Still up after the default player's has fallen, he leaps at a slow player, left and bigger, and stays there, or that picture holds 4.7 s (#3378).
     const late = smoothstep((age - 2.6) / 0.3)
     const sway = Math.min(1.5 * Math.PI, 1.2 * age + 0.9 * late)
-    position.set(900 * away + 80 * Math.sin(sway), hop + 12 * closer, 0)
+    position.set(900 * away + 80 * Math.sin(sway), hop + 12 * (closer + late), 0)
     // Beaten, he tumbles aside and dangles by his tongue till it hauls him off, or the default player's picture holds 5 s (#3370).
     position.lerp(DANGLE_AT, dangle)
     position.x += 14 * fall * dangle
