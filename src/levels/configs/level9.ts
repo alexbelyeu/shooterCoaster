@@ -73,8 +73,8 @@ export const level9: LevelConfig = {
     // beginner, whose car is in the drop a second sooner: the high row is over its foot, the one wide left round the turn west (#3275).
     [[13], kitesAhead(2, 250, 0, -350, 0.8)], [[13], kitesAhead(1, 600, 0, -200, 0.8)], [[14], kitesAhead(2, 600, 0, -200, 0.8)],
     [[14], kitesAhead(3, 900, -300, 300, 1.2)], [[16], kitesAhead(3, 450, -600, 200, 1.2)], [[17], kitesAhead(2, 600, 0, 40)],
-    [[18], kitesAhead(3)], [[18], kitesAhead(1, 450, 0, 100)],
-    [[19], kitesAhead(1, 700, 0, 75)], [[20], kitesAhead(2)], [[22], kitesAhead(1)], [[23], kitesAhead(2, 700, 0, -75)],
+    [[18], kitesAhead(3)],
+    [[19], kitesAhead(2, 700, 0, 75)], [[20], kitesAhead(2)], [[22], kitesAhead(1)], [[23], kitesAhead(2, 700, 0, -75)],
     [[25], kitesAhead(3, 700, 0, 75)], [[27], kitesAhead(3, 700, 0, 75)], [[28], kitesAhead(2, 700, 0, 75)],
     [[28], kitesAhead(1, 700, 0, 150)], [[29], kitesAhead(1, 700, 0, 150)], [[30], kitesAhead(2, 700, 0, 75)],
     [[31], kitesAhead(1, 700, 200, 75)],
