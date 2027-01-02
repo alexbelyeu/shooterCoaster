@@ -14,7 +14,7 @@ import { SKUA_FLEE } from './slipAway.hot'
  */
 export default function Skua(props: EnemyProps) {
   const [own] = useState(() => ({ flap: new THREE.Vector2() }))
-  const pose = useCallback((phase: number) => void birdWingPose(phase, own.flap), [own])
+  const pose = useCallback((phase: number, tuck: number) => void birdWingPose(phase, own.flap, tuck), [own])
   const model = (
     <>
       <FleetMesh fleet={SKUA_FLEET} flash={CROW_FLINCH_MAT} userData={own} />

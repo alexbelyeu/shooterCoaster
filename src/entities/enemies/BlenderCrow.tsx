@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { useLoader } from '@react-three/fiber'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
@@ -59,11 +59,13 @@ export default function BlenderCrow(props: EnemyProps) {
     action.time = share * duration
     mixer.update(0)
   }, [action, duration, mixer])
-  const pose = useCallback((phase: number) => {
+  // Posed every frame, its kill's white pop too, which holds its wings up. The clip has no folded wings: it tucks to them as well.
+  const hit = useRef(false)
+  const pose = useCallback((phase: number, tuck: number) => {
     const turns = phase / (2 * Math.PI)
-    at(turns - Math.floor(turns))
+    at(THREE.MathUtils.lerp(turns - Math.floor(turns), WINGS_UP, hit.current ? 1 : tuck))
   }, [at])
-  const onHit = useCallback(() => at(WINGS_UP), [at])
+  const onHit = useCallback(() => { hit.current = true }, [])
 
   return <FlapBird {...props} deathStyle={CROW_DEATH_STYLE} flee={CROW_FLEE} model={<primitive object={root} />} pose={pose} onHit={onHit} />
 }

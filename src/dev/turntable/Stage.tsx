@@ -8,6 +8,7 @@ import { ENEMY_COMPONENTS } from '@/entities/enemies/enemyComponents'
 import { WALL_STANDOFF } from '@/entities/spawning/enemyPlacement'
 import GoldenBalloon from '@/entities/enemies/GoldenBalloon'
 import BlenderCrow from '@/entities/enemies/BlenderCrow'
+import { BIRD_NEAR } from '@/entities/enemies/birdEnemyAssets'
 import { BAT_MAT } from '@/entities/enemies/mineEnemyAssets'
 import { BOSS_COMPONENTS } from '@/entities/bosses/bossComponents'
 import { HELI_BEAM_MAT, HELI_SPOT_MAT } from '@/entities/bosses/helicopterAssets'
@@ -49,7 +50,8 @@ const ORIGIN = new THREE.Vector3()
 
 // The Helicopter's searchlight lands past this close camera, which stands in its beam: a white sheet over him (#2900).
 HELI_BEAM_MAT.visible = HELI_SPOT_MAT.visible = false
-// This close, a bat would tuck its wings (#3362).
+// This close, a bat or a bird would tuck its wings (#3362, #3401).
+BIRD_NEAR.room = Infinity
 BAT_MAT.defines = { ...BAT_MAT.defines, BAT_POSED: '' }
 
 const tracks = new Map<BossType, ArcTable>()

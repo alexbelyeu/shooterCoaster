@@ -56,11 +56,17 @@ describe('crow model', () => {
 
   it('beats down faster than it lifts, the hand trailing the arm', () => {
     const pose = new THREE.Vector2()
-    const arm = (phase: number) => birdWingPose(phase, pose).x
+    const arm = (phase: number) => birdWingPose(phase, pose, 0).x
     let down = 0
     for (let i = 0; i < 360; i++) if (arm(((i + 1) / 360) * 2 * Math.PI) > arm((i / 360) * 2 * Math.PI)) down++
     expect(down).toBeLessThan(180)
-    expect(birdWingPose(Math.PI, pose).y).toBeGreaterThan(0.2)
+    expect(birdWingPose(Math.PI, pose, 0).y).toBeGreaterThan(0.2)
+  })
+
+  it('folds the hand back along the arm when tucked, whatever the beat', () => {
+    const tucked = birdWingPose(0, new THREE.Vector2(), 1)
+    expect(Math.abs(Math.abs(tucked.y) - Math.PI)).toBeLessThan(0.5)
+    expect(birdWingPose(2, new THREE.Vector2(), 1).distanceTo(tucked)).toBeLessThan(1e-9)
   })
 })
 
