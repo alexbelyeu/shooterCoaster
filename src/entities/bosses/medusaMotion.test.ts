@@ -363,7 +363,7 @@ describe('her lunges out of the star', () => {
 })
 
 describe('her fight with a slow rider (#3366)', () => {
-  /** Shoots every `every` s, all on her: whole hits on her open snakes, each stage's snakes uncoiling first. Level second she falls (null: she gets away) and what the fight paid. */
+  /** The level second she falls to `rate` hits a second, all on her (null: she gets away), and what they paid. */
   const fight = (boss: BossSpec, rate: number, tires = snakeHarm) => {
     const at = shippedLevel('level6').boss!.at
     let state = createBossState(boss)
@@ -374,11 +374,10 @@ describe('her fight with a slow rider (#3366)', () => {
       const age = n / rate
       if (age < openAt) continue
       const phase = currentPhase(state)
-      // As the ride reviews' player spreads its shots: the snake of the stage with the most left.
-      const w = exposedWeakPoints(state).reduce((a, b) => (weakPointHp(state, b.id) > weakPointHp(state, a.id) ? b : a))
-      const worn = wornHarm(w.worn, RUN_SECONDS - at - age)
-      const next = applyHit(state, w.id, tires(phase, secondAt) * worn)
-      paid += hitScore(state, next, w.id, worn)
+      const healthiest = exposedWeakPoints(state).reduce((a, b) => (weakPointHp(state, b.id) > weakPointHp(state, a.id) ? b : a))
+      const worn = wornHarm(healthiest.worn, RUN_SECONDS - at - age)
+      const next = applyHit(state, healthiest.id, tires(phase, secondAt) * worn)
+      paid += hitScore(state, next, healthiest.id, worn)
       state = next
       if (isDefeated(state)) return { fellAt: at + age, paid }
       if (currentPhase(state) !== phase) {
@@ -408,6 +407,6 @@ describe('her fight with a slow rider (#3366)', () => {
 
   it("tires only her side and stare snakes, never the crown's", () => {
     expect([0, 1, 2, 3].map((phase) => snakeHarm(phase, MEDUSA_TIRES.afterS + 0.1))).toEqual([3, 3, 3, 1])
-    expect([snakeHarm(0, null), snakeHarm(1, 6.8)]).toEqual([1, 1])
+    expect([snakeHarm(0, null), snakeHarm(1, 7.2)]).toEqual([1, 1])
   })
 })

@@ -201,7 +201,7 @@ export default function Medusa(props: BossProps) {
       _p.copy(root.position)
       _p.y += MEDUSA_BODY.head[1] * MEDUSA_SIZE
       const distance = _p.distanceTo(_cam) / MEDUSA_SIZE
-      const to = craneAcross(_p.project(camera).x, distance, 1 / camera.projectionMatrix.elements[0], night && !staring ? prowlSide(age) : 0)
+      const to = craneAcross(_p.project(camera).x, distance, 1 / camera.projectionMatrix.elements[0], night ? prowlSide(age) : 0)
       sim.across += (to - sim.across) * ease
       root.position.addScaledVector(ACROSS, sim.across * MEDUSA_SIZE)
     }
