@@ -13,16 +13,15 @@ const LAKE_FAR: FormationOrigin = { ahead: 1300, side: 0, up: 220 }
 const LAKE_NEAR: FormationOrigin = { ...LAKE_FAR, ahead: 1000 }
 /** Outside the turn onto the geode straight, where the seat looks. */
 const GEODE_TURN: FormationOrigin = { ahead: 700, side: -250, up: 200 }
-const batRing = (count: number, formationSpread: number, formationOrigin: FormationOrigin, wave: Partial<PacedWave> = {}): PacedWave => ({
+const batRing = (count: number, formationSpread: number, formationOrigin?: FormationOrigin, wave: Partial<PacedWave> = {}): PacedWave => ({
   type: 'bat', count, formation: 'ring', formationSpread, formationOrigin, echo: true, ...wave,
 })
 /**
  * One bat on the rider's look, or over the rails ahead, for the seconds a player at four hits a second had shot everything
- * (#3369). From the drift on some are `echoing`, in the dark; the rest hang lit and pay no "Echo!", so an average player's score stays.
+ * (#3369). From the drift on some are in the dark (`echo`); the rest hang lit and pay no "Echo!", so an average player's score stays.
  */
-const loneBat = (ahead: number, side: number, up: number): PacedWave => onLook('bat', 'line', 1, 1, ahead, side, up)
-const railBat = (ahead: number, side: number, up: number): PacedWave => ({ type: 'bat', count: 1, formation: 'column', ...over(ahead, side, up, 1) })
-const echoing = (wave: PacedWave): PacedWave => ({ ...wave, echo: true })
+const loneBat = (ahead: number, side: number, up: number, echo?: true): PacedWave => ({ ...onLook('bat', 'line', 1, 1, ahead, side, up), echo })
+const railBat = (ahead: number, side: number, up: number): PacedWave => ({ ...loneBat(ahead, side, up), formation: 'column', ...over(ahead, side, up, 1) })
 /** Bats in the Mine Wyrm's fight (#2563, #3248): high, where his head doesn't hide them, on the side the helix turns to, and past his weak points so those stay the nearer shot. */
 const overTheWyrm = (count: number, ahead: number, wave: Partial<PacedWave> = {}): PacedWave =>
   batRing(count, 1, { ahead, side: 350, up: 420, onLook: true }, wave)
@@ -72,14 +71,14 @@ export const level10: LevelConfig = {
       // it was all but over before they came).
       { type: 'skeletonMiner', count: 3, waveLabel: 'Skeleton Miners!', weight: 2 },
       // Four each in the drift's flocks: its roosts (#1610) and the lone bats (#3369) are the rest.
-      { type: 'bat', count: 4, waveLabel: 'Into the Drift!', formation: 'ring', ...over(600, 0, 60, 2), echo: true },
-      { type: 'bat', count: 4, formation: 'ring', formationSpread: 3.5, echo: true },
+      batRing(4, 2, { ahead: 600, side: 0, up: 60 }, { waveLabel: 'Into the Drift!' }),
+      batRing(4, 3.5),
       { type: 'bat', count: 4, formation: 'v', formationSpread: 3, weight: 2, echo: true },
-      { type: 'bat', count: 3, formation: 'ring', ...over(450, -100, 70, 2), echo: true },
+      batRing(3, 2, { ahead: 450, side: -100, up: 70 }),
       // Close and early (#3179): a wave takes 1.5 s to be shootable, and nothing was as the car turned under the crystal vein (18 s).
       // On the look, this and the next two (#3248): the drift turns faster than a tablet's frame keeps what hangs over the rails.
-      { type: 'bat', count: 4, formation: 'ring', formationSpread: 2, formationOrigin: { ahead: 700, side: 200, up: 90, onLook: true }, weight: 2, echo: true },
-      { type: 'bat', count: 4, waveLabel: 'The Crystal Cavern!', formation: 'spiral', formationSpread: 3, formationOrigin: { ahead: 700, side: 400, up: 120, onLook: true }, weight: 2, echo: true },
+      batRing(4, 2, { ahead: 700, side: 200, up: 90, onLook: true }, { weight: 2 }),
+      batRing(4, 3, { ahead: 700, side: 400, up: 120, onLook: true }, { waveLabel: 'The Crystal Cavern!', formation: 'spiral', weight: 2 }),
       // Small and up off the water (#2469): an upright phone passed by rings wide of the rails or half pressed onto the floor.
       // Off to the side the view swings to, so they come into it one after another up to the bat matriarch (#3200, #3248).
       batRing(4, 3, { ahead: 750, side: 720, up: 200, onLook: true }),
@@ -103,22 +102,22 @@ export const level10: LevelConfig = {
     [[39], overTheWyrm(4, 850, { releasedBy: 'wyrm:plunges' })],
     [[42], overTheWyrm(4, 1000)], [[44], overTheWyrm(4, 800)],
     // The second over his last heart (#3297): from ahead of the car they were hidden behind his head.
-    [[47], { type: 'bat', count: 4, formation: 'ring', formationSpread: 6, echo: true }], [[56], overTheWyrm(4, 800)],
+    [[47], batRing(4, 6)], [[56], overTheWyrm(4, 800)],
     [ROOSTS_AT, { type: 'bat', count: 6, roost: true }],
     [[34], batRing(4, 2.2, GEODE_TURN)],
     // Out of view before his crystals open (#3179, #3248): a nearer bat takes their shots, and he dives with them unbroken.
     [[35], batRing(3, 2, { ...GEODE_TURN, ahead: 800 })],
     // Beyond his crystals, so they are left for the seconds he is out of sight (#3248).
     [[36], batRing(3, 1.5, { ahead: 1850, side: -300, up: 450, onLook: true })],
-    [[36], { type: 'bat', count: 3, formation: 'ring', ...over(420, 0, 40, 2), releasedBy: 'wyrm:stirs', echo: true }],
+    [[36], batRing(3, 2, { ahead: 420, side: 0, up: 40 }, { releasedBy: 'wyrm:stirs' })],
     [[38], overTheWyrm(5, 1350, { releasedBy: 'wyrm:cracks' })],
     // For four hits a second (#3369), paid for from the rings. None near the car from 22 to 24 s but one over the rails: a slow
     // rider's shots at the bat matriarch went to it, and she left. Few at 4 to 6 s: the plunge's bats went by unshot, circled and bunched from 45 s.
-    [[1], loneBat(250, 0, 0)], [[10, 20], echoing(loneBat(250, 0, 0))], [[17, 32], echoing(loneBat(700, 200, 90))],
-    [[3, 6], loneBat(700, -250, 200)], [[33], echoing(loneBat(700, -250, 200))], [[1], loneBat(700, 0, 150)], [[15, 21], echoing(loneBat(700, 0, 150))],
+    [[1], loneBat(250, 0, 0)], [[10, 20], loneBat(250, 0, 0, true)], [[17, 32], loneBat(700, 200, 90, true)],
+    [[3, 6], loneBat(700, -250, 200)], [[33], loneBat(700, -250, 200, true)], [[1], loneBat(700, 0, 150)], [[15, 21], loneBat(700, 0, 150, true)],
     [[10, 17, 24, 25, 31], loneBat(1000, 0, 220)], [[9], railBat(240, 0, 28)], [[5, 12, 20, 21, 22, 29, 32], railBat(400, 0, 40)],
-    [[9, 15, 19, 21, 24, 25, 26, 29], railBat(700, 0, 90)], [[19], echoing(loneBat(700, 450, 120))], [[22, 29], echoing(loneBat(900, -350, 300))],
-    [[10, 16], echoing(loneBat(600, -120, 300))], [[27, 32], railBat(700, -180, 130)], [[14], railBat(500, 120, 90)]),
+    [[9, 15, 19, 21, 24, 25, 26, 29], railBat(700, 0, 90)], [[19], loneBat(700, 450, 120, true)], [[22, 29], loneBat(900, -350, 300, true)],
+    [[10, 16], loneBat(600, -120, 300, true)], [[27, 32], railBat(700, -180, 130)], [[14], railBat(500, 120, 90)]),
   starThresholds: STAR_SHARES,
   // The Ghost Shift (#1411): the cavern's dead lanterns and machines start as the car enters it, dark from there to the end.
   environment: {},
