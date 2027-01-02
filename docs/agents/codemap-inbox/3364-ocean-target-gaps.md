@@ -1,0 +1,1 @@
+- `src/levels/configs/level3.ts`: paced so a player landing 4 hits a second always has a target: the second jelly column at 1 s, seven shark lines a second apart (10-16 s), single jellies by the rails at 17, 18 and 22 s and two fish on the look at 21 s, out of the bloom's lines. Same enemies and `maxScore` as before (#3364).
