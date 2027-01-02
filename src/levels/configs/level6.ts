@@ -39,18 +39,20 @@ const ABREAST = 135
  * Before the Medusa the car turns left at ~50 degrees a second, so the rows from 36 to 39 s hang well left of the look for an upright
  * phone to turn onto them (#3209). The rows before 42 s and the waves hold 160 pests together, the most the 4-a-second test allows:
  * another number, or another order, re-rolls where the swarm and the fight's rows land.
+ * The rows at 3, 4 and 8 s hang to the sides they do so as not to cross a neighbour's in one aim-assist circle as the car turns: the
+ * `pacing` smoke allows four there in 5 of the run's 59 seconds, and the lanternflies take 4 (#3398).
  */
 const HUNG_DUST = ([
   [1, 3, 500, 300, 150],
   [2, 2, 1000, 0, 180],
   [2, 2, 900, 0, 120],
-  [3, 3, 700, -200, 160],
-  [4, 3, 700, 200, 160],
+  [3, 3, 700, 200, 160],
+  [4, 3, 700, -200, 160],
   [6, 2, 900, -150, 120],
   [7, 2, 900, 200, 160],
   [7, 1, 600, 0, 160],
   [8, 1, 500, 0, 150],
-  [8, 2, 900, -100, 100],
+  [8, 2, 900, 150, 100],
   [9, 3, 800, -250, 160],
   [10, 2, 600, 300, 120],
   [11, 1, 800, -100, 1],
@@ -75,9 +77,12 @@ const HUNG_DUST = ([
 ] satisfies [number, ...Parameters<typeof hungDust>][]).flatMap(([at, count, ahead, side, up]) => (
   Array.from({ length: count }, (_, i): [number[], PacedWave] => [[at], hungDust(1, ahead, side + (i - (count - 1) / 2) * ABREAST, up)])
 ))
-/** In the fight, either side of her head, clear of her curls and mostly further off than her snakes, so some are left when the last of a set is shot (#2950). */
+/**
+ * In the fight, either side of her head, clear of her curls and mostly further off than her snakes, so some are left when the last of a set is shot (#2950); the
+ * first row hangs left, off a far lanternfly it bunched with (#3398).
+ */
 const FIGHT_DUST = ([
-  [42, 3, 1200, 0, 400],
+  [42, 3, 1200, -250, 400],
   [44, 2, 900, 750, 350],
   [47, 1, 1000, -300, 420],
 ] satisfies [number, ...Parameters<typeof hungDust>][]).map(([at, ...row]): [number[], PacedWave] => [[at], hungDust(...row)])
