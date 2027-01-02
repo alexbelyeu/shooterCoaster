@@ -128,13 +128,11 @@ export const CROW_GEO = mergePainted([
 
 // Eyes: a gold iris, a black pupil and a white glint each; unlit, so they read in any light.
 export const CROW_EYES_GEO = mergePainted([1, -1].flatMap((side) => {
-  const eye = new THREE.Vector3(side * 1.05, 0.5, 4.6)
-  const on = (dir: [number, number, number], r: number): [number, number, number] =>
-    eye.clone().addScaledVector(new THREE.Vector3(side * dir[0], dir[1], dir[2]).normalize(), r).toArray()
+  const x = side * 1.05
   return [
-    painted(new THREE.SphereGeometry(0.36, 6, 4), new THREE.Color('#ffd166').multiplyScalar(1.6), eye.toArray()),
-    painted(new THREE.SphereGeometry(0.2, 5, 3), '#050406', on([0.8, 0.15, 0.55], 0.24)),
-    painted(new THREE.SphereGeometry(0.09, 4, 2), new THREE.Color(3, 3, 3), on([0.6, 0.6, 0.55], 0.36)),
+    painted(new THREE.SphereGeometry(0.36, 6, 4), new THREE.Color('#ffd166').multiplyScalar(1.6), [x, 0.5, 4.6]),
+    painted(new THREE.SphereGeometry(0.2, 5, 3), '#050406', [x + side * 0.1955, 0.5367, 4.7344]),
+    painted(new THREE.SphereGeometry(0.09, 4, 2), new THREE.Color(3, 3, 3), [x + side * 0.2136, 0.7136, 4.7958]),
   ]
 }))
 
@@ -172,7 +170,7 @@ const CROW_WING_FLAP = /* glsl */ `
 const TUCKED = new THREE.Vector2(-1.3, 2.8)
 
 /** Wing angles (arm, hand; radians, + = down): a quick downstroke, and the hand lagging so the wrist bends; `tuck` (0..1) folds them. */
-export function birdWingPose(phase: number, out: THREE.Vector2, tuck = 0): THREE.Vector2 {
+export function birdWingPose(phase: number, out: THREE.Vector2, tuck: number): THREE.Vector2 {
   const p = phase + 0.5 * Math.sin(phase)
   return out.set(0.05 + 0.6 * Math.sin(p), 0.5 * Math.sin(p - 0.9)).lerp(TUCKED, tuck)
 }
