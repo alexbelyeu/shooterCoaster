@@ -76,9 +76,9 @@ const STRAGGLERS = [
   lookRing(31, 2, 330, 160, 130, 1),
   ring(31, 2, over(230, -120, 100, 1)),
   lookRing(33, 1, 450, -300, 60, 0.3),
-  hunting(lookRing(37, 3, 600, 240, 180, 1)),
+  lookRing(37, 3, 600, 240, 180, 1),
   lookRing(33, 1, 450, -300, 160, 0.3),
-  hunting(lookRing(35, 2, 700, 0, 160, 1)),
+  lookRing(35, 2, 700, 0, 160, 1),
   hunting(lookRing(36, 2, 700, 0, 160, 1)),
   lookRing(38, 1, 450, -300, 0, 1),
 ]
@@ -140,10 +140,10 @@ export const level7: LevelConfig = {
   description: "The power goes out, the drones don't",
   order: 7,
   biome: 'city',
-  // 176 drones (28 of them the Helicopter's escorts, 45 the reserves) and 11 bots, 2860, + 53 drones shot blind (every hunting squad's
-  // but its spotter, #1404), 530, + 2 repair drones and the 4 bots their kits rebuild (#1613), 130,
-  // + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 4040, + tricks = 4600, + the champion = 4720, + the encore's prizes (#2695) = 4840
-  maxScore: 176 * 15 + 11 * 20 + 53 * 10 + 2 * 25 + 60 + 60 + 400 + 16 * 35 + 40 * REPAIR.kits + CHAMPION.score + ENCORE_POINTS,
+  // 176 drones (28 of them the Helicopter's escorts, 45 the reserves) and 11 bots, 2860, + 48 drones shot blind (every hunting squad's
+  // but its spotter, #1404), 480, + 2 repair drones and the 4 bots their kits rebuild (#1613), 130,
+  // + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 3990, + tricks = 4550, + the champion = 4670, + the encore's prizes (#2695) = 4790
+  maxScore: 176 * 15 + 11 * 20 + 48 * 10 + 2 * 25 + 60 + 60 + 400 + 16 * 35 + 40 * REPAIR.kits + CHAMPION.score + ENCORE_POINTS,
   message: 'You cleared Neon Metropolis!',
   nextLevel: 'level8',
   // The ride kit's storyboard down the city's streets (#871, `cityTrack.ts`), shipped in the city world's chunk (#960).
@@ -156,9 +156,9 @@ export const level7: LevelConfig = {
   // towers. A skill again (#1059): drones climb out of the canyon and bots drop through the street a few seconds after the
   // rider first sees them (`DRONE_FLEE` 4 s, `STREET_DROP` 3.5 s), so a missed one is a lost score; the bots spread wide, the opening ones along the launch's avenue (`within`, #2525: past its turn the towers hid them), and the
   // V, the lift rings and most street rings each hang where that second of the ride has the street open (`over`, #2508). A ring every two seconds from 14 s to 31 s and a last one at 32 s, after two lift rings and Street March (#1185),
-  // and two seconds after Street March, three after Lockdown, so two waves don't stand one behind the other down the street (bunching). Spotted! (#1404): every squad of drones to Lockdown, and the rings after it, hunts
+  // and two seconds after Street March, three after Lockdown, so two waves don't stand one behind the other down the street (bunching). Spotted! (#1404): most squads of drones hunt
   // with a spotter, its searchlight sweeping across the car: once it finds the car the squad climbs out a second later,
-  // and shot first it leaves the squad blind (`entities/spawning/surveillance.ts`): blind drones stay to be shot and pay more (#3386). The reserves and ones and twos keep `DRONE_FLEE`'s timer.
+  // and shot first it leaves the squad blind (`entities/spawning/surveillance.ts`): blind drones stay to be shot and pay more (#3386). The rest keep `DRONE_FLEE`'s timer: a few more searchlights put the flicker over its ceiling.
   // The rings are short, and the reserves between them keep the frame from emptying for a player at four hits a second (#3386); escorts in the fight.
   // paceLevel reads the weights as shares of `waveSpan`; they sum to it (45 s), so each is the seconds to the next wave.
   ...withWavesAt(paceLevel({
@@ -183,7 +183,7 @@ export const level7: LevelConfig = {
       { ...DROP_RING, ...over(230, 60, 130, 1.3), weight: 2, count: 2 },
       { ...DROP_RING, ...UNDER_DECK, weight: 2, count: 3 },
       { ...DROP_RING, ...over(200, 90, 140, 3.2), waveLabel: 'Lockdown!', weight: 2, count: 5 },
-      { ...FILL_RING, ...over(650, 0, 90, 1.6), weight: 1, spotter: true },
+      { ...FILL_RING, ...over(650, 0, 90, 1.6), weight: 1 },
       { ...NEAR_RING, ...over(650, 0, 70, 2.4), weight: 2, count: 4, spotter: true },
       // High over the rails: at 90 a drone passed the car at 33 s, nearer than the street sweeper, and took a beginner's hit from him (#3386)
       { ...NEAR_RING, ...over(550, 0, 240, 2.4), weight: 2, count: 4, spotter: true },
