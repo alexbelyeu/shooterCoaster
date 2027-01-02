@@ -78,13 +78,16 @@ export const champion: Champion = {
     pad.position.y = 25 * Math.max(0, 1 - (age / 0.6 - 1.2) ** 2) - hop - 2 * haul
     // To the right for two seconds, clear of the line to the bridge's ropes, then across and closer, or one picture holds over 4.5 s (#3348).
     const closer = clamp01(2 * age - 5)
-    position.set(900 * away + 80 * Math.sin(1.2 * age), hop + 12 * closer, 0)
+    // Still up after the default player's has fallen, he leaps at a slow player, left and bigger, and stays there, or that picture holds 4.7 s (#3378).
+    const late = smoothstep((age - 2.6) / 0.3)
+    const sway = Math.min(1.5 * Math.PI, 1.2 * age + 0.9 * late)
+    position.set(900 * away + 80 * Math.sin(sway), hop + 12 * (closer + late), 0)
     // Beaten, he tumbles aside and dangles by his tongue till it hauls him off, or the default player's picture holds 5 s (#3370).
     position.lerp(DANGLE_AT, dangle)
     position.x += 14 * fall * dangle
     position.y += 24 * fall * dangle + haul
     position.multiplyScalar(NEAR)
-    scale.setScalar(NEAR * THREE.MathUtils.lerp(1 + 0.3 * closer, DANGLE_SCALE, dangle))
+    scale.setScalar(NEAR * THREE.MathUtils.lerp(1 + 0.3 * closer + 0.25 * late, DANGLE_SCALE, dangle))
     rotation.z = dangle * (2 * Math.PI + 0.3 * Math.sin(5 * fall))
   },
   open: (age) => age > 0.25, // the falls are still over him, and a hit then has a fast player beat him in under 1.5 s

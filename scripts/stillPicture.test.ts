@@ -32,6 +32,12 @@ describe('longestStill', () => {
     expect(found?.seconds).toBeCloseTo(10, 5)
   })
 
+  it('reads the same whichever step it starts on, under a flash on every fourth', () => {
+    const probes = ride(10, (t) => (Math.round(t * 10) % 4 === 0 ? wallOnTheLeft : skyOverGround))
+    expect(still(probes.slice(1))?.seconds).toBeCloseTo(9.9, 5)
+    expect(still(probes.slice(2))?.seconds).toBeCloseTo(9.8, 5)
+  })
+
   it('a slow pan ends the stretch once its last frame no longer looks like its first', () => {
     const pan = still(ride(20, (t) => (x) => 120 + 100 * Math.sin((x / width + t / 20) * 2 * Math.PI)))
     expect(pan?.seconds).toBeGreaterThan(1)
@@ -62,7 +68,7 @@ describe('stillMetrics', () => {
     expect(m.fightThinShare).toBe(0.5)
     expect(stillLines(m)).toEqual([
       'same picture longest: 10.0 s, 0.0-10.0 s',
-      'same picture longest in the boss fight: 1.8 s, 6.0-7.8 s',
+      'same picture longest in the boss fight: 1.9 s, 6.0-7.9 s',
       'boss fight with at most one thing to shoot: 50%',
     ])
   })
