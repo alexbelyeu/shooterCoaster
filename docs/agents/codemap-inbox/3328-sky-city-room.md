@@ -1,2 +1,0 @@
-- `scripts/glslMinify.mjs`: a shader's locals go down to one letter only when every `${…}` in its function is a lone `.toFixed(n)` or a `NUMBER_HELPERS` call (`f(…)`), and only in a `/* glsl */` literal: a bare `${X}` or a helper of another name (`fixed()`) keeps them all long. The city's windows and the sky's cloud sea and beams ship by it (#3328).
-- `src/levels/environments/biomes/sky/skyMechanics.ts`: the sky's `mechanics/*.ts` glob, apart from `world.ts` because Vite puts a glob's modules ahead of every other import: where it stands among them is worth ~250 B gz (#3328).
