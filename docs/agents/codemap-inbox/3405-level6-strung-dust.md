@@ -1,0 +1,1 @@
+- `src/levels/configs/level6.ts`: a `strung` row of `HUNG_DUST` is one wave, its dusts landing over 0.6 s; waves start on whole seconds only, so that is the way to fill the last half of a second (a `spawnDelay` of 6.5 comes at 7). A lone lanternfly comes at 24 s without climbers: with the climbers of 25 s moved there too, the default player lost a chain to one (#3405).

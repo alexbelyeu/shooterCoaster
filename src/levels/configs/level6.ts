@@ -33,22 +33,24 @@ const ABREAST = 135
 /**
  * The dust between the waves: seconds, count, ahead, side, up. A player at four hits a second clears a dust every quarter second
  * (#3368), so a row's dusts are waves of one that land together, 1.4 to 2 s after their second: in one wave they land up to 0.6 s apart and
- * leave them with one at a time. No row stands at 22 to 25 s, nor at 28: on the climb over the Shield, at the champion and in the drop
+ * leave them with one at a time. A `strung` row is one wave all the same: waves start on whole seconds, so its last dust, landing 0.6 s after
+ * its first, is what fills the gap before the next second's (#3405). No row stands at 22 to 25 s, nor at 28: on the climb over the Shield, at the champion and in the drop
  * the camera turns from it before it lands or a wall hides it, so the lanternflies hold those seconds; the row at 32 s hangs right, where the car turns next.
  * In the dark cave a row hangs low (`up` 1). The one at 26 s hangs over the champion's head, where neither he nor the Shield's walls hide it (#3274).
  * Before the Medusa the car turns left at ~50 degrees a second, so the rows from 36 to 39 s hang well left of the look for an upright
- * phone to turn onto them (#3209). The rows before 42 s and the waves hold 160 pests together, the most the 4-a-second test allows:
+ * phone to turn onto them (#3209); The rows before 42 s and the waves hold 160 pests together, the most the 4-a-second test allows:
  * another number, or another order, re-rolls where the swarm and the fight's rows land.
- * The rows at 3, 4 and 8 s hang to the sides they do so as not to cross a neighbour's in one aim-assist circle as the car turns: the
+ * The rows at 3 and 8 s hang to the sides they do so as not to cross a neighbour's in one aim-assist circle as the car turns: the
  * `pacing` smoke allows four there in 5 of the run's 59 seconds, and the lanternflies take 4 (#3398).
  */
 const HUNG_DUST = ([
   [1, 3, 500, 300, 150],
   [2, 2, 1000, 0, 180],
   [2, 2, 900, 0, 120],
-  [3, 3, 700, 200, 160],
-  [4, 3, 700, -200, 160],
+  [3, 2, 700, 200, 160],
+  [5, 3, 900, 0, 160, true],
   [6, 2, 900, -150, 120],
+  [6, 1, 900, 50, 210],
   [7, 2, 900, 200, 160],
   [7, 1, 600, 0, 160],
   [8, 1, 500, 0, 150],
@@ -56,26 +58,30 @@ const HUNG_DUST = ([
   [9, 3, 800, -250, 160],
   [10, 2, 600, 300, 120],
   [11, 1, 800, -100, 1],
-  [12, 2, 700, -100, 1],
+  [12, 1, 700, -100, 1],
   [13, 2, 700, 0, 1],
-  [18, 3, 900, -150, 225],
+  [18, 2, 900, -150, 225],
   [19, 2, 800, 130, 150],
   [20, 1, 900, 0, 120],
-  [26, 1, 800, -100, 240],
-  [27, 4, 600, 0, -100],
+  [26, 2, 800, -100, 240, true],
+  [27, 2, 600, 0, -100],
   [29, 2, 800, 0, 100],
   [30, 1, 700, 0, 100],
-  [31, 2, 700, -70, 60],
+  [31, 2, 700, -70, 60, true],
   [32, 2, 750, 600, 160],
-  [34, 3, 900, -150, 100],
+  [33, 2, 700, 0, 130, true],
+  [34, 3, 900, -150, 100, true],
   [35, 3, 700, -150, 160],
   [36, 3, 800, -690, 160],
   [37, 2, 700, -450, 160],
   [37, 1, 900, -520, 160],
   [38, 3, 900, -400, 160],
   [39, 1, 900, -370, 160],
-] satisfies [number, ...Parameters<typeof hungDust>][]).flatMap(([at, count, ahead, side, up]) => (
-  Array.from({ length: count }, (_, i): [number[], PacedWave] => [[at], hungDust(1, ahead, side + (i - (count - 1) / 2) * ABREAST, up)])
+  [21, 2, 900, 0, 120, true],
+] satisfies [at: number, count: number, ahead: number, side: number, up: number, strung?: boolean][]).flatMap(([at, count, ahead, side, up, strung]) => (
+  strung
+    ? [[[at], hungDust(count, ahead, side, up)] satisfies [number[], PacedWave]]
+    : Array.from({ length: count }, (_, i): [number[], PacedWave] => [[at], hungDust(1, ahead, side + (i - (count - 1) / 2) * ABREAST, up)])
 ))
 /**
  * In the fight, either side of her head, clear of her curls and mostly further off than her snakes, so some are left when the last of a set is shot (#2950); the
@@ -87,6 +93,12 @@ const FIGHT_DUST = ([
   [47, 1, 1000, -300, 420],
 ] satisfies [number, ...Parameters<typeof hungDust>][]).map(([at, ...row]): [number[], PacedWave] => [[at], hungDust(...row)])
 
+/** Two more for the ends of her lulls (#3405), listed after `STARE_WAVES` so as not to re-roll where those land. */
+const LATE_DUST = [
+  [[44], hungDust(1, 1100, -250, 400)],
+  [[48], hungDust(1, 1000, 300, 420)],
+] satisfies [number[], PacedWave][]
+
 export const level6: LevelConfig = {
   id: 'level6',
   name: 'Climbing Gym',
@@ -94,9 +106,9 @@ export const level6: LevelConfig = {
   nightDescription: 'Somebody hung up a mirror ball',
   order: 6,
   biome: 'gym',
-  // The pests (the 73 hung between the waves and in the fight, 3 rats and 5 dust bunnies of her stare and the V8’s 6 rats included) + the Medusa’s eight snakes and reward (bossSpecs.ts)
-  // + 13 climbers saved at 25 (belay duty, #1391, `BELAY.saveBonus`) + the catch (#1393, `THE_CATCH`) = 3812, + tricks = 4372, + the encore's prizes (#2695) = 4492, + the champion (#2655) = 4612
-  maxScore: 46 * 15 + (19 + 73 + STARE_DUST) * 12 + (22 + 6 + STARE_RATS) * 18 + 5 * 15 + 8 * 50 + 500 + 13 * 25 + 16 * 35 + THE_CATCH.score + ENCORE_POINTS + CHAMPION.score,
+  // The pests (the 74 hung between the waves and in the fight, 3 rats and 5 dust bunnies of her stare and the V8’s 6 rats included) + the Medusa’s eight snakes and reward (bossSpecs.ts)
+  // + 13 climbers saved at 25 (belay duty, #1391, `BELAY.saveBonus`) + the catch (#1393, `THE_CATCH`) = 3824, + tricks = 4384, + the encore's prizes (#2695) = 4504, + the champion (#2655) = 4624
+  maxScore: 46 * 15 + (19 + 74 + STARE_DUST) * 12 + (22 + 6 + STARE_RATS) * 18 + 5 * 15 + 8 * 50 + 500 + 13 * 25 + 16 * 35 + THE_CATCH.score + ENCORE_POINTS + CHAMPION.score,
   message: 'You sent the Climbing Gym!',
   nextLevel: 'level7',
   // Authored from Alex's blockout (#514), the ride rebuilt from the ride kit's storyboard (#700, `gymTrack.ts`).
@@ -111,7 +123,7 @@ export const level6: LevelConfig = {
   // regroup and empty 18 to 20 s, #3368), in groups landing one after another, the first two six strong (#2127): on the cave's
   // roof, on the Starr the car looks at on its way out, on the Alaska walls beside the climbing car, each where the rider looks as it
   // lands (`placeWallSwarm`), on the roof the car looks up into as it rolls over the top (#948), and the last on the Starr and the
-  // Shield seen from the Shield's top and on the auto belay's fall (#957). Four more from 23 s and two from 25 s land between the swarm's
+  // Shield seen from the Shield's top and on the auto belay's fall (#957). Four more from 23 s, one from 24 s and one from 25 s land between the swarm's
   // (#1187), either side of the champion (#2655). The pack comes at 30 s, onto the floor the car pulls up out of the drop to face: at 25 s
   // nobody saw it land (#3368). Then five rats at 33 s sit on the pit's crash pads as the car turns up out of the pit (#1394: shoot a
   // pad's buckle and its rats fly, `crashPads.ts`).
@@ -142,14 +154,15 @@ export const level6: LevelConfig = {
       { type: 'rat', count: 7, weight: 2, formationSpread: 3 },
       { type: 'lanternfly', count: 7, formationSpread: 3, swarmLead: [7] },
       { type: 'lanternfly', count: 33, waveLabel: 'Lanternflies!', weight: 7, formationSpread: 3.2, swarmLead: [6, 12] },
-      { type: 'lanternfly', count: 4, weight: 1.5, formationSpread: 2, bystanders: { type: 'climber', count: 3 } },
-      { type: 'lanternfly', count: 2, weight: 5, formationSpread: 4.5, bystanders: { type: 'climber', count: 3 } },
+      { type: 'lanternfly', count: 4, weight: 0.75, formationSpread: 2, bystanders: { type: 'climber', count: 3 } },
+      { type: 'lanternfly', count: 1, weight: 0.75, formationSpread: 4.5 },
+      { type: 'lanternfly', count: 1, weight: 5, formationSpread: 4.5, bystanders: { type: 'climber', count: 3 } },
       { type: 'rat', count: 4, waveLabel: 'The Pack!', weight: 3.5, formationSpread: 3 },
       { type: 'rat', count: 5, waveLabel: 'Crash Pads!', weight: 12, formationSpread: 3, pads: 5 },
     ],
     boss: 'medusa',
     branch: { type: 'rat', count: 6, waveLabel: 'Pad Rats!', at: 19 },
-  }), ...HUNG_DUST, [[21], hungDust(2, 900, 0, 120)], ...FIGHT_DUST, ...STARE_WAVES),
+  }), ...HUNG_DUST, ...FIGHT_DUST, ...STARE_WAVES, ...LATE_DUST),
   mechanics: { encore: true },
   champion: true,
   starThresholds: STAR_SHARES,
