@@ -191,6 +191,11 @@ export const MAGMA_TITAN: BossSpec = {
   endsRun: true,
 }
 
+/** The Medusa wears out stage by stage (#3366), each from a second by which three hits a second are done with it; a slower rider has `MEDUSA_TIRES` too. */
+const SIDE_SNAKE_WORN = { lastS: 9, harm: 2 } as const
+const STARE_SNAKE_WORN = { lastS: 5, harm: 3 } as const
+const CROWN_SNAKE_WORN = { lastS: 4, harm: 4 } as const
+
 /**
  * One weak point per `SNAKE_SLOTS` slot, in its order (Medusa.tsx lays them by index and places each at its snake's
  * head): only snakes are ever targets, never her face (#1752). Hp for a fight the smoke's boss step clears inside its
@@ -203,10 +208,10 @@ export const MEDUSA: BossSpec = {
   reward: 500,
   weakPoints: SNAKE_SLOTS.map((s, i): WeakPointSpec =>
     s.phase === 3
-      ? { id: 'crown', radius: 58 * MEDUSA_SIZE, offset: ON_ITS_PART, hp: 4, score: 0, phase: 3 }
+      ? { id: 'crown', radius: 58 * MEDUSA_SIZE, offset: ON_ITS_PART, hp: 4, score: 0, phase: 3, worn: CROWN_SNAKE_WORN }
       : s.phase === 2
-        ? { id: `stare-${s.root[0] > 0 ? 'l' : 'r'}`, radius: 46 * MEDUSA_SIZE, offset: ON_ITS_PART, hp: 3, score: 0, phase: 2 }
-        : { id: `snake-${i}`, radius: 42 * MEDUSA_SIZE, offset: ON_ITS_PART, hp: 2, score: 50, phase: s.phase },
+        ? { id: `stare-${s.root[0] > 0 ? 'l' : 'r'}`, radius: 46 * MEDUSA_SIZE, offset: ON_ITS_PART, hp: 3, score: 0, phase: 2, worn: STARE_SNAKE_WORN }
+        : { id: `snake-${i}`, radius: 42 * MEDUSA_SIZE, offset: ON_ITS_PART, hp: 2, score: 50, phase: s.phase, worn: SIDE_SNAKE_WORN },
   ),
   endsRun: true,
 }

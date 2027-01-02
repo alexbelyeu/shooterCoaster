@@ -1,14 +1,16 @@
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
-import { applyHit, bossMaxScore, createBossState, currentPhase, exposedWeakPoints, maxHp } from './bossModel'
+import { shippedLevel } from '@/levels/shippedLevels'
+import { RUN_SECONDS } from '@/levels/pacing'
+import { applyHit, bossMaxScore, createBossState, currentPhase, exposedWeakPoints, hitScore, isDefeated, maxHp, weakPointHp, wornHarm, type BossSpec } from './bossModel'
 import { MEDUSA } from './bossSpecs'
 import {
-  bustClearance, createStatues, MEDUSA_BODY, MEDUSA_BUST, MEDUSA_CRANE, MEDUSA_DEFEAT, MEDUSA_GAZE, MEDUSA_LOOM, MEDUSA_NIGHT, MEDUSA_RISE, SNAKE, SNAKE_LEAN,
+  bustClearance, createStatues, MEDUSA_BODY, MEDUSA_BUST, MEDUSA_CRANE, MEDUSA_DEFEAT, MEDUSA_GAZE, MEDUSA_LOOM, MEDUSA_NIGHT, MEDUSA_RISE, MEDUSA_TIRES, SNAKE, SNAKE_LEAN,
 } from './medusaMotion'
 import { MEDUSA_BODY_GEO } from './medusaAssets'
 import { MEDUSA_SIZE, SNAKE_SLOTS } from './bossBodies'
 import {
-  bendSnake, bodyPlacement, craneAcross, gazeBreak, gazeEdge, gazeEyes, gazeReach, laySnake, leanIntoView, lungeOut, nightStrike, prowlSide, riseAmount, snakeLength, snakeShut, stoneReach,
+  bendSnake, bodyPlacement, craneAcross, gazeBreak, gazeEdge, gazeEyes, gazeReach, laySnake, leanIntoView, lungeOut, nightStrike, prowlSide, riseAmount, snakeHarm, snakeLength, snakeShut, stoneReach,
   strikeLandsBetween, strikePose, turnStatues,
 } from './medusaMotion.hot'
 
@@ -357,5 +359,54 @@ describe('her lunges out of the star', () => {
     expect(lungeOut(during(MEDUSA_CRANE.lungeAt), true, false)).toBe(MEDUSA_CRANE.lunge)
     expect(lungeOut(during(MEDUSA_CRANE.lungeAt), false, false)).toBe(0)
     expect(lungeOut(during(MEDUSA_LOOM.at), true, false)).toBe(0)
+  })
+})
+
+describe('her fight with a slow rider (#3366)', () => {
+  /** The level second she falls to `rate` hits a second, all on her (null: she gets away), and what they paid. */
+  const fight = (boss: BossSpec, rate: number, tires = snakeHarm) => {
+    const at = shippedLevel('level6').boss!.at
+    let state = createBossState(boss)
+    let secondAt: number | null = null
+    let openAt = SNAKE.emergeS
+    let paid = 0
+    for (let n = 1; at + n / rate < RUN_SECONDS; n++) {
+      const age = n / rate
+      if (age < openAt) continue
+      const phase = currentPhase(state)
+      const healthiest = exposedWeakPoints(state).reduce((a, b) => (weakPointHp(state, b.id) > weakPointHp(state, a.id) ? b : a))
+      const worn = wornHarm(healthiest.worn, RUN_SECONDS - at - age)
+      const next = applyHit(state, healthiest.id, tires(phase, secondAt) * worn)
+      paid += hitScore(state, next, healthiest.id, worn)
+      state = next
+      if (isDefeated(state)) return { fellAt: at + age, paid }
+      if (currentPhase(state) !== phase) {
+        openAt = age + SNAKE.emergeS
+        secondAt ??= age
+      }
+    }
+    return { fellAt: null, paid }
+  }
+  const asBefore: BossSpec = { ...MEDUSA, weakPoints: MEDUSA.weakPoints.map((w) => ({ ...w, worn: undefined })) }
+
+  it('falls to one hit a second from 56 s, a second or more before the end, and got away before', () => {
+    const { fellAt, paid } = fight(MEDUSA, 1)
+    expect(fellAt).toBeGreaterThanOrEqual(56)
+    expect(fellAt).toBeLessThanOrEqual(RUN_SECONDS - 1)
+    expect(paid).toBeLessThanOrEqual(bossMaxScore(MEDUSA))
+    expect(fight(asBefore, 1, () => 1).fellAt).toBeNull()
+  })
+
+  it('falls to every rate between one and three hits a second', () => {
+    for (let rate = 1; rate <= 3; rate += 0.1) expect(fight(MEDUSA, rate).fellAt, `${rate.toFixed(1)} a second`).not.toBeNull()
+  })
+
+  it('is as it was with three hits a second', () => {
+    expect(fight(MEDUSA, 3)).toEqual(fight(asBefore, 3, () => 1))
+  })
+
+  it("tires only her side and stare snakes, never the crown's", () => {
+    expect([0, 1, 2, 3].map((phase) => snakeHarm(phase, MEDUSA_TIRES.afterS + 0.1))).toEqual([3, 3, 3, 1])
+    expect([snakeHarm(0, null), snakeHarm(1, 7.2)]).toEqual([1, 1])
   })
 })
