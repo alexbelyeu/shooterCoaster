@@ -9,7 +9,6 @@ import { FLICKER_PROBE, probesEvery } from './flicker.mjs'
 const CELL = 6
 const COLS = FLICKER_PROBE.width / CELL
 const ROWS = FLICKER_PROBE.height / CELL
-const STEP_S = 0.2
 /** Each cell is its median over this many seconds either side, so a flash or a passing enemy doesn't end a stretch. */
 const MEDIAN_S = 1
 /** Two frames are the same picture under this difference (1 - correlation, so a change of exposure alone is none). */
@@ -52,11 +51,11 @@ function difference(a, b) {
 }
 
 /**
- * The run's pictures, ready to compare.
+ * The run's pictures, ready to compare: every probe, as one in two read up to 1.4 s longer or shorter by which one came first (#3378).
  * @param {{ t: number, luma: string }[]} probes `__SC_TEST__.sceneLuma()` in time order ('' before the first draw)
  */
 export function pictures(probes) {
-  const frames = probesEvery(probes, STEP_S).map((p) => ({ t: p.t, cells: cells(p.luma) }))
+  const frames = probesEvery(probes, 0).map((p) => ({ t: p.t, cells: cells(p.luma) }))
   return frames.map(({ t, cells: own }) => {
     const near = frames.filter((f) => Math.abs(f.t - t) <= MEDIAN_S + 1e-3)
     return { t, picture: normalised(own.map((_, i) => median(near.map((f) => f.cells[i])))) }
