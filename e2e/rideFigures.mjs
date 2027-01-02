@@ -1,5 +1,6 @@
 /** The ride figures an upright phone is judged on (#2288), the same for the nightly's phone report and the review's desktop / phone table. */
 import { devices } from 'playwright'
+import { coverCell } from '../scripts/creatureCover.mjs'
 
 /** The phone with the game full screen, as an installed app has it. */
 export const PHONE_SIZE = '390x844'
@@ -38,6 +39,7 @@ const REVIEW_COLUMNS = [
   ['same picture', (r) => stillCell(r.still.ride), (r) => stillSeconds(r.still.ride)],
   ['in the fight', (r) => stillCell(r.still.fight), (r) => stillSeconds(r.still.fight)],
   ['fight with ≤1 target', (r) => (r.still.fightThinShare === null ? 'no fight' : percent(r.still.fightThinShare)), (r) => r.still.fightThinShare],
+  ['one enemy covers', (r) => coverCell(r.cover), (r) => r.cover.enemies.largest?.share ?? 0],
   ['golden target', (r) => (r.golden ? `${r.golden.total.toFixed(1)} s` : 'not out'), (r) => (r.golden ? -r.golden.total : Infinity)],
   ['champion', (r) => championCell(r.champion), (r) => r.champion && (r.champion.beatenAfter === null ? 1 + r.champion.left : 0)],
 ]
@@ -66,8 +68,8 @@ function worstCells(runs, cell, badness) {
 /**
  * A row a level, or a row a seed for each level when the rows have a `seed`; a cell holds each of its `runs`' figure, ` / ` between, `-` for a run not made.
  * Where a level has several rows, `*` marks the worst of each figure among them, each place in a cell on its own (#3153).
- * A run: `pacingMetrics`' figures with its `challenge`, `bossAim` (null when the boss never fought), `chainLosses` and, from a review, `still` (`stillMetrics`), `thin` (`thinMetrics`), `golden` (`goldenSight`), `champion` (`championFight`) and, below the default rate, `ending` (`rideEnding`).
- * @param {{ level: string, seed?: number, runs: ({ noTargetShare: number, longestGapSeconds: number, challenge: { killShare: number }, bossAim: { mostlyCentral: number, windows: object[] } | null, chainLosses: object[], still?: { ride: { seconds: number } | null, fight: { seconds: number } | null, fightThinShare: number | null }, thin?: { shareBeforeBoss: number | null }, golden?: { total: number } | null, champion?: { beatenAfter: number | null, left: number } | null, ending?: { emptySeconds: number, boss: string, bossFramed: boolean, chainsLost: number } | null } | null)[] }[]} rows
+ * A run: `pacingMetrics`' figures with its `challenge`, `bossAim` (null when the boss never fought), `chainLosses` and, from a review, `still` (`stillMetrics`), `thin` (`thinMetrics`), `cover` (`coverMetrics`), `golden` (`goldenSight`), `champion` (`championFight`) and, below the default rate, `ending` (`rideEnding`).
+ * @param {{ level: string, seed?: number, runs: ({ noTargetShare: number, longestGapSeconds: number, challenge: { killShare: number }, bossAim: { mostlyCentral: number, windows: object[] } | null, chainLosses: object[], still?: { ride: { seconds: number } | null, fight: { seconds: number } | null, fightThinShare: number | null }, thin?: { shareBeforeBoss: number | null }, cover?: { enemies: { largest: { type: string, share: number } | null } }, golden?: { total: number } | null, champion?: { beatenAfter: number | null, left: number } | null, ending?: { emptySeconds: number, boss: string, bossFramed: boolean, chainsLost: number } | null } | null)[] }[]} rows
  */
 export function figuresTable(rows) {
   const measured = (figure) => rows.some(({ runs }) => runs.some((r) => r?.[figure]))

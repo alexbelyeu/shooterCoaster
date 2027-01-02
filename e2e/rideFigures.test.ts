@@ -23,6 +23,7 @@ describe('figuresTable', () => {
     chainLosses: [{}, {}],
     still: { ride: { seconds: 12 }, fight: fought ? { seconds: 6.42 } : null, fightThinShare: fought ? 0.51 : null },
     thin: { shareBeforeBoss: 0.27 },
+    cover: { enemies: { largest: fought ? { type: 'toucan', share: 0.5 } : null } },
     golden: { total: 3.44 },
     champion: { beatenAfter: 6.2, left: 0 },
   })
@@ -33,9 +34,9 @@ describe('figuresTable', () => {
       { level: 'level10', runs: [run(0, 0), null] },
     ])
     expect(table.split('\n')).toEqual([
-      'level    nothing shootable  longest gap    killed     central boss windows  chain losses  ≤1 target before the boss  same picture     in the fight  fight with ≤1 target  golden target  champion',
-      'level1   4% / 35%           1.2 s / 9.0 s  92% / 92%  9 of 11 / no fight    2 / 2         27% / 27%                  12.0 s / 12.0 s  6.4 s / none  51% / no fight        3.4 s / 3.4 s  beaten / beaten',
-      'level10  0% / -             0.0 s / -      92% / -    9 of 11 / -           2 / -         27% / -                    12.0 s / -       6.4 s / -     51% / -               3.4 s / -      beaten / -',
+      'level    nothing shootable  longest gap    killed     central boss windows  chain losses  ≤1 target before the boss  same picture     in the fight  fight with ≤1 target  one enemy covers        golden target  champion',
+      'level1   4% / 35%           1.2 s / 9.0 s  92% / 92%  9 of 11 / no fight    2 / 2         27% / 27%                  12.0 s / 12.0 s  6.4 s / none  51% / no fight        50% toucan / under 10%  3.4 s / 3.4 s  beaten / beaten',
+      'level10  0% / -             0.0 s / -      92% / -    9 of 11 / -           2 / -         27% / -                    12.0 s / -       6.4 s / -     51% / -               50% toucan / -          3.4 s / -      beaten / -',
     ])
   })
 
