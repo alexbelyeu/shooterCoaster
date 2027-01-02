@@ -32,7 +32,7 @@ export const level9: LevelConfig = {
   // wind in Vs and spirals, swooping, alternating with storm puffs (#1173) in rings and lines, drifting and dodging,
   // ahead of the rider, then the Kite Fortress (#1755) rising out of the cloud sea ahead of the finale's run home. Both
   // enemies get away unscored soon after the rider sees them (`KITE_FLEE`, `PUFF_FLEE`), so a wave holds the view
-  // ~4 s: one comes every 3 s (#1176; the weights sum to the 45 s span, so each is the seconds to the next), the last
+  // ~4 s: one comes about every 3 s (#1176; the weights sum to the 45 s span, so each is the seconds to the next), the last
   // at 33 s for the helix down. 160 come before the boss, the most the pacing test allows (four a second).
   // Thunderheads (#1401): from the second puff wave on, a `merge` wave's puffs drift together in threes into thunderheads
   // (the first puff wave introduces the puff alone, before its gust). Each is only two thunderheads' six, which
@@ -46,9 +46,10 @@ export const level9: LevelConfig = {
       // On the look, or an upright phone has shot all it sees of them by 1.6 s (#3388).
       { ...kitesAhead(9, 700, 0, 75), waveLabel: 'Kite Raiders!', weight: 2 },
       { type: 'stormPuff', count: 5, waveLabel: 'Storm Puffs!', formation: 'ring', formationSpread: 3, weight: 3 },
-      { type: 'kiteRaider', count: 5, waveLabel: 'The Squadron!', formation: 'v', formationSpread: 2.5, weight: 4 },
-      // Closer than the others: a phone saw two of the ten it had then, and nothing before the spiral (#2772).
-      { type: 'stormPuff', count: 6, formation: 'line', formationSpread: 2.4, weight: 3, merge: true },
+      { type: 'kiteRaider', count: 5, waveLabel: 'The Squadron!', formation: 'v', formationSpread: 2.5, weight: 6 },
+      // Closer than the others: a phone saw two of the ten it had then, and nothing before the spiral (#2772). At 11 s, so the crest's
+      // kites fit the triangle budget at 10 s and these fill the view over the drop (#3402).
+      { type: 'stormPuff', count: 6, formation: 'line', formationSpread: 2.4, weight: 1, merge: true },
       { type: 'kiteRaider', count: 5, waveLabel: 'Round the Islands!', formation: 'spiral', formationSpread: 3.5, weight: 3 },
       { type: 'stormPuff', count: 6, waveLabel: 'Into the Storm!', formation: 'line', formationSpread: 3, weight: 3, merge: true },
       { type: 'kiteRaider', count: 5, formation: 'v', formationSpread: 2.5, weight: 3 },
@@ -67,17 +68,17 @@ export const level9: LevelConfig = {
     [[1], kitesAhead(1, 600, 0, 40)], [[1], kitesAhead(4, 900, 450, 75)], [[2], kitesAhead(1, 600, 0, 40)],
     [[2], kitesAhead(3, 900, 450, 75)], [[3], kitesAhead(4, 700, 0, 150)], [[4], kitesAhead(2, 700, 0, 225)],
     [[5], kitesAhead(1, 700, 0, 75)], [[7], kitesAhead(1, 700, 0, 75)], [[8], kitesAhead(4, 700, 0, 75)],
-    [[8], kitesAhead(1, 600, 0, 40)], [[11], kitesAhead(2, 450, 0, 100)], [[12], kitesAhead(3, 250, -60, 200, 0.8)],
-    [[11], kitesAhead(1, 600, 0, 40)], [[11], kitesAhead(2, 700, 200, 75)], [[11], kitesAhead(3, 900, 0, -150)],
+    [[8], kitesAhead(1, 600, 0, 40)], [[9], kitesAhead(2, 450, 0, 100)], [[10], kitesAhead(3, 250, -60, 200, 0.8)],
+    [[23], kitesAhead(1, 700, 0, 75)], [[9], kitesAhead(2, 700, 0, 75)], [[10], kitesAhead(3, 900, 0, 75)],
     // Down the drop into the cloud deck, then on the run west to the weathercock: both ran dry on an upright screen (#3242), and for a
     // beginner, whose car is in the drop a second sooner: the high row is over its foot, the one wide left round the turn west (#3275).
     [[13], kitesAhead(2, 250, 0, -350, 0.8)], [[13], kitesAhead(1, 600, 0, -200, 0.8)], [[14], kitesAhead(2, 600, 0, -200, 0.8)],
     [[14], kitesAhead(3, 900, -300, 300, 1.2)], [[16], kitesAhead(3, 450, -600, 200, 1.2)], [[17], kitesAhead(2, 600, 0, 40)],
     [[18], kitesAhead(3)],
-    [[19], kitesAhead(2, 700, 0, 75)], [[20], kitesAhead(2)], [[22], kitesAhead(1)], [[23], kitesAhead(2, 700, 0, -75)],
+    [[19], kitesAhead(2, 700, 0, 75)], [[20], kitesAhead(2)], [[20], kitesAhead(1, 700, 0, 150)], [[23], kitesAhead(2, 700, 0, -75)],
     [[25], kitesAhead(3, 700, 0, 75)], [[27], kitesAhead(3, 700, 0, 75)], [[28], kitesAhead(2, 700, 0, 75)],
     [[28], kitesAhead(1, 700, 0, 150)], [[29], kitesAhead(1, 700, 0, 150)], [[30], kitesAhead(2, 700, 0, 75)],
-    [[31], kitesAhead(1, 700, 200, 75)],
+    [[31], kitesAhead(1, 900, 0, 150)],
     // An upright phone's view down the helix to the Fortress (#2694), the first two off the look, where the helix turns to. The far
     // kite at 36 s outlasts the near ones, for a phone's 38.3 s (#3307).
     [[35], kitesAhead(2, 500, -300, 0)], [[36], kitesAhead(2, 500, 0, 150)], [[36], kitesAhead(1, 900, 0, 75)], [[37], kitesAhead(3)],
