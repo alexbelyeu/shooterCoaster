@@ -58,7 +58,8 @@ describe.each([['level6', 700], ['level10', 1500]] as const)('%s: inside the hal
 
 describe('level10: the plunge down the shaft (#3052)', () => {
   const { level, table, groundFn, bounds, rideFor, trackScale } = world(shippedLevels().find((l) => l.id === 'level10')!)
-  const plunge = level.enemies.filter((w) => w.spawnDelay === 5 || w.spawnDelay === 6)
+  // The lone bats for a fast shot (#3369) come on top of it.
+  const plunge = level.enemies.filter((w) => w.count > 1 && (w.spawnDelay === 5 || w.spawnDelay === 6))
   const profile = rideProfile(table, rideModel(level.track, table), RUN_SECONDS)
   const tenths = Array.from({ length: 12 }, (_, i) => 80 + i)
 
