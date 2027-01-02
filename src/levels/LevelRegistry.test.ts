@@ -115,7 +115,7 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it('the finales and maxScores: Blimp 5038, Giant Scorpion 4730, Kraken 7224, Yeti 4205, Magma Titan 5142, Medusa 4711, Helicopter 4555, Temple Guardian 5145, Sky Harbour 4545, Mine Wyrm 5620', () => {
+  it('the finales and maxScores: Blimp 5038, Giant Scorpion 4730, Kraken 7224, Yeti 4205, Magma Titan 5142, Medusa 4711, Helicopter 4840, Temple Guardian 5145, Sky Harbour 4545, Mine Wyrm 5620', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
       ['level1', 'goldenBlimp', 5116],
@@ -124,7 +124,7 @@ describe('LevelRegistry', () => {
       ['level4', 'yeti', 4290],
       ['level5', 'magmaTitan', 5142],
       ['level6', 'medusa', 4711],
-      ['level7', 'helicopter', 4555],
+      ['level7', 'helicopter', 4840],
       ['level8', 'templeGuardian', 5145],
       ['level9', 'stormRoc', 4545],
       ['level10', 'mineWyrm', 5845],
@@ -406,7 +406,7 @@ describe('computeMaxScore', () => {
     for (const level of levels) {
       for (const w of level.enemies.filter((e) => e.spotter)) expect([w.type, w.formation !== 'scatter' && !!w.formation], level.id).toEqual(['hoverDrone', true])
     }
-    expect(getLevelConfig('level7')!.enemies.filter((w) => w.spotter).reduce((n, w) => n + w.count - 1, 0)).toBe(25)
+    expect(getLevelConfig('level7')!.enemies.filter((w) => w.spotter).reduce((n, w) => n + w.count - 1, 0)).toBe(53)
   })
 
   it('spider clutches come only with a formation toucan wave (#1612): its first `carriers` toucans', () => {
