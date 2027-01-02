@@ -1,0 +1,1 @@
+- `src/entities/bosses/BossBase.tsx`: a hit can land before the boss's first frame callback, so its shared `frame` starts with `harm: 1`; `bossFirstFrame.test.ts` mounts it in R3F with no WebGL and no frames and hits it.
