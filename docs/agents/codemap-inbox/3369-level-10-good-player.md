@@ -1,0 +1,2 @@
+- `src/levels/configs/level10.ts`: tuned for four hits a second too (#3369): 40 lone bats (`loneBat` on the look, `railBat` over the rails) from 1 to 33 s, paid for from the rings. Those not `echoing` hang lit in the dark and pay no "Echo!", which keeps the score in place.
+- `src/levels/configs/level10.ts`: a near bat at 22 to 24 s takes a beginner's shots at the bat matriarch (`--hits 1`, seed 1337), and she leaves (#3369). More bats at 4 to 6 s leave the plunge's unshot; they circle and bunch at 45 to 49 s, over the pacing step's p90 (limit 2).
