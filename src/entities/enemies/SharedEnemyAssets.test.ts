@@ -62,6 +62,12 @@ describe('crow model', () => {
     expect(down).toBeLessThan(180)
     expect(birdWingPose(Math.PI, pose).y).toBeGreaterThan(0.2)
   })
+
+  it('folds the hand back along the arm when tucked, whatever the beat', () => {
+    const tucked = birdWingPose(0, new THREE.Vector2(), 1)
+    expect(Math.abs(Math.abs(tucked.y) - Math.PI)).toBeLessThan(0.5)
+    expect(birdWingPose(2, new THREE.Vector2(), 1).distanceTo(tucked)).toBeLessThan(1e-9)
+  })
 })
 
 describe('merged enemy parts', () => {

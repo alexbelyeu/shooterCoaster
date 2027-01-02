@@ -168,11 +168,20 @@ const CROW_WING_FLAP = /* glsl */ `
 }
 `
 
-/** Wing angles (arm, hand; radians, + = down): a quick downstroke, and the hand lagging so the wrist bends. */
-export function birdWingPose(phase: number, out: THREE.Vector2): THREE.Vector2 {
+/** Wings tucked in as it passes the car (#3401): the arm up, the hand folded back down against it. */
+const TUCKED = new THREE.Vector2(-1.3, 2.8)
+
+/** Wing angles (arm, hand; radians, + = down): a quick downstroke, and the hand lagging so the wrist bends; `tuck` (0..1) folds them. */
+export function birdWingPose(phase: number, out: THREE.Vector2, tuck = 0): THREE.Vector2 {
   const p = phase + 0.5 * Math.sin(phase)
-  return out.set(0.05 + 0.6 * Math.sin(p), 0.5 * Math.sin(p - 0.9))
+  return out.set(0.05 + 0.6 * Math.sin(p), 0.5 * Math.sin(p - 0.9)).lerp(TUCKED, tuck)
 }
+
+/**
+ * The largest a full-size bird is drawn, never hit, a unit ahead of a square 90-degree view, as a share of its size (#3401):
+ * with its wings tucked as it gets there, no bird covers over a tenth of the picture. The turntable's close camera lifts it.
+ */
+export const BIRD_NEAR = { room: 0.0074 }
 
 /** Flaps `material`'s bird wings (crow, toucan and skua) by `flap`; every material built the same way shares one program. */
 const withCrowWings = <T extends THREE.Material>(material: T, flap: { value: THREE.Vector2 }): T =>
@@ -279,18 +288,6 @@ export const TOUCAN_GEO = mergePainted([
   featherPlate(CROW_TAIL, 0.18, () => TOUCAN_BODY, TOUCAN_BODY).rotateX(0.1).translate(0, 0.15, -2.2),
 ].map((g) => wingTagged(g, 0)).concat(birdWing(1), birdWing(-1)))
 
-// Eyes: a sky-blue skin patch round a dark pupil and a glint; unlit, like the crow's.
-export const TOUCAN_EYES_GEO = mergePainted([1, -1].flatMap((side) => {
-  const eye = new THREE.Vector3(side * 1.3, 0.55, 4.3)
-  const on = (dir: [number, number, number], r: number): [number, number, number] =>
-    eye.clone().addScaledVector(new THREE.Vector3(side * dir[0], dir[1], dir[2]).normalize(), r).toArray()
-  return [
-    painted(new THREE.SphereGeometry(0.5, 8, 5), new THREE.Color('#6fd0ff').multiplyScalar(1.3), eye.toArray(), [0, 0, 0], [0.6, 1, 1]),
-    painted(new THREE.SphereGeometry(0.22, 5, 3), '#050406', on([1, 0.1, 0.3], 0.26)),
-    painted(new THREE.SphereGeometry(0.09, 4, 2), new THREE.Color(3, 3, 3), on([0.8, 0.6, 0.4], 0.36)),
-  ]
-}))
-
 // ── Skua: a stocky brown gull on the crow's shoulders, with pointed hands and a pale flash on each ─
 // Brief: docs/art/ENEMIES.md (#1060). The crow's flap and program; its own outlines, so it is not a recoloured crow.
 
@@ -348,18 +345,6 @@ export const SKUA_GEO = mergePainted([
     painted(new THREE.ConeGeometry(0.3, 1.3, 4), SKUA_BILL, [side * 0.6, -1.5, -1.5], [-Math.PI / 2, 0, 0])),
   featherPlate(SKUA_TAIL, 0.2, (_x, z) => skuaTop(0.4 - z / 4), SKUA_BODY).rotateX(0.08).translate(0, 0.2, -2.2),
 ].map((g) => wingTagged(g, 0)).concat(birdWing(1, SKUA_WING), birdWing(-1, SKUA_WING)))
-
-// Eyes: a pale ring round a dark pupil, so they read on the brown; unlit, like the crow's.
-export const SKUA_EYES_GEO = mergePainted([1, -1].flatMap((side) => {
-  const eye = new THREE.Vector3(side * 1.25, 0.45, 4.6)
-  const on = (dir: [number, number, number], r: number): [number, number, number] =>
-    eye.clone().addScaledVector(new THREE.Vector3(side * dir[0], dir[1], dir[2]).normalize(), r).toArray()
-  return [
-    painted(new THREE.SphereGeometry(0.4, 6, 4), new THREE.Color('#d9c7a2').multiplyScalar(1.2), eye.toArray(), [0, 0, 0], [0.6, 1, 1]),
-    painted(new THREE.SphereGeometry(0.24, 5, 3), '#050406', on([1, 0.1, 0.3], 0.2)),
-    painted(new THREE.SphereGeometry(0.08, 4, 2), new THREE.Color(3, 3, 3), on([0.8, 0.6, 0.4], 0.32)),
-  ]
-}))
 
 /** The crow's hit flinch: wings snapped up (arm, hand; radians, + = down). */
 export const CROW_FLINCH_POSE = new THREE.Vector2(-1.15, -0.5)
