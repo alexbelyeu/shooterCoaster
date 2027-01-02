@@ -159,7 +159,7 @@ export const YETI: BossSpec = {
 
 /**
  * The Magma Titan and the Helicopter wear out too (#3365), so a hit a second beats each at ~57 s: what is left of the first
- * phase from 51 s, the crown or the hub from 55 s. Three hits a second have beaten both by 54 s.
+ * phase from 51 s, the crown or the hub from 55 s. The ride review's three hits a second have beaten both by 54 s; the pacing step's slower player meets the Titan's.
  */
 const FIRST_PHASE_WORN = { lastS: 9, harm: 4 } as const
 const LAST_PHASE_WORN = { lastS: 5, harm: 6 } as const
