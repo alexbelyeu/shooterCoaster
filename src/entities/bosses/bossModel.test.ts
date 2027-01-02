@@ -230,7 +230,7 @@ describe('a boss whose parts wear out (#3358)', () => {
     boss: MAGMA_TITAN,
     level: 'level5',
     order: ['heart', 'vent-l', 'vent-r', 'crown'],
-    shut: (id, age, standing) => titanShut(id, age, standing('heart')),
+    shut: (id, age, standing) => titanShut(id, age, standing('heart'), standing('vent-l') || standing('vent-r')),
   }
   const HELI: Fight = { boss: HELICOPTER, level: 'level7', order: ['searchlight', 'tail-rotor', 'hub'] }
 

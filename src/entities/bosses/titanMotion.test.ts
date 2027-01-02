@@ -44,12 +44,14 @@ describe('Magma Titan phases', () => {
     for (let t = first; t < first + 2 * period; t += 0.05) {
       const open = inWindow(TITAN_BEAT, t)
       const parted = open && (t - first) % period >= poundS
-      expect(titanShut('heart', t, true)).toBe(!open)
-      expect(titanShut('vent-l', t, true)).toBe(parted)
-      expect(titanShut('vent-r', t, true)).toBe(parted)
+      expect(titanShut('heart', t, true, true)).toBe(!open)
+      expect(titanShut('vent-l', t, true, true)).toBe(parted)
+      expect(titanShut('vent-r', t, true, true)).toBe(parted)
+      // Both vents out, the heart stays bared between beats (#3367).
+      expect(titanShut('heart', t, true, false)).toBe(false)
       // Its heart out, the vents stay open.
-      expect(titanShut('vent-l', t, false)).toBe(false)
-      expect(titanShut('crown', t, false)).toBe(false)
+      expect(titanShut('vent-l', t, false, true)).toBe(false)
+      expect(titanShut('crown', t, false, false)).toBe(false)
     }
   })
 
