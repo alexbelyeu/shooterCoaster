@@ -137,7 +137,8 @@ export function brashReach(fall: number, t: number): number {
   return BRASH_SPEED * Math.max(0, t - CALVED[fall])
 }
 
-/** How far the aurora has come down onto the water after the last fall: 0 up in the sky, 1 down. It waits for the floes to go under, so the dark sea is a picture of its own (#2727). */
+/** How far the aurora has come down onto the water after the last fall: 0 up in the sky, 1 down. It waits for the floes to go under, so the dark sea is a picture of its own (#2727);
+ * not when the Yeti boards before his second fall: the sea has been dark for a while by then, one picture for 6 s of a fast player's fight (#3407). */
 export function auroraDown(t: number): number {
-  return smoothstep((t - CALVED[2] - 2.2) / 1.2)
+  return smoothstep((t - CALVED[2] - (CALVED[1] === CALVED[2] ? 0.2 : 2.2)) / 1.2)
 }
