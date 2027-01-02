@@ -2,7 +2,7 @@ import { createElement } from 'react'
 import { act, createRoot, extend } from '@react-three/fiber'
 import { Group, PerspectiveCamera, type WebGLRenderer } from 'three'
 import { expect, it, vi } from 'vitest'
-import { getCollisionTargets } from '@/combat/CollisionManager'
+import { getCollisionTargets, processHit } from '@/combat/CollisionManager'
 import { useGameStore } from '@/store/useGameStore'
 import BossBase from './BossBase'
 import type { BossSpec } from './bossModel'
@@ -37,8 +37,7 @@ async function mountUnframed() {
 
 it('takes one hit point for a hit before its first frame, and the score stays a number', async () => {
   const { root, move } = await mountUnframed()
-  const target = getCollisionTargets().find((t) => t.id === 'boss:b:eye')
-  await act(async () => target?.onHit?.())
+  await act(async () => getCollisionTargets().forEach((t) => processHit(t)))
 
   expect(move).not.toHaveBeenCalled()
   const { boss, score } = useGameStore.getState()
