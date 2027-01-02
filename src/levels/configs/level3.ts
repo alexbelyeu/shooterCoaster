@@ -94,19 +94,21 @@ export const level3: LevelConfig = {
       // shoot, so what it misses dives (`SEA_DIVE`) and a clean run is a skill (#1186). A jelly takes three shots (Charge the
       // Jelly, #1374), so the lines are fewer than before it (lift lines of 7, fish lines of 12) and the bloom's jellies are
       // spread 8: what the rider leaves charging stays on screen, and more put four in one aim circle (`challenge` bunching).
-      // Jelly lines of three, each jelly worth 24 (a line pays what a line of four did, `scoreBand.ts`), and fish lines
+      // Jelly lines of two or three, each jelly worth 24 (a line pays what a line of four did, `scoreBand.ts`), and fish lines
       // spread 5 (#2171): at 3 hits a second the rider pops a jelly a second, so lines of five dived unshot and a line's
       // far end never came into view (the 21 Dec review: 47 of 107 hit, 46%, the lowest level).
       // The first jelly column comes before the sharks (24 s): an upright phone sees little of a line (#2618).
       // Through the arch and the corkscrew (27-38 s) jellies hang by the rails ahead, the middle of the view whichever way up the car
       // is, and fish and single jellies close it along the look (33-36 s): more jellies
       // left charging then draw the shots the Kraken needs before its eye leaves the view (~52 s).
+      // At 4 hits a second the gaps show (#3364): the second column comes at 1 s, as the first is shot, and the sharks come one wave a
+      // second (10-16 s), threes in the middle: nothing was up from 16.4 s to 18 s.
       // Fish with the first jellies, out in front of the station: a jelly pops on its third shot or just under a second after its last (#3070), so the ride's first shot would pop nothing at once (#2297).
-      { ...jellyColumn(-34), weight: 0.01, waveLabel: 'Into the Deep!' }, { ...flyingFish(4, 1.99), ...over(450, 0, 0, 2) }, jellyColumn(34), jellyColumn(-34), jellyColumn(34),
+      { ...jellyColumn(-34), weight: 0.01, waveLabel: 'Into the Deep!' }, { ...flyingFish(4, 1.3), ...over(450, 0, 0, 2) }, { ...jellyColumn(34), weight: 2.69 }, jellyColumn(-34), jellyColumn(34),
       jellyfishLine(2, 7), jellyfishLine(3, 7, -1, 1),
-      shoal(5, 1, 1.5, 'Sharks!'), shoal(4, -1), shoal(4), shoal(3, -1), shoal(4), shoal(4, -1), FISH_SHOAL,
-      jellyfishLine(3, 8, 1, 1.5, 'Jellyfish Bloom!'), jellyfishLine(3, 8, 1, 1.5), SURFERS, flyingFish(5, 2),
-      jellyfishLine(3, 8, 1, 1), { ...jellyColumn(40, 450, 10, 3, 4), weight: 1 }, shoal(3, 1, 2), { ...ROLL_JELLIES, weight: 1 }, shoal(4),
+      shoal(4, 1, 1.5, 'Sharks!'), shoal(4, -1), shoal(3), shoal(3, -1, 0.7), shoal(3, 1, 0.8), shoal(3), shoal(4, -1), FISH_SHOAL,
+      jellyfishLine(2, 8, 1, 1.5, 'Jellyfish Bloom!'), jellyfishLine(2, 8, 1, 1.5), SURFERS, flyingFish(3, 2),
+      jellyfishLine(2, 8, 1, 1), { ...jellyColumn(40, 450, 10, 3, 4), weight: 1 }, shoal(3, 1, 2), { ...ROLL_JELLIES, weight: 1 }, shoal(4),
       { ...jellyColumn(-40, 300, 10, 3, 4), weight: 2.7 }, { ...ROLL_JELLIES, weight: 1.3 }, { ...flyingFish(4, 14.5), ...ROLL_FISH },
     ],
     boss: 'kraken',
@@ -114,7 +116,9 @@ export const level3: LevelConfig = {
     // A pair over the sea, one in his grip as the car goes under (nothing was in view there till his eye came round, #2514), one under
     // the sea below the rails, where the rider looks from 47 s, and one beside his eye as the car climbs out. The 35 s fish
     // are listed last so the fight's waves keep their seeded slots.
-  }), [[8, 33, 34, 35], JELLY_AHEAD], [[36], fishAhead(3)], [[41], jellyColumn(50, 400, 10, 2, 4)], [[43], jellyInGrip(2, 0, 10)], [[45], jellyColumn(35, 280, -44, 2, 1)], [[47], jellyInGrip(1, 40, 40)], [[35], fishAhead(3)]),
+    // From 17 s single jellies by the rails and two fish on the look, out of the bloom's lines: a good player had nothing as the
+    // champion fell (20.2 s) and again past the Rogue Wave (22.9 s) (#3364).
+  }), [[8, 33, 34, 35], JELLY_AHEAD], [[17, 18, 22], jellyColumn(40, 300, 10, 1, 4)], [[21], fishAhead(2)], [[36], fishAhead(3)], [[41], jellyColumn(50, 400, 10, 2, 4)], [[43], jellyInGrip(2, 0, 10)], [[45], jellyColumn(35, 280, -44, 2, 1)], [[47], jellyInGrip(1, 40, 40)], [[35], fishAhead(3)]),
   champion: true,
   starThresholds: STAR_SHARES,
   environment: { hasWater: true },
