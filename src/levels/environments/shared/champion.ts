@@ -47,6 +47,8 @@ export interface Champion {
   /** Level seconds it becomes a target, and for how long. */
   from: number
   seconds: number
+  /** Seconds it takes to go down or leave, `CHAMPION_EXIT` if it doesn't say. */
+  exit?: number
   /** World units ahead of the rider, and over his line of sight. */
   ahead: number
   up: number
@@ -74,11 +76,11 @@ const SMOOTH = 8
 const CLEARANCE = 120
 
 /** The level seconds it is on screen, from its arrival to the end of its exit: no other sight, nor the golden target, may fall in it. */
-export const championWindow = ({ from, seconds }: Pick<Champion, 'from' | 'seconds'>): readonly [number, number] =>
-  [from - CHAMPION_ENTER, from + seconds + CHAMPION_EXIT]
+export const championWindow = ({ from, seconds, exit = CHAMPION_EXIT }: Pick<Champion, 'from' | 'seconds' | 'exit'>): readonly [number, number] =>
+  [from - CHAMPION_ENTER, from + seconds + exit]
 
 /** A fight's rules, pure: which hits count, when it falls and when it leaves. */
-export function createFight(champion: Pick<Champion, 'targets' | 'seconds' | 'tempo' | 'open'>) {
+export function createFight(champion: Pick<Champion, 'targets' | 'seconds' | 'exit' | 'tempo' | 'open'>) {
   const hp = champion.targets.map((t) => t.hits)
   const total = hp.reduce((n, h) => n + h, 0)
   const state: ChampionState = { age: -CHAMPION_ENTER, left: 1, phase: -CHAMPION_ENTER, jolt: 0, out: hp.map(() => -1), end: -1, fall: 0, away: 1, beaten: false }
@@ -102,10 +104,10 @@ export function createFight(champion: Pick<Champion, 'targets' | 'seconds' | 'te
 
 /** Where the champion rides from its arrival to its exit, a point a `PATH_STEP`: ahead of the rider's look, clear of the ground. */
 export function championPath(
-  { from, seconds, ahead, up, clear = CLEARANCE }: Pick<Champion, 'from' | 'seconds' | 'ahead' | 'up' | 'clear'>,
+  { from, seconds, exit = CHAMPION_EXIT, ahead, up, clear = CLEARANCE }: Pick<Champion, 'from' | 'seconds' | 'exit' | 'ahead' | 'up' | 'clear'>,
   table: ArcTable, profile: Float64Array, trackScale: number, ground: HeightFunction,
 ): THREE.Vector3[] {
-  const count = Math.ceil((CHAMPION_ENTER + seconds + CHAMPION_EXIT) / PATH_STEP) + 2
+  const count = Math.ceil((CHAMPION_ENTER + seconds + exit) / PATH_STEP) + 2
   const raw = Array.from({ length: count + 2 * SMOOTH }, (_, k) => {
     const ridden = riddenAt(profile, from - CHAMPION_ENTER + (k - SMOOTH) * PATH_STEP) % table.length
     const { eye, dir } = trackView(table, indexAhead(table, 0, ridden), trackScale)

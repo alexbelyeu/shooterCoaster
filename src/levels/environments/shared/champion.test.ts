@@ -175,7 +175,7 @@ describe('champions (#2648)', () => {
       fight.tick(0)
       champion.pose(body, fight.state)
       expect(new THREE.Box3().setFromObject(body).getSize(new THREE.Vector3()).y / champion.ahead).toBeGreaterThan(200 / 290)
-      for (let age = -CHAMPION_ENTER; age < seconds + CHAMPION_EXIT; age += 0.1) {
+      for (let age = -CHAMPION_ENTER; age < seconds + (champion.exit ?? CHAMPION_EXIT); age += 0.1) {
         fight.tick(age)
         champion.pose(body, fight.state)
         body.traverse((o) => expect([...o.position.toArray(), o.rotation.z, o.scale.x].every(Number.isFinite)).toBe(true))
@@ -205,6 +205,22 @@ describe('champions (#2648)', () => {
       face.set(0, 0, 1).transformDirection(body.matrixWorld)
       expect(THREE.MathUtils.radToDeg(face.angleTo(eye.sub(body.getWorldPosition(new THREE.Vector3())))), `${age.toFixed(1)} s in`).toBeLessThan(40)
     }
+  })
+
+  it('has the stone frog dangle in front of a fast player, and hauls him straight off a slow one (#3370)', () => {
+    const heightAfter = (fellAt: number, seconds: number) => {
+      const body = new THREE.Group()
+      for (const g of jungle.build()) body.add(new THREE.Mesh(g))
+      const fight = createFight(jungle)
+      fight.tick(fellAt)
+      for (let n = 0; n < jungle.targets[0].hits; n++) fight.hit(0)
+      fight.tick(fellAt + seconds)
+      jungle.pose(body, fight.state)
+      return body.position.y
+    }
+    expect(heightAfter(1.7, 1.5)).toBeLessThan(0)
+    expect(heightAfter(1.7, jungle.exit!)).toBeGreaterThan(200)
+    expect(heightAfter(4.7, 1)).toBeGreaterThan(200)
   })
 
   it('is no target before it arrives, a shield while shut, and none once a target is out', () => {

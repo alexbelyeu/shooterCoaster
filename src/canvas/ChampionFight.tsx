@@ -83,7 +83,7 @@ export default function ChampionFight({ champion, track, speeds, trackParams, he
     const { state } = fight
     if (!a || !b || useGameStore.getState().phase !== 'playing') return
     const age = levelTime() - champion.from
-    if (age < -CHAMPION_ENTER || state.end > CHAMPION_EXIT) {
+    if (age < -CHAMPION_ENTER || state.end > (champion.exit ?? CHAMPION_EXIT)) {
       a.visible = false
       return
     }
