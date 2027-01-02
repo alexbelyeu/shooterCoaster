@@ -14,6 +14,11 @@ export function posterShown(): boolean {
   return poster() !== null
 }
 
+/** The poster still hides the canvas: it is up, and not fading. */
+export function posterCovers(): boolean {
+  return poster()?.classList.contains('is-leaving') === false
+}
+
 /** PLAY was pressed on the poster, before there was a title to take the press (index.html marks the plate, #3357). */
 export function posterPlayPressed(): boolean {
   return poster()?.querySelector('.poster-play[data-pressed]') != null
