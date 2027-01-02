@@ -68,7 +68,7 @@ const TOW_BALLOONS = onLook('balloon', 'line', 2, 2, 720, 0, -150)
  */
 const quick = (at: number, count: number, ahead: number, up = 40): [number[], PacedWave] => [[at], onLook('balloon', 'line', 1, count, ahead, 0, up)]
 const SPILL_SPARES = [quick(32, 1, 800), quick(37, 1, 800, 110), quick(17, 1, 700)]
-const QUICK_BALLOONS = [quick(2, 3, 1000, 100), quick(7, 1, 900), quick(37, 1, 800)]
+const QUICK_BALLOONS = [quick(2, 3, 1000, 50), quick(7, 1, 900), quick(37, 1, 800)]
 
 export const level1: LevelConfig = {
   id: 'level1',
