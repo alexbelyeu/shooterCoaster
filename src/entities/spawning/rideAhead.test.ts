@@ -22,10 +22,10 @@ describe('rideAheadOfWaves and tunnel waves (#1369)', () => {
     expect(rides[tunnel].seconds).toBe(0)
   })
 
-  it('leaves every other wave the window it has without the tunnel wave (the 13 s wave spreads over 13 to 15 s)', () => {
+  it('leaves every other wave the window it has without the tunnel wave (the 12 s wave spreads over 12 to 15 s)', () => {
     const seconds = (rs: typeof rides, waves: readonly EnemyWave[]) => waves.map((w) => rs[waves.indexOf(w)].seconds)
     expect(seconds(rides, level.enemies).filter((_, i) => !level.enemies[i].tunnel && !level.enemies[i].loop)).toEqual(seconds(withoutTunnel, spread))
-    const at13 = spread.findIndex((w) => w.spawnDelay === 13)
-    expect(withoutTunnel[at13].seconds).toBe(2)
+    const at12 = spread.findIndex((w) => w.spawnDelay === 12)
+    expect(withoutTunnel[at12].seconds).toBe(3)
   })
 })

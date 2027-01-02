@@ -88,14 +88,14 @@ Real players, W51 (`docs/marketing/metrics/2026-W51.md`): 5 visitors, 6 starts, 
 
 ## Known bugs and problems (ranked)
 
-1. **Production nightly** (#1203, `agent:prod-broken`): red every night from 23 to 31 Dec, on different steps. The 31 Dec run (production @
-   d252374f) finished all its parts for the first time and had three red checks: `mobile-level1`'s pause card (fixed by #3251), `race` and `wave` (#3250).
-   All three pass on `main` and are in the 1 Jan deploy (ab8c75d5), so the 1 Jan nightly is the next that can go green. M5 asks for three green nights running.
+1. **Production nightly** (#1203, `agent:prod-broken`): red every night from 23 December to 1 January, on different steps. The 1 Jan run
+   (production @ ab8c75d5) finished all its parts with one red check, `title`: a tap on PLAY over the loading poster did nothing. #3372 and #3380
+   fix it; both are in the 2 Jan deploy (114988550), and `title` passes on `main`, so the 2 Jan nightly is the next that can go green.
+   M5 asks for three green nights running.
    Why `level2`'s results reveal was slow on 29 Dec is still not known; a red run now lists when each step came.
 2. **Telemetry dead**: no errors or frame data from real players.
-3. **The JS budgets are full** (1 Jan, `main` @ cc6b9e04, bytes left): `world-gym` 0 (87 with #3315), `world-sky` 4, `world-jungle` 21, `world-mine` 75,
-   `world-city` 79, shared 99. #3312 merged with one byte free and turned `main` red by 2 (#3314): other chunks' hashed names move a gzip size by a few
-   bytes; #3316 makes the merge gate allow for it. A PR that adds code to these has to cut some. Raises are the Director's.
+3. **Two worlds have almost no JS room** (2 Jan, `main` @ 16ca4e81, bytes left): `world-gym` 30, `world-desert` 68. #3339 freed room elsewhere:
+   the other worlds have 229 to 622, shared about 400. A PR that adds code to the gym or the desert has to cut some. Raises are the Director's.
 
 ## Tech debt / architecture notes
 

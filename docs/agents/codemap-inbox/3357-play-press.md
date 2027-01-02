@@ -1,3 +1,0 @@
-- `src/app/rideAgain.ts`: `keepPlayPress` keeps a press of PLAY (or Skip the Dare) in sessionStorage until its ride starts; a title that mounts with one kept (`takePlayPress`), its page reloaded by `staleReload.ts`, starts that ride (`rideAgain.test.ts`, `reloadTapCheck` in the `chunkRetry` step, #3357).
-- `src/app/staleReload.ts`: `isReloading` is true from the reload's call until the page goes; `App.tsx` then leaves the kept press to the new page instead of starting a ride on the old one (#3357).
-- `src/app/poster.ts`: `posterPlayPressed` reads the `data-pressed` index.html's inline handler puts on the poster's PLAY; `TitleScreen.tsx` starts the ride as it mounts (`earlyTapCheck` in `e2e/steps/loading.mjs`, #3357).

@@ -1,5 +1,0 @@
-- `src/testing/e2eState.ts`: only the flag, the counters' empty objects and the writers' calls ship to players; what the counters start as and what the writers do is `src/testing/e2eDefaults.ts`, in the e2e hook's chunk, which fills both before React mounts (`e2eWriters`, `writer('…')`). A new counter's fields go in `e2eDefaults.ts`. Never `import *` from `e2eState`: Rollup then ships a table of its every export (#3328).
-- `src/audio/scrim/spareInstruments.ts`: the palette's instruments nothing in the game plays (`oboe`, `bassoon`, `rain`, `clave`, `guiro`, `tomhi`), loaded by `npm run audio:render` and the palette tests only. A score that uses one moves it back to `synth.ts`; `scores.test.ts` fails until it does (#3328).
-- `src/audio/scrim/lint.ts`: `MELODIC` and `lintInstruments` name an instrument the synth lacks; the compiler no longer checks a melodic one (#3328).
-- `src/testing/audioRender.ts`: `voicingOf` holds the original `jukebox` mix bus and the `raw` measuring chain; `createSynth` ships only the game's bus (#3328).
-- `src/testing/previewWorlds.ts`: `withPreviewWorlds`, the stand-in worlds `setExtraWorlds` adds to the level select (#3328).

@@ -1,3 +1,0 @@
-- `src/combat/slowMo.hot.ts`: the slow-mo envelopes and the frenzy's cooldown (`comboRuntime.hot.ts`) run at the run's pace, so a frenzy holds a Full Steam car back as many level seconds as a plain ride's and the waves and the boss meet it where they were laid (#3335, `slowMo.test.ts`).
-- `src/types/level.ts`: `GoldenTargetSpot.fast` is where the golden target stands on a faster ride (`LevelScene.tsx`), set on levels 1, 2, 4 and 7, where a phone had it for under 2.5 s from the plain spot (#3335).
-- `scripts/rideReview.mjs`: the default step is 0.1 s of level time at any pace, so 75 ms of the rider's under Full Steam; the golden target is timed in the rider's seconds (#3335).
