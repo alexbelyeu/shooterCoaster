@@ -3,8 +3,9 @@ import {
   applyHit, bossMaxScore, createBossState, currentPhase, exposedWeakPoints, forfeitWeakPoint, hitScore, hpFraction,
   BOSS_CALL, calledArrival, isDefeated, isExposed, maxHp, RIDE_ARRIVAL_GRACE_S, setRetracted, stageDue, weakPointHp, wornHarm, type BossSpec, type BossState,
 } from './bossModel'
-import { BLIMP_LAYOUT, BOSS_SPECS, GOLDEN_BLIMP, blimpHullRadius } from './bossSpecs'
+import { BLIMP_LAYOUT, BOSS_SPECS, GOLDEN_BLIMP, HELICOPTER, MAGMA_TITAN, blimpHullRadius } from './bossSpecs'
 import { PLOUGH_HARM } from './scorpionSinkhole'
+import { titanShut } from './titanMotion.hot'
 import { shippedLevel } from '@/levels/shippedLevels'
 import { RUN_SECONDS } from '@/levels/pacing'
 
@@ -212,18 +213,38 @@ describe('blimpHullRadius', () => {
 })
 
 describe('a boss whose parts wear out (#3358)', () => {
-  const at = shippedLevel('level1').boss!.at
-  const unworn: BossSpec = { ...GOLDEN_BLIMP, weakPoints: GOLDEN_BLIMP.weakPoints.map((w) => ({ ...w, worn: undefined })) }
-  // As the ride reviews' player shoots: the open hatch first, then the tail cell, the nose cell last.
-  const order = ['balloon-0', 'balloon-1', 'balloon-2', 'balloon-3', 'balloon-4', 'gondola', 'cell-0', 'cell-1']
+  /** A fight as the ride reviews' player shoots it: the first open part of `order`, and never one that is `shut` at that age. */
+  interface Fight {
+    boss: BossSpec
+    level: string
+    order: string[]
+    shut?: (id: string, age: number, standing: (part: string) => boolean) => boolean
+  }
+  // The open hatch first, then the tail cell, the nose cell last.
+  const BLIMP: Fight = {
+    boss: GOLDEN_BLIMP,
+    level: 'level1',
+    order: ['balloon-0', 'balloon-1', 'balloon-2', 'balloon-3', 'balloon-4', 'gondola', 'cell-0', 'cell-1'],
+  }
+  const TITAN: Fight = {
+    boss: MAGMA_TITAN,
+    level: 'level5',
+    order: ['heart', 'vent-l', 'vent-r', 'crown'],
+    shut: (id, age, standing) => titanShut(id, age, standing('heart')),
+  }
+  const HELI: Fight = { boss: HELICOPTER, level: 'level7', order: ['searchlight', 'tail-rotor', 'hub'] }
+
+  const unworn = (f: Fight): Fight => ({ ...f, boss: { ...f.boss, weakPoints: f.boss.weakPoints.map((w) => ({ ...w, worn: undefined })) } })
 
   /** Level second it falls to `rate` hits a second, all on it, from its arrival (null: it gets away), and what the fight paid. */
-  const fight = (boss: BossSpec, rate: number) => {
+  const fight = ({ boss, level, order, shut }: Fight, rate: number) => {
+    const at = shippedLevel(level).boss!.at
     let s = createBossState(boss)
     let paid = 0
     for (let n = 1; at + n / rate < RUN_SECONDS; n++) {
       const t = at + n / rate
-      const id = order.find((part) => isExposed(s, part))!
+      const id = order.find((part) => isExposed(s, part) && !shut?.(part, n / rate, (p) => weakPointHp(s, p) > 0))
+      if (!id) continue
       const worn = wornHarm(boss.weakPoints.find((w) => w.id === id)!.worn, Math.ceil(RUN_SECONDS - t))
       const next = applyHit(s, id, worn)
       paid += hitScore(s, next, id, worn)
@@ -239,16 +260,16 @@ describe('a boss whose parts wear out (#3358)', () => {
     expect(wornHarm(undefined, 0)).toBe(1)
   })
 
-  it('the Golden Blimp falls to a hit a second from 56 s, two seconds or more before the end, and pays a little less than in full', () => {
-    const { fellAt, paid } = fight(GOLDEN_BLIMP, 1)
+  it.each([BLIMP, TITAN, HELI])('$boss.name falls to a hit a second from 56 s, two seconds or more before the end, and pays a little less than in full', (f) => {
+    const { fellAt, paid } = fight(f, 1)
     expect(fellAt).toBeGreaterThanOrEqual(56)
     expect(fellAt).toBeLessThanOrEqual(RUN_SECONDS - 2)
-    expect(paid).toBeLessThan(bossMaxScore(GOLDEN_BLIMP))
-    expect(paid).toBeGreaterThan(0.8 * bossMaxScore(GOLDEN_BLIMP))
-    expect(fight(unworn, 1).fellAt).toBeNull()
+    expect(paid).toBeLessThan(bossMaxScore(f.boss))
+    expect(paid).toBeGreaterThan(0.8 * bossMaxScore(f.boss))
+    expect(fight(unworn(f), 1).fellAt).toBeNull()
   })
 
-  it('leaves his fight with three hits a second as it was', () => {
-    expect(fight(GOLDEN_BLIMP, 3)).toEqual(fight(unworn, 3))
+  it.each([BLIMP, TITAN, HELI])('leaves the fight of $boss.name with three hits a second as it was', (f) => {
+    expect(fight(f, 3)).toEqual(fight(unworn(f), 3))
   })
 })
