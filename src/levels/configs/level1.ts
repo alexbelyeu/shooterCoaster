@@ -68,7 +68,16 @@ const TOW_BALLOONS = onLook('balloon', 'line', 2, 2, 720, 0, -150)
  */
 const quick = (at: number, count: number, ahead: number, up = 40): [number[], PacedWave] => [[at], onLook('balloon', 'line', 1, count, ahead, 0, up)]
 const SPILL_SPARES = [quick(32, 1, 800), quick(37, 1, 800, 110), quick(17, 1, 700)]
-const QUICK_BALLOONS = [quick(2, 3, 1000, 50), quick(7, 1, 900), quick(37, 1, 800)]
+const QUICK_BALLOONS = [quick(2, 2, 1000, 50), quick(3, 1, 700, 50), quick(7, 1, 900), quick(37, 1, 1100, 60)]
+/**
+ * For the same player in the Blimp's fight (#3406), who is down to him alone as he swings out of sight and again before `TOW_BALLOONS`: one in
+ * view under him at 50 s, and two on the turn, before and after `FAR_TURN`'s.
+ */
+const QUICK_FIGHT: [number[], PacedWave][] = [
+  [[49], onLook('balloon', 'line', 2, 1, 720, 0, -150)],
+  [[42], FAR_TURN[0]],
+  [[43], onLook('balloon', 'ring', 0.6, 1, 500, 800, 90)],
+]
 
 export const level1: LevelConfig = {
   id: 'level1',
@@ -77,10 +86,10 @@ export const level1: LevelConfig = {
   nightDescription: 'Pop my fireworks',
   order: 1,
   biome: 'themePark',
-  // 156 balloons and 10 balloon animals (2228) + their 30 loose balloons and 10 bunches (640, `balloonSplit.ts`) + the
+  // 159 balloons and 10 balloon animals (2228) + their 30 loose balloons and 10 bunches (640, `balloonSplit.ts`) + the
   // Barker's Call's 468 (a fifth of the 180 balloons before the boss paid twice, `barkerCall.ts`) + the Golden Blimp's 5 golden balloons
-  // and reward (bossSpecs.ts) + the 25 prize balloons its crew lob and it spills (`BLIMP_PRIZE`) = 4436, + tricks = 4996, + the champion = 5116
-  maxScore: 156 * 13 + 10 * 20 + 30 * 13 + 10 * 25 + (180 * 13) / 5 + 5 * 65 + 400 + 25 * 15 + 16 * 35 + CHAMPION.score,
+  // and reward (bossSpecs.ts) + the 25 prize balloons its crew lob and it spills (`BLIMP_PRIZE`) = 4475, + tricks = 5035, + the champion = 5155
+  maxScore: 159 * 13 + 10 * 20 + 30 * 13 + 10 * 25 + (180 * 13) / 5 + 5 * 65 + 400 + 25 * 15 + 16 * 35 + CHAMPION.score,
   message: 'Well, that was easy...',
   nextLevel: 'level2',
   // The ride kit's classic (#863, `parkTrack.ts`): a station launch, a lift hill, camelbacks, past the Ferris wheel.
@@ -116,7 +125,7 @@ export const level1: LevelConfig = {
       { type: 'balloon', count: 5, spill: true, weight: 14 },
     ],
     boss: 'goldenBlimp',
-  }), ...SPILL_SPARES, railRings([19, 26]), railRings([32], 4), CLIMB_BALLOON, railRings([33, 35, 36]), [[TUNNEL_BALLOONS_AT], { type: 'balloon', count: 8, tunnel: true }], [[LOOP_UP_AT], { type: 'balloon', count: 8, waveLabel: 'Loop the Loop!', loop: 'up' }], [[LOOP_DOWN_AT], { type: 'balloon', count: 8, loop: 'down' }], [[LOOP_OUT_AT], { type: 'balloon', count: 8, loop: 'out' }], CLIMB_BALLOON, [[FAR_TURN_AT], FAR_TURN[0]], [[FAR_TURN_AT], FAR_TURN[1]], [[TURN_BALLOONS_AT], TURN_BALLOONS[0]], [[TURN_BALLOONS_AT], TURN_BALLOONS[1]], [[TOW_BALLOONS_AT], TOW_BALLOONS], [[CREST_AT], spares(2)], [[PICNIC_AT], spares(4)], [[SECOND_LIFT_AT], spares(2)], ...QUICK_BALLOONS),
+  }), ...SPILL_SPARES, railRings([19, 26]), railRings([32], 4), CLIMB_BALLOON, railRings([33, 35, 36]), [[TUNNEL_BALLOONS_AT], { type: 'balloon', count: 8, tunnel: true }], [[LOOP_UP_AT], { type: 'balloon', count: 8, waveLabel: 'Loop the Loop!', loop: 'up' }], [[LOOP_DOWN_AT], { type: 'balloon', count: 8, loop: 'down' }], [[LOOP_OUT_AT], { type: 'balloon', count: 8, loop: 'out' }], CLIMB_BALLOON, [[FAR_TURN_AT], FAR_TURN[0]], [[FAR_TURN_AT], FAR_TURN[1]], [[TURN_BALLOONS_AT], TURN_BALLOONS[0]], [[TURN_BALLOONS_AT], TURN_BALLOONS[1]], [[TOW_BALLOONS_AT], TOW_BALLOONS], ...QUICK_FIGHT, [[CREST_AT], spares(2)], [[PICNIC_AT], spares(4)], [[SECOND_LIFT_AT], spares(2)], ...QUICK_BALLOONS),
   starThresholds: STAR_SHARES,
   environment: { treeCount: 120 },
 }
