@@ -1,0 +1,7 @@
+Scratch tools for #3369, level 10. Never merge this folder. They hold absolute paths of the session that wrote them: replace them.
+Setup: build with `;(globalThis as any).__SC_TWEAK?.(LEVELS)` after LEVELS in src/levels/LevelRegistry.ts (never commit it) into <tools>/dist.
+fast.mjs  rideReview.mjs with every WebGL draw call stubbed out: a ride in ~20 s, with the same targets, kills and score to within a 0.1 s sample.
+go.mjs <level> <name> [--tweak f.js] [--hits 4] [--rides d99,p1337] [--waves] [--lines]  four rides at once, one line each, and where each wave is seen.
+scan.mjs  one unfired ride a seed with a lone enemy at every second and place; q.mjs <level> a-b: which of them a rider can shoot in that window.
+search.mjs <level> <seconds>  hill climb on real rides from spec-<level>.json.   clus.mjs  which enemies share one aim-assist circle.
+spec-level10-k1.json  every four-hits criterion close, 8 bunched seconds; spec-level10-k2.json  6 bunched seconds (the pacing gate takes 5).
