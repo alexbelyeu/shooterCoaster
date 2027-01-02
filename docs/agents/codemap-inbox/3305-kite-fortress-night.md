@@ -1,1 +1,0 @@
-- `src/entities/bosses/stormRocAssets.ts`: `rocAfterDark(night)`, called by the sky's `Features.tsx` beside the kites' key, lights the Kite Fortress from the car by night (`uKey` on `ROC_MAT` and `ROC_GEM_MAT`) and turns his lit gems' emissive deep cyan, so they show facets and brass instead of one clipped white; by day both keys are 0 (#3305).

@@ -1,1 +1,0 @@
-- `src/ui/screens/SettingsScreen.css`: every upright phone (under 760 px wide, any height; #3337 replaces #3327's 844 px limit) has Back in the top row beside the title; `.settings-card::after` ("More below") shows only while the card's last row is under the screen's foot, 60 px up over the sound button (smoke `mobile`, `phoneBackProblems`).

@@ -1,1 +1,0 @@
-- `eslint.config.js`: game code can't statically import the test-only modules (`testing/e2eDefaults`, `testing/previewWorlds`, `testing/audioRender`, `audio/scrim/spareInstruments`; type-only imports are fine); `TEST_ONLY_IMPORTERS` lists who may. Pinned by `scripts/eslint/restrictedImports.test.ts` (#3340).

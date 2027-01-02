@@ -77,3 +77,51 @@ Lobster is `pyftsubset` alone, the same way.
 **Context:** At one hit a second he had nothing to shoot for 4.8 s of his fight on a desktop, up to 1.6 s at a time: glyphs shut for each whole slam (#1059), a slow rise, a tree over his chest. The frog champion took one hit of seven, because birds and creepers' knots were nearer.
 **Decision:** His glyphs shut for the 0.35 s his fists come down, and stay open through his last bank's slam; his heart opens 0.4 of the way into the lunge; he rises in 0.75 s. Creepers four and five come at 28.95 and 30.9 s, not 30.9 and 33.3 s, which leaves the champion the shots after the jump.
 **Consequences:** A player at one hit a second can now beat him (57.9 s). The default player's fight ends within 0.3 s of before. The ravine's landing has no creeper.
+
+## 2027-01-01 — Full Steam's slow-mo runs at the ride's pace (builder, #3335)
+
+**Context:** A slow-mo holds the car back while level time runs on. Timed on real seconds, each frenzy held a Full Steam car back a third more level seconds than a plain ride's, and the cooldown let frenzies come sooner in the level. By 26 s the car on level 8 was 0.6 s behind the plain ride, which opened its gaps.
+**Decision:** The slow-mo envelopes and the frenzy's cooldown run at the run's pace, so a frenzy lasts 1.1 s of the rider's time under Full Steam. The ride review steps 0.1 s of level time at any pace. The Hidden Gold keeps its 2.5 s of the rider's own time, and has a second spot (`GoldenTargetSpot.fast`) where the plain one can't give that.
+**Consequences:** A wave placed for the plain ride needs no second placement for Full Steam. Reviews of Full Steam from before this stepped 0.133 s of level time and don't compare.
+
+## 2027-01-01 — A boss's parts can wear out in the run's last seconds (Builder, #3358)
+
+**Context:** A player at one hit a second left the Golden Blimp with 35% of his health. Fewer hit points would have cut a good player's fight short.
+**Decision:** `WeakPointSpec.worn`: in the last seconds of the run a hit takes several hit points of that part. The clock alone decides, so it is the same for everyone; the seconds are set per part, after a player at three hits a second is done with it. A worn hit pays as one hit point, not for all it takes: paid in full, a beginner's win came to 1.41x `maxScore`, over the second star (1.4x).
+**Consequences:** Other bosses switch it on in `bossSpecs.ts`. Each needs its own seconds, measured at one and three hits a second with `npm run review`. A late win scores a little under `bossMaxScore`.
+
+## 2027-01-01 — A slow rider's last hits count for more on bosses 2, 4, 9 and 10 (Builder, #3359)
+
+**Context:** At one hit a second the Giant Scorpion, the Yeti and the Mine Wyrm got away with one to three hits left, and the Kite Fortress's bar emptied as the run ended. Fewer hits on their parts would shorten the fight of a player at three a second as well.
+**Decision:** Each boss's own numbers make a shot take more off it at a point only a slow fight reaches: the Scorpion's second sinkhole (`holeHarm`), a Yeti who boarded with a fist given up (`chestHarm`), 9.5 s into the Wyrm's Coil (`COIL_TIRES`), 13.5 s into the Fortress's fight (`ROC_TIRES`).
+**Consequences:** A beginner beats each at about 57 s; a player at three hits a second never sees it. Lowering `bossSpecs.ts` hits instead would change both. Not a shared rule: #3358 decides whether one is worth having.
+
+## 2027-01-01 — The Boss Rush and Grand Tour tickets have pictures of their own, shut or open (builder, #3363)
+
+**Context:** #2249 left both tickets on the drawn postcard because neither is a single world. Under ten rendered worlds they showed the same drawing and looked unfinished.
+**Decision:** The Boss Rush shows the Magma Titan, the Grand Tour all ten worlds' pictures on one sheet. Both show while the ticket is still shut, unlike a boarded world: they are what the stars are for, and the Daily Run's ticket already shows worlds not open yet. They load only when scrolled to and aren't in `keepStills`: the tablet and desktop walls hide a ticket's picture, so saving them ahead would be ~48 KB for nothing. The service worker keeps each one as it is shown.
+**Consequences:** `tour.webp` is made from the other files in `public/worlds/`, so a re-shot or new world needs `npm run stills -- --only <id>,tour`.
+
+## 2027-01-01 — The Magma Titan and the Helicopter wear out in the last seconds (Builder, #3365)
+
+**Context:** At one hit a second they got away with 14% and 17% of their health left.
+**Decision:** #3358's `worn` rule, not a harm curve of each boss's own (#3359): the last phase from 55 s, when three hits a second have been done for a second or more, and the first phase from 51 s, for a player slower still.
+**Consequences:** A beginner beats both at about 57 s. The ride review at three hits a second is unchanged; the pacing step, which shoots slower, beats the Titan at 56 s, not 58 s. On level 5 that win lifts the ride reviews' beginner over the second star (1.43-2.0x `maxScore` on nine rides); the one-star band of #3358 does not hold there, and the star shares are left as they are.
+
+## 2027-01-01 — A slow rider's snakes break in one hit (Builder, #3366)
+
+**Context:** At one hit a second the Medusa got away with a quarter of her health. The worn-out rule (#3358) alone did not do it: a player at three hits a second is on her second snakes until 51 s and her stare until 54 s, and on a desktop the ride turns off her from about 57 s.
+**Decision:** If her first four snakes took more than 7.5 s, a hit breaks any side or stare snake left (`MEDUSA_TIRES`). Her crown snake only wears out by the clock, from 56 s. Her side and stare snakes wear out late too, for riders between one and three hits a second.
+**Consequences:** A beginner beats her at about 57 s and sees her stare for two or three seconds. A player at three hits a second gets the same hits as before.
+
+## 2027-01-02 — The Magma Titan's heart stays bared once his vents are out (Builder, #3367)
+
+**Context:** A player at four hits a second shot both vents by 46.7 s and then had nothing to shoot for most of three seconds: the heart's last hit waited for the next beat.
+**Decision:** With both vents out the chest no longer shuts. His hit points and the beat are unchanged. Level 5's thin seconds are filled by moving targets, not by raising the cap of 4 enemies a second: golems and imps the plain hid became embers on the rider's look.
+**Consequences:** A good player reaches the surge up to two seconds sooner; a player at three hits a second beats him within a second of before, and a beginner as before. Level 5's `maxScore` goes from 5440 to 5142, and the server's limits are regenerated.
+
+## 2027-01-02 — The same-picture figure reads every probe (Builder, #3378)
+
+**Context:** `scripts/stillPicture.mjs` compared every second 0.1 s probe. Flashes and shots alias with that: one level 8 ride read 4.8 s from one starting step and 3.4 s from the next, either side of the 4.5 s limit issues are written against.
+**Decision:** It reads every probe. The threshold (0.35), the cells and the 1 s median are unchanged.
+**Consequences:** The figure no longer depends on the starting step. It is not simply lower: of ten level 8 rides some read shorter (4.8 to 4.3 s) and some longer (3.4 to 4.7 s), and two slow-player rides went over 4.5 s, which the stone frog's late leap fixes. Other levels' figures can move the same way; no gate reads them.

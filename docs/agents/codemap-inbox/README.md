@@ -15,5 +15,8 @@ under 600 characters (the fold cuts a longer one, and `scripts/codemapLines.test
 - `src/levels/environments/biomes/antarctica/standing.ts`: the Floe's standing waves.
 ```
 
+A file at the repo's root (`eslint.config.js`) has no area in the map: open the line with the test or script that
+pins it instead. `scripts/codemapLines.test.ts` fails on a line the fold can't take.
+
 Reading the code map: `node scripts/codemap.mjs <path or word>` (it reads this inbox too, which holds
 up to a day of facts not folded yet). The Maintainer folds with `node scripts/codemap.mjs --fold`.

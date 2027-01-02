@@ -1,3 +1,0 @@
-- `src/levels/configs/level3.ts`: one `JELLY_AHEAD` at 8 s hangs on the look over the first crest, where an upright phone sees neither jelly line (one jelly fewer in the 7 s line, `maxScore` unchanged) (#3334).
-- `src/levels/configs/level4.ts`: `CREST_LAST_SKUA` (9 s) is what a sideways phone has at 11 s, while the ice cave's mouth hides the skuas past it; `LATE_YETI_SKUA` comes again at 50 s for a beginner still in the Yeti's fight (#3334).
-- `src/levels/configs/level9.ts`: single kites at 50, 54 and 57 s hang 180 ahead, above the Kite Fortress's core and nearer than its beams, which hide every kite farther off once the Fortress fills the view (at 350 ahead a beam hid them too) (#3334).
