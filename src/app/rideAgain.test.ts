@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { useGameStore } from '@/store/useGameStore'
-import { keepPlayPress, reloadIntoRide, startLeftRide, takePlayPress } from './rideAgain'
+import { keepPlayPress, onPlayPress, playPressWaiting, reloadIntoRide, startLeftRide, takePlayPress } from './rideAgain'
 
 const reload = vi.fn()
 
@@ -44,4 +44,26 @@ it('keeps a press of PLAY over a reload, and gives it back once (#3357)', () => 
   keepPlayPress('skipDare')
   expect(takePlayPress()).toBe('skipDare')
   expect(takePlayPress()).toBeNull()
+})
+
+it('knows a press of PLAY is waiting, on the poster or kept, without taking it (#3377)', () => {
+  let pressed: object | null = null
+  vi.stubGlobal('document', { getElementById: () => ({ querySelector: () => pressed }) })
+  expect(playPressWaiting()).toBe(false)
+  pressed = {}
+  expect(playPressWaiting()).toBe(true)
+  pressed = null
+  keepPlayPress('play')
+  expect(playPressWaiting()).toBe(true)
+  expect(takePlayPress()).toBe('play')
+  expect(playPressWaiting()).toBe(false)
+})
+
+it('tells its listeners as PLAY is pressed, until they unsubscribe (#3377)', () => {
+  const heard = vi.fn()
+  const stop = onPlayPress(heard)
+  keepPlayPress('play')
+  stop()
+  keepPlayPress('play')
+  expect(heard).toHaveBeenCalledTimes(1)
 })

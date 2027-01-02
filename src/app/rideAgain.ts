@@ -4,6 +4,7 @@
  * so Try again and Reload start from a new page: the run is left in sessionStorage and `main.tsx` starts it again.
  */
 import { getLevelConfig } from '@/levels/LevelRegistry'
+import { posterPlayPressed } from '@/app/poster'
 import { isInRun } from '@/store/startPhase'
 import { useGameStore, type StartRunOptions } from '@/store/useGameStore'
 
@@ -13,12 +14,31 @@ const PRESS_KEY = 'shootercoaster-play-pressed'
 /** The title's two ways into a ride: PLAY, and past a shared link's dare. */
 export type PlayPress = 'play' | 'skipDare'
 
+const pressListeners = new Set<() => void>()
+
+/** Calls `listener` as PLAY is pressed on the title; returns the unsubscribe. */
+export function onPlayPress(listener: () => void): () => void {
+  pressListeners.add(listener)
+  return () => void pressListeners.delete(listener)
+}
+
 /** Kept until the ride has started: a failed chunk can reload the title under the press (`staleReload.ts`, #3357). */
 export function keepPlayPress(press: PlayPress): void {
   try {
     window.sessionStorage.setItem(PRESS_KEY, press)
   } catch {
     // No storage: staleReload doesn't reload without it either.
+  }
+  for (const listener of pressListeners) listener()
+}
+
+/** PLAY has been pressed and its ride has not started yet (#3377). */
+export function playPressWaiting(): boolean {
+  if (posterPlayPressed()) return true
+  try {
+    return window.sessionStorage.getItem(PRESS_KEY) !== null
+  } catch {
+    return false
   }
 }
 
