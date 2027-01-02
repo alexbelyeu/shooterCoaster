@@ -14,7 +14,7 @@ export const nightSight: NightSight = {
   visits: [
     { from: 6.4, at: 11, side: 0, up: 120 },
     { from: 19.1, at: 21.5, side: -50, up: 90 },
-    { from: 29.5, at: 33.4, side: 0, up: 110 },
+    { from: 30.4, at: 34.6, side: -100, up: 0 },
   ],
   radius: 34,
   // Its tail trails up the slope behind it, pale gold thinning to blue.
@@ -30,7 +30,8 @@ export const nightSight: NightSight = {
     const fall = 260 * (k - 0.5)
     mesh.position.set(fall * Math.tan(SLANT), -fall, 0)
   },
-  blast: { reach: 0.6, targets: 5 },
+  // Two: at five it left the rider nothing to shoot at 10, 20 and 31 s (#3404).
+  blast: { reach: 0.6, targets: 2 },
   sound: 'zap',
   call: () => sfx().starChime(0),
   burst: { ...GOLDEN_TARGET_DEATH_STYLE, scale: 3 },

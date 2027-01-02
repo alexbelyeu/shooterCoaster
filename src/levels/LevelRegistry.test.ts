@@ -127,7 +127,7 @@ describe('LevelRegistry', () => {
       ['level7', 'helicopter', 4790],
       ['level8', 'templeGuardian', 5145],
       ['level9', 'stormRoc', 4545],
-      ['level10', 'mineWyrm', 5845],
+      ['level10', 'mineWyrm', 5675],
     ])
     // 145 balloons, and 10 balloon animals' 30 loose ones, a fifth of them called; nine more in the Blimp's fight, after the calls (#3120, #3240, #3303, #3406); the animals and their bunches (#1608).
     expect(getLevelConfig('level1')!.maxScore).toBe(180 * 13 * 1.2 + 9 * 13 + 10 * (20 + 25) + bossMaxScore(BOSS_SPECS.goldenBlimp) + BLIMP_PRIZE.count * BLIMP_PRIZE.score + TRICKS_PER_RUN * TRICK_POINTS + CHAMPION.score)
@@ -148,8 +148,8 @@ describe('LevelRegistry', () => {
       // of the lull before it (#2259) by the boss.
       const delays = level.enemies.filter((w) => spreadsAlongRide(w) && !inFight(level, w) && !inLull(level, w)).map((w) => w.spawnDelay ?? 0)
       expect(level.enemies[0].spawnDelay).toBe(0)
-      // Level 1's rings over the rails (#2466), level 2's crows to the boss (#2509), level 4's cave skuas (#2727, #3149) and the one in the ridge's dip (#3201), level 5's embers on an upright phone's look (#3175), level 7's lead of Street Sweep (#2736) and its four rings before the lull (#3095), level 8's temple extras (#2690), the five over the rails in the temple cut and the two before the bridge (#3266) and the four ahead of The Flock (#3019) and level 10's five over the first turn (#2776) and six over the lift (#2906), and levels 2 and 8's lone birds over the rails (#3369) come after the paced waves in the list, between them in time.
-      const paced = delays.slice(0, delays.length - ({ level1: 5, level2: 5, level3: 3, level4: 5, level5: 12, level7: 6, level8: 30, level10: 2 }[level.id] ?? 0))
+      // Level 1's rings over the rails (#2466), level 2's crows to the boss (#2509), level 4's cave skuas (#2727, #3149) and the one in the ridge's dip (#3201), level 5's embers on an upright phone's look (#3175), level 7's lead of Street Sweep (#2736) and its four rings before the lull (#3095), level 8's temple extras (#2690), the five over the rails in the temple cut and the two before the bridge (#3266) and the four ahead of The Flock (#3019) and level 10's five over the first turn (#2776) and six over the lift (#2906), and levels 2, 8 and 10's lone ones over the rails (#3369), come after the paced waves in the list, between them in time.
+      const paced = delays.slice(0, delays.length - ({ level1: 5, level2: 5, level3: 3, level4: 5, level5: 12, level7: 6, level8: 30, level10: 21 }[level.id] ?? 0))
       expect([...paced].sort((a, b) => a - b)).toEqual(paced)
       const finaleAt = level.boss ? level.boss.at : delays[delays.length - 1]
       const waves = level.boss ? delays : delays.slice(0, -1)
@@ -226,7 +226,7 @@ describe('LevelRegistry', () => {
   })
 
   it('the lake crossing always has a flock coming, each in the middle of the view, and the colony is its biggest (#2469)', () => {
-    const lake = getLevelConfig('level10')!.enemies.filter((w) => w.type === 'bat' && !w.releasedBy && w.spawnDelay! >= 20 && w.spawnDelay! < 37)
+    const lake = getLevelConfig('level10')!.enemies.filter((w) => w.type === 'bat' && !w.releasedBy && w.count > 1 && w.spawnDelay! >= 20 && w.spawnDelay! < 37)
     const at = lake.map((w) => w.spawnDelay!)
     expect(Math.max(...at.slice(1).map((s, i) => s - at[i]))).toBeLessThanOrEqual(3)
     // A narrow screen draws a wave in across the track only (`narrowView.ts`), so what is above or below its view stays there.
@@ -369,14 +369,14 @@ describe('computeMaxScore', () => {
     expect(computeMaxScore([{ type: 'bat', count: 8, echo: true }])).toBe(8 * (SCORE_VALUES.bat + ECHO_KILL.score))
     const dark = levels.flatMap((l) => l.enemies.filter((w) => w.echo).map((w) => `${l.id} ${w.type} ${w.count}`))
     expect(dark).toEqual([
-      'level10 bat 6', 'level10 bat 6', 'level10 bat 6', 'level10 bat 5', 'level10 bat 6', 'level10 bat 8',
-      ...[7, 5, 4, 4, 8, 7, 5, 4, 4, 4, 4, 4, 5, 4, 4, 4, 5].map((n) => `level10 bat ${n}`),
+      ...[4, 4, 4, 3, 4, 4, 4, 3, 2, 4, 6, 5, 5, 4, 4, 4, 4, 4, 4, 3, 3, 3, 5].map((n) => `level10 bat ${n}`),
+      ...new Array(12).fill('level10 bat 1'), // the lone ones for a fast shot (#3369)
     ])
     // Its pings come from the `echo` mechanic (biomes/mine/mechanics/echo.ts): every level with a wave in the dark mounts it.
     expect(levels.filter((l) => l.mechanics?.echo).map((l) => l.id)).toEqual(levels.filter((l) => l.enemies.some((w) => w.echo)).map((l) => l.id))
   })
 
-  it('flags exactly the bat waves that have flown in inside a dark section, so maxScore counts every Echo! the ride can pay', () => {
+  it('flags exactly the flocks that have flown in inside a dark section, so maxScore counts every Echo! the ride can pay; a lone bat may hang lit there (#3369)', () => {
     for (const level of shippedLevels().filter((l) => l.enemies.some((w) => w.echo))) {
       const table = buildArcTable(createTrackCurve(level.track))
       const plan = rideModel(level.track, table).plan!
@@ -384,6 +384,7 @@ describe('computeMaxScore', () => {
       for (const wave of level.enemies.filter((w) => w.type === 'bat' && !w.route && !w.roost)) {
         const t = tAtLoopDistance(table, planDistance(plan, (wave.spawnDelay ?? 0) + ENTRY_SECONDS_MAX))
         const inDark = dark.some((d) => t >= d.from && t <= d.to)
+        if (inDark && wave.count === 1) continue
         expect(!!wave.echo, `${level.id} ${wave.waveLabel ?? ''} bat wave at ${wave.spawnDelay} s (track ${t.toFixed(3)})`).toBe(inDark)
       }
     }

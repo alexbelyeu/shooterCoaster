@@ -1,0 +1,1 @@
+- `src/levels/scoring.ts`: holds `FULL_CHARGE` (the shots that pop a charging jelly), not `jellyCharge.ts`, so the e2e hook reads it without that module: imported by the hook, `jellyCharge.ts` landed in the shared JS instead of the ocean's chunk (#3369).

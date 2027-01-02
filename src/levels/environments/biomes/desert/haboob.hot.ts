@@ -29,8 +29,8 @@ const WALL_GONE = [0.2, 1.2] as const
 /** The dusk blends in over these seconds after `insideAt`, inside the storm's held fog (it fades from 5.5 s). */
 const DUSK_IN = [4, 6.4] as const
 
-/** Sheet lightning over the old town by night, `from` s after `insideAt`: an upright phone had one picture for five seconds there (#3180). */
-export const LIGHTNING = { x: 0, y: 900, z: 2700, radius: 4000, from: 5.6, life: 2.8, rise: 0.6, fall: 0.8 } as const
+/** Sheet lightning over the old town by night, `from` s after `insideAt`: an upright phone had one picture for five seconds there (#3180). It comes again every `every` s to the end of the run, as one picture held for six from 23 s and in the boss's fight (#3404). */
+export const LIGHTNING = { x: 0, y: 900, z: 2700, radius: 4000, from: 5.6, life: 2.8, rise: 0.6, fall: 0.8, every: 6 } as const
 
 const smooth = (a: number, b: number, x: number) => smoothstep((x - a) / (b - a))
 
@@ -60,7 +60,8 @@ export function duskBlend(insideAt: number, t: number): number {
 }
 
 export function lightningLevel(insideAt: number, t: number): number {
-  return sheetLevel(LIGHTNING, t - insideAt)
+  const { from, every } = LIGHTNING
+  return sheetLevel(LIGHTNING, from + ((t - insideAt - from) % every))
 }
 
 /** How much of the sun's flare the storm hides at level second `t`: the wall while it stands, its dust inside, half in the dusk. */

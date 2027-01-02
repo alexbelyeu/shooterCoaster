@@ -1,0 +1,3 @@
+- `src/levels/environments/biomes/desert/haboob.hot.ts`: the night's sheet lightning comes again every `LIGHTNING.every` (6 s) from 19.6 s to the end of the run, so no picture holds from 23 to 29 s or in the Giant Scorpion's furrow (#3404, `haboob.hot.test.ts`).
+- `src/levels/environments/biomes/desert/nightSight.ts`: a shot-down star takes two crows, not five: with five the Night Ride had nothing to shoot at 10, 20 and 31 s that the day had. The third comes at 30.4 s (#3404).
+- `src/levels/configs/level2.ts`: the lone crow of 9 s hangs beside the lift's crest (`over(400, 150, 200, 1)`): one on the rider's look there is below the frame as the car tips over at 11 s, however far off it starts (#3404).

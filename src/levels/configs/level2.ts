@@ -90,10 +90,11 @@ export const level2: LevelConfig = {
     ],
     boss: 'giantScorpion',
     bossAt: 34,
-  }), [[3], crowsAhead(2, 190, 500, 130)], [[4, 5], crowsAhead(1, 190, 500, 130)], [[7], crowsAhead(1)], [[17, 19], crowsAhead(2)], [[21], crowsAhead(2, 150, 900)], [[12], crowsAhead(2, 0, 800)], [[13], crowsAhead(2, 0, 500)], [[27], crowsAhead(2, -75, 900, 300)], [[24], crowsAhead(1, 200, 700)], [[26], crowsAhead(1, 0, 700)], [[38], crowsAhead(2)], [[42], crowsAhead(3)], [[44], crowV(3, 3)], [[45], crowsAhead(2)], [[47], crowV(2, 3)], [[49, 51, 54, 56], crowsAhead(2)], [[31], crowsAhead(1, 0, 1000)], [[30], crowsAhead(2, 400, 1300)], [[30], crowV(2, 5)], [[31], crowV(2, 5)], [[31], crowsAhead(2, 400, 1000)], [[38, 39], crowsAhead(3, 250, 1300)], [[37], crowsAhead(3, 450, 700, 300)], [[46], crowsAhead(2, 250, 1300)],
+  }), [[3], crowsAhead(2, 190, 500, 130)], [[4, 5], crowsAhead(1, 190, 500, 130)], [[7], crowsAhead(1)], [[17, 19], crowsAhead(2)], [[21], crowsAhead(2, 150, 900)], [[12], crowsAhead(2, 0, 800)], [[13], crowsAhead(2, 0, 500)], [[27], crowsAhead(2, -75, 900, 300)], [[24], crowsAhead(1, 200, 700)], [[26], crowsAhead(1, 0, 700)], [[38], crowsAhead(2)], [[42], crowsAhead(3)], [[44], crowV(3, 3)], [[45], crowsAhead(2)], [[47], crowV(2, 3)], [[49, 51, 54, 56], crowsAhead(2)], [[31], crowsAhead(1, 0, 1000)], [[30], crowsAhead(2, 400, 1300)], [[30], crowV(2, 5)], [[31], crowV(2, 5)], [[31], crowsAhead(2, 400, 1000)], [[38, 39], crowsAhead(3, 250, 1300)], [[37], crowsAhead(3, 450, 700, 300)], [[46], crowsAhead(1, 250, 1300)], [[46], crowsAhead(1)],
     // For four hits a second (#3369), paid for with the Vs and rings. Those of 23 and 24 s hang far off: a slow rider's shots at the sun scarab went to nearer ones, and it left.
+    // The one at 9 s hangs beside the crest: one on the look there is left below the frame as the car tips over (11 s). Of the pair at 46 s one is near, for a phone at 47 s (#3404).
     [[11, 13, 16, 19, 20, 21, 23], loneCrow(250, 0, 0)], [[32], loneCrow(500, 130, 190)], [[1, 3, 18, 30], loneCrow(700, 200, 0)], [[17, 18, 23, 24, 29], loneCrow(700, 0, 150)],
-    [[2, 11, 16], loneCrow(500, 0, -75)], [[1, 3, 19, 21, 27], loneCrow(900, -200, 100)], [[8, 22, 23, 26, 27, 30], loneCrow(900, 300, -75)],
+    [[2, 16], loneCrow(500, 0, -75)], [[9], { type: 'crow', count: 1, formation: 'column', ...over(400, 150, 200, 1) }], [[1, 3, 19, 21, 27], loneCrow(900, -200, 100)], [[8, 22, 23, 26, 27, 30], loneCrow(900, 300, -75)],
     [[1, 16, 21], { type: 'crow', count: 1, formation: 'column', ...over(300, 0, 40, 1) }]),
   champion: true,
   starThresholds: STAR_SHARES,
