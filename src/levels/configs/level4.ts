@@ -23,8 +23,8 @@ const YETI_LEAD_SKUA = onLook('skua', 'ring', 1, 1, 1300, 0, 250)
 const YETI_SKUAS: PacedWave = skuas({ count: 2, ...over(1500, 0, 250, 3) })
 /** Once those are shot, before the clingers land (#3243), and as a beginner's last clinger goes (#3334). */
 const LATE_YETI_SKUA = onLook('skua', 'ring', 1, 1, 1100, 0, 260)
-/** Farther off than any of its stands: a player who shoots the nearest thing takes the Yeti first, so these are always a second target and cost its fight no shot (#3407). */
-const FAR_YETI_SKUAS = onLook('skua', 'ring', 1.5, 2, 1600, 0, 280)
+/** Farther off than any of its stands: a player who shoots the nearest thing takes the Yeti first, so these are always a second target and cost its fight no shot; wide, or they bunch with `LATE_YETI_SKUA` (#3407). */
+const FAR_YETI_SKUAS = onLook('skua', 'ring', 2.5, 2, 1600, 0, 280)
 /** Over its shoulder at 55-57 s, where a beginner, who has not beaten it, had only its chest to shoot (#3301). */
 const LAST_YETI_SKUAS = onLook('skua', 'ring', 1.5, 2, 800, 0, 260)
 
