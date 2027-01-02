@@ -67,8 +67,8 @@ export const level9: LevelConfig = {
     [[1], kitesAhead(1, 600, 0, 40)], [[1], kitesAhead(4, 900, 450, 75)], [[2], kitesAhead(1, 600, 0, 40)],
     [[2], kitesAhead(3, 900, 450, 75)], [[3], kitesAhead(4, 700, 0, 150)], [[4], kitesAhead(2, 700, 0, 225)],
     [[5], kitesAhead(1, 700, 0, 75)], [[7], kitesAhead(1, 700, 0, 75)], [[8], kitesAhead(4, 700, 0, 75)],
-    [[8], kitesAhead(1, 600, 0, 40)], [[9], kitesAhead(2, 450, 0, 100)], [[10], kitesAhead(3, 250, -60, 200, 0.8)],
-    [[10], kitesAhead(1, 600, 0, 40)], [[11], kitesAhead(2, 700, 200, 75)], [[11], kitesAhead(3, 900, 0, -150)],
+    [[8], kitesAhead(1, 600, 0, 40)], [[11], kitesAhead(2, 450, 0, 100)], [[12], kitesAhead(3, 250, -60, 200, 0.8)],
+    [[11], kitesAhead(1, 600, 0, 40)], [[11], kitesAhead(2, 700, 200, 75)], [[11], kitesAhead(3, 900, 0, -150)],
     // Down the drop into the cloud deck, then on the run west to the weathercock: both ran dry on an upright screen (#3242), and for a
     // beginner, whose car is in the drop a second sooner: the high row is over its foot, the one wide left round the turn west (#3275).
     [[13], kitesAhead(2, 250, 0, -350, 0.8)], [[13], kitesAhead(1, 600, 0, -200, 0.8)], [[14], kitesAhead(2, 600, 0, -200, 0.8)],
