@@ -38,7 +38,7 @@ const ABREAST = 135
  * the camera turns from it before it lands or a wall hides it, so the lanternflies hold those seconds; the row at 32 s hangs right, where the car turns next.
  * In the dark cave a row hangs low (`up` 1). The one at 26 s hangs over the champion's head, where neither he nor the Shield's walls hide it (#3274).
  * Before the Medusa the car turns left at ~50 degrees a second, so the rows from 36 to 39 s hang well left of the look for an upright
- * phone to turn onto them (#3209); the last at 39 s hangs further left still, in sight after the first, just before the Medusa (#3405). The rows before 42 s and the waves hold 160 pests together, the most the 4-a-second test allows:
+ * phone to turn onto them (#3209); The rows before 42 s and the waves hold 160 pests together, the most the 4-a-second test allows:
  * another number, or another order, re-rolls where the swarm and the fight's rows land.
  * The rows at 3 and 8 s hang to the sides they do so as not to cross a neighbour's in one aim-assist circle as the car turns: the
  * `pacing` smoke allows four there in 5 of the run's 59 seconds, and the lanternflies take 4 (#3398).
@@ -77,7 +77,6 @@ const HUNG_DUST = ([
   [37, 1, 900, -520, 160],
   [38, 3, 900, -400, 160],
   [39, 1, 900, -370, 160],
-  [39, 1, 900, -540, 160],
   [21, 2, 900, 0, 120, true],
 ] satisfies [at: number, count: number, ahead: number, side: number, up: number, strung?: boolean][]).flatMap(([at, count, ahead, side, up, strung]) => (
   strung
@@ -107,9 +106,9 @@ export const level6: LevelConfig = {
   nightDescription: 'Somebody hung up a mirror ball',
   order: 6,
   biome: 'gym',
-  // The pests (the 75 hung between the waves and in the fight, 3 rats and 5 dust bunnies of her stare and the V8’s 6 rats included) + the Medusa’s eight snakes and reward (bossSpecs.ts)
-  // + 13 climbers saved at 25 (belay duty, #1391, `BELAY.saveBonus`) + the catch (#1393, `THE_CATCH`) = 3836, + tricks = 4396, + the encore's prizes (#2695) = 4516, + the champion (#2655) = 4636
-  maxScore: 46 * 15 + (19 + 75 + STARE_DUST) * 12 + (22 + 6 + STARE_RATS) * 18 + 5 * 15 + 8 * 50 + 500 + 13 * 25 + 16 * 35 + THE_CATCH.score + ENCORE_POINTS + CHAMPION.score,
+  // The pests (the 74 hung between the waves and in the fight, 3 rats and 5 dust bunnies of her stare and the V8’s 6 rats included) + the Medusa’s eight snakes and reward (bossSpecs.ts)
+  // + 13 climbers saved at 25 (belay duty, #1391, `BELAY.saveBonus`) + the catch (#1393, `THE_CATCH`) = 3824, + tricks = 4384, + the encore's prizes (#2695) = 4504, + the champion (#2655) = 4624
+  maxScore: 46 * 15 + (19 + 74 + STARE_DUST) * 12 + (22 + 6 + STARE_RATS) * 18 + 5 * 15 + 8 * 50 + 500 + 13 * 25 + 16 * 35 + THE_CATCH.score + ENCORE_POINTS + CHAMPION.score,
   message: 'You sent the Climbing Gym!',
   nextLevel: 'level7',
   // Authored from Alex's blockout (#514), the ride rebuilt from the ride kit's storyboard (#700, `gymTrack.ts`).
