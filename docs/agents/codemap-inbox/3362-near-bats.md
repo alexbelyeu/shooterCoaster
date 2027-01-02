@@ -1,0 +1,1 @@
+- `src/entities/enemies/mineEnemyAssets.ts`: a bat near the camera tucks its wings and is drawn no larger than a tenth of the picture, in any frame shape (`BAT_WING_VERTEX`, `batShare`). Only the draw: its place, hit radius and the review's `px` don't change (#3362).
